@@ -4,54 +4,53 @@
 
 **Current milestone:** Round 1, due 2026-11-30 before 18:00
 
-**Summary:** The project scope and main design decisions are documented. Work on the Round 1 deliverables has not started.
+**Summary:** The Round 1 work is in the repository, except for the LangSmith trace screenshots.
 
 ## Done
 
-- Chose the sector, client profile, use case and product name.
-- Recorded design decisions and alternatives in [DECISIONS.md](DECISIONS.md).
-- Added `.gitignore` and confirmed that it covers local secrets and working material.
-- Added `.env.example` with variable names only.
-- Added project rules in [CLAUDE.md](../CLAUDE.md).
-
-These files have not been committed yet.
+- **Data:** 1,590 real MaStR units and 24 synthetic projects, with labels and documentation.
+- **Research:** sector research, opportunities and risks, and three use cases.
+- **Dashboard:** a Tableau workbook with seven metrics, a screenshot and documentation. It opens in Tableau Public 2026.3.
+- **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line.
+- **LangSmith:** two datasets and two traced evaluation runs. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
+- **Costs and timeline:** estimates with assumptions and sources. The base case breaks even about 30 months after roll-out.
+- **Project files:** README, requirements, environment template, decision log and project rules.
 
 ## Next
 
 ### Round 1
 
-- [ ] Check which MaStR date fields are available (see the first open check below), then prepare the filtered data.
-- [ ] Create the synthetic project data. Label all data in `data/` as real, synthetic or estimate.
-- [ ] Write `research/sector_research.md` with the sector, company size, and problem, including figures and sources.
-- [ ] Write `research/opportunities_risks.md`.
-- [ ] Write `research/use_cases.md` with 2–3 use cases and why they suit the company size.
-- [ ] Build the Tableau dashboard (`dashboard/dashboard.twbx`) with 5–7 metrics for the CEO. Add a Tableau Public link or screenshots if possible.
-- [ ] Write `dashboard/dashboard_documentation.md`, covering the data, each metric and the key insight.
-- [ ] Build and test one n8n workflow. Export it to `n8n/workflow.json` and check the export for secrets.
-- [ ] Write `n8n/workflow_documentation.md` and explain each node.
-- [ ] Add a small test dataset to `langsmith/`, with trace screenshots showing input, output, time and cost.
-- [ ] Write `cost_estimation/cost_analysis.md` with assumptions and sources.
-- [ ] Write `cost_estimation/timeline_estimate.md`, covering the prototype, pilot and roll-out.
-- [ ] Add `requirements.txt` and expand `README.md` with a guide to the repository.
-- [ ] Review the file list, get approval, then commit and push.
-- [ ] Confirm that the repository is public and complete the submission record.
+- [ ] Add LangSmith trace screenshots showing input, output, time and cost. Remove any personal or account details first.
+- [ ] Optional: add an n8n canvas screenshot and a Tableau Public link.
+- [ ] Complete the submission record.
 
 ### After the Round 1 review
 
 - [ ] Write `feedback/round1_decision.md`.
-- [ ] Set the Round 2 scope: MVP, ROI and risk, compliance, and deployment plan.
+- [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
+- [ ] Create harder synthetic documents and a new held-out test set.
+- [ ] Build the MVP approval step and decision log.
+- [ ] Prepare the ROI and risk, compliance, and deployment documents.
 
 ## Blockers
 
-There are no confirmed blockers. The main risk is the limited time before the Round 1 deadline.
+LangSmith trace screenshots require an account owner to sign in to LangSmith in the browser.
+
+## Checks completed
+
+| Check | Result |
+|---|---|
+| Does MaStR include a planned commissioning date? | Yes. All 1,590 units in the extract have one. A passed date does not prove a delay. |
+| How large is the extract? | 1,590 rows. The CSV file is about 160 KB. |
+| Is the 72% reporting figure in Wellingtone's own material? | Yes. It is in [Wellingtone's 2026 press release](https://pmworldlibrary.net/wp-content/uploads/2026/03/260316-Wellingtone-state-of-PM-2026-press-release.pdf). |
+| What triggers the § 55(2) EEG penalty? | For first-segment solar, the cancellation of more than 5% of an award's bid volume. The penalty is based on the cancelled volume. |
 
 ## Open checks
 
 | Check | Why it matters |
 |---|---|
-| Does MaStR include a planned commissioning date for projects with the status "In Planung"? | If it does not, the dashboard can show the real project pipeline but not real delays against plan. Any schedule delay data must then be synthetic and labelled. |
-| How large is the filtered MaStR extract, and how is it structured? | This affects preparation time and whether the data is small enough for the repository. |
-| Does § 55 EEG (EUR 50/kW or EUR 25/kW) apply to the chosen project type? See the [legal text](https://www.gesetze-im-internet.de/eeg_2014/__55.html). | The answer is needed before the penalty scenario is used. |
-| Which projects does the 24-month period cover, and which event starts it? See [§ 37e EEG](https://www.gesetze-im-internet.de/eeg_2014/__37e.html). | The deadline rule depends on the correct scope and start date. |
-| Can the figure that 72% of project professionals spend half a day or more each month on manual reporting be traced to Wellingtone's 2026 report? It currently comes from a [secondary source](https://www.usecarly.com/blog/project-management-statistics/). | Cite the original report if possible. Otherwise, state clearly that the source is secondary. |
-| Does the EU AI Act assessment match the current consolidated text, including Art. 4? | Confirm this before preparing the Round 2 compliance documents. |
+| When does the 24-month period in [§ 37e EEG](https://www.gesetze-im-internet.de/eeg_2014/__37e.html) start, and which projects does it cover? | The section does not state a start date. A legal expert must confirm this before the rule is used for real projects. |
+| Which penalty rule applies to each real project? | The rule for first-segment solar awards must not be applied to other projects, including stand-alone batteries. |
+| Does the EU AI Act assessment match the current consolidated text, including Art. 4? | Confirm this before preparing the compliance documents. |
+| How much do Tableau licences cost? | The pricing page was not accessible, so the cost estimate does not include them. |
+| How much reporting time does the tool save? | The business case depends on this. The pilot must measure it. |

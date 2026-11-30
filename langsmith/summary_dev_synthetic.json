@@ -1,0 +1,17 @@
+{
+  "data_label": "synthetic",
+  "split": "dev",
+  "model": "gpt-4o-mini",
+  "experiment": "dev-gpt-4o-mini-8e8d6a16",
+  "projects": 8,
+  "red_recall": 1.0,
+  "true_red_found": 3,
+  "true_red_total": 3,
+  "red_precision": 0.75,
+  "red_flags_raised": 4,
+  "status_matches_documents": 8,
+  "dates_correct": 8,
+  "median_latency_s": 2.02,
+  "mean_input_tokens": 431.8,
+  "mean_output_tokens": 64.8
+}

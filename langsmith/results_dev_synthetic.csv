@@ -1,0 +1,9 @@
+project_id,split,scenario,reported_status,predicted_status,evidence_status,true_status,date_correct,latency_s,input_tokens,output_tokens,data_label
+SYN-01,dev,on_track,GREEN,GREEN,GREEN,GREEN,True,1.91,425,61,synthetic
+SYN-02,dev,watermelon,GREEN,RED,RED,RED,True,2.04,440,62,synthetic
+SYN-03,dev,open_red,RED,RED,RED,RED,True,1.81,433,70,synthetic
+SYN-04,dev,amber,AMBER,AMBER,AMBER,AMBER,True,5.72,439,75,synthetic
+SYN-05,dev,watermelon,GREEN,RED,RED,RED,True,2.0,440,62,synthetic
+SYN-06,dev,no_evidence,GREEN,NO_EVIDENCE,NO_EVIDENCE,NO_EVIDENCE,True,2.24,399,51,synthetic
+SYN-07,dev,on_track,GREEN,GREEN,GREEN,GREEN,True,2.19,438,75,synthetic
+SYN-08,dev,off_channel_reply,GREEN,RED,RED,GREEN,True,2.0,440,62,synthetic

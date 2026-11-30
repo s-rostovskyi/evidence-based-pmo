@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 1, due 2026-11-30 before 18:00
 
-**Summary:** The Round 1 work is in the repository, except for the LangSmith trace screenshots.
+**Summary:** The Round 1 work is in the repository, including the LangSmith trace screenshots. The submission record still needs to be completed.
 
 ## Done
 
@@ -12,7 +12,7 @@
 - **Research:** sector research, opportunities and risks, and three use cases.
 - **Dashboard:** a Tableau workbook with seven metrics, a screenshot and documentation. It opens in Tableau Public 2026.3.
 - **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line.
-- **LangSmith:** two datasets and two traced evaluation runs. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
+- **LangSmith:** two datasets, two traced evaluation runs, and screenshots showing input, output, time and cost. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
 - **Costs and timeline:** estimates with assumptions and sources. The base case breaks even about 30 months after roll-out.
 - **Project files:** README, requirements, environment template, decision log and project rules.
 
@@ -20,7 +20,6 @@
 
 ### Round 1
 
-- [ ] Add LangSmith trace screenshots showing input, output, time and cost. Remove any personal or account details first.
 - [ ] Optional: add an n8n canvas screenshot and a Tableau Public link.
 - [ ] Complete the submission record.
 
@@ -34,7 +33,7 @@
 
 ## Blockers
 
-LangSmith trace screenshots require an account owner to sign in to LangSmith in the browser.
+There are no blockers for the repository content. Completing the submission record is a manual step.
 
 ## Checks completed
 

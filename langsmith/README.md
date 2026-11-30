@@ -30,6 +30,28 @@ Measured on 2026-11-30 with `gpt-4o-mini`. These are measured results on **synth
 
 The false alarms, SYN-08 and SYN-11, were included on purpose. Their documents show red, but the scenarios say that a corrected date was given by phone. This is why a project manager must review each flag.
 
+## Trace example
+
+This trace shows SYN-05, a **synthetic** development case that was reported green. The AI quotes the grid operator's new date. Code then calculates 10 days of buffer and sets the status to red. The result waits for approval by a project manager.
+
+**Input**
+
+![Trace input for SYN-05](screenshots/trace_input.png)
+
+**Output and reference answer**
+
+![Trace output for SYN-05](screenshots/trace_output.png)
+
+**Time and cost:** the AI call took 1.89 seconds, used 502 tokens and cost about USD 0.0001. The full trace took 2.00 seconds.
+
+![Time, token use and cost for SYN-05](screenshots/trace_time_and_cost.png)
+
+**Test run:** all 16 dates and statuses matched the documents. These two scores do not measure false alarms. SYN-11 (Project Kapok) matches its documents but is still a false alarm, because the corrected date was given by phone.
+
+![Scores for the 16 synthetic test cases](screenshots/test_experiment.png)
+
+The screenshots were cropped to remove account details.
+
 ## Files
 
 | File | Content |

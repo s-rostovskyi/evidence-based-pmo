@@ -1,0 +1,10 @@
+project,capacity_mw,review_result,data_label
+SYN-02 Birch,20,Real risk,synthetic
+SYN-05 Elm,50,Real risk,synthetic
+SYN-08 Hazel,18,False alarm,synthetic
+SYN-09 Ivy,25,Real risk,synthetic
+SYN-11 Kapok,22,False alarm,synthetic
+SYN-14 Nutmeg,60,Real risk,synthetic
+SYN-16 Pine,16,Real risk,synthetic
+SYN-21 Umbra,19,Real risk,synthetic
+SYN-24 Yew,28,Real risk,synthetic

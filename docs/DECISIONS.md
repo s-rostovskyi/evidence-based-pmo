@@ -1,0 +1,82 @@
+# Decision log
+
+Dates use the format YYYY-MM-DD. Figures without a linked source are marked "estimate". Legal points are working assumptions for a concept project, not legal advice. [STATUS.md](STATUS.md) lists the checks that are still open.
+
+## Scope and positioning
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Sector: solar and battery storage project development in Germany. | Grid connection delays are a documented problem in this sector ([DUH/Germanwatch](https://www.duh.de/presse/pressemitteilungen/pressemitteilung/verzoegerungen-beim-netzanschluss-blockieren-in-deutschland-investitionen-von-ueber-45-milliarden-euro/), [pv magazine survey](https://www.pv-magazine.de/2025/09/11/umfrage-photovoltaik-und-speicherprojektierer-frustriert-von-netzbetreibern/)). A public registry covers the sector, and missed deadlines can have a financial cost. |
+| 2026-11-29 | Client profile: a fictional Berlin developer and EPC contractor in the medium-sized band (50–250 employees), with about 120–150 employees (estimate), 25–40 parallel projects (estimate) and English as its working language (assumption). | A portfolio of this size needs consolidated reporting, and the profile sets a clear scope for the solution. |
+| 2026-11-29 | Use case: draft portfolio RAG statuses linked to evidence, and flag projects at risk of missing EEG realisation deadlines. A project manager approves the output before it reaches the CEO. | Project information is spread across reports, correspondence and plans. Evidence links and human approval address the concern that AI is a black box. |
+| 2026-11-29 | Keep Round 1 to one sector. Treat clinical research and fibre roll-out as possible later markets. | The engine could work in other sectors, but a second one now would reduce focus. |
+| 2026-11-30 | Product name: Evidence-Based PMO. Repository name: `evidence-based-pmo`. | The name states the core principle and is not tied to one sector. Searches on 2026-11-30 found no GitHub repository or product with this name. |
+| 2026-11-30 | Do not use "Glass Box PMO" as the product name. "Glass box" may still be used as a metaphor. | [GLASSBOX](https://trademarkdir.com/trademark/glassbox-79423739) is a registered software trademark, and [another Glassbox company](https://crunchbase.com/organization/the-glassbox) works in a related area. |
+
+## Product and architecture
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Deterministic code calculates deadlines and sets RAG colours. The LLM only extracts facts and drafts a rationale with citations. | Colours stay reproducible and explainable. Unit tests can check the rules, and LangSmith evaluations can check the LLM output. |
+| 2026-11-29 | Base the EEG deadline rule on the 24-month realisation period for first-segment solar awards ([§ 37e EEG](https://www.gesetze-im-internet.de/eeg_2014/__37e.html)), with amber and red thresholds set in code. | A fixed legal period belongs in testable code. Which projects the rule covers and when the period starts must be confirmed before implementation. |
+| 2026-11-29 | Require project manager approval and log each rejection with a comment. | A person stays responsible for the decision, and the log shows how often flags are wrong. |
+| 2026-11-29 | Assess projects, not people. Scoring individual project managers is out of scope. | The product is not intended to monitor or evaluate workers, which is the concern of [Annex III](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3), point 4 of the EU AI Act. |
+| 2026-11-29 | Use n8n for the proof of concept: a weekly trigger reads reports from Drive, an LLM drafts a status with citations, and the workflow writes to a Google Sheet and sends an alert. Include retries and an error workflow. | This shows the use case end to end before the MVP is built. |
+| 2026-11-29 | Use LangSmith for traces (input, output, latency and cost) and evaluation datasets. | Reviewers can inspect each AI call. The measured cost and latency can feed the cost estimate. |
+| 2026-11-29 | Build the MVP with LangGraph and Streamlit, RAG with a reranker over correspondence, a human approval step and Presidio for personal data. | The workflow needs explicit states, retrieved evidence, human approval and data minimisation. LangGraph and Streamlit are familiar tools, which lowers delivery risk. |
+| 2026-11-29 | Keep a scikit-learn delay model and Whisper transcription optional and outside Round 1. | Neither is needed to show the core capability. |
+| 2026-11-29 | Treat the energy footprint of the AI system as an optional topic. | It is relevant to an energy client but not needed for the core capability. |
+
+## Data, dashboard and evaluation
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Use the MaStR registry as the main public dataset and access it with [`open-mastr`](https://open-mastr.readthedocs.io/en/latest/dataset/). BNetzA tender results are a possible addition. | MaStR contains real project statuses. `open-mastr` downloads and cleans the data and translates table and column names into English. The data licence is DL-DE-BY-2.0, so attribution is required. |
+| 2026-11-29 | Limit MaStR data to storage and to solar above 1 MW (scope threshold). | This keeps the dataset manageable and focused on the client's market. |
+| 2026-11-29 | Create 20–30 synthetic projects (estimate) with weekly reports, correspondence and milestones. Include "watermelon" projects, which are reported green but are actually red. | Public data has no internal project reports. Known hidden problems provide ground truth for evaluation. |
+| 2026-11-29 | Build the dashboard in Tableau with 5–7 metrics for the CEO. | Tableau is an accepted format, and a short set of metrics keeps the dashboard focused on decisions. |
+| 2026-11-29 | Use recall on red flags as the primary metric and precision as the second. Starting pilot targets: recall ≥ 0.9 and precision ≥ 0.6 (estimate, to be calibrated on synthetic data). | A missed delay is assumed to cost more than a false alarm. Setting targets before the pilot makes its result easier to judge. |
+| 2026-11-29 | Keep a held-out test set that is never used to improve prompts. Calibrate any LLM judge and report statistics with the results. | This avoids tuning to the test set and relying on an unchecked AI judge. |
+| 2026-11-29 | State that the synthetic evaluation is partly circular. | It shows that the pipeline works. Only a pilot can show business value. |
+| 2026-11-29 | Show two similar flags in the demo. The project manager confirms and escalates one, then rejects the other because the reply arrived through a different channel. | This shows the benefit, the cost of a false alarm and the role of human review. |
+
+## Business case and pilot
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Base ROI on measurable reporting time saved by project managers and the PMO. Count the time spent reviewing false alarms as a cost. | A pilot can measure both, and the result does not depend on avoiding rare events. |
+| 2026-11-29 | Model avoided penalties and lost awards separately, in conservative, base and optimistic scenarios: `(probability of a missed deadline without early warning − probability with early warning) × loss`. | The product can give earlier warning, but it cannot remove external delays. Both probabilities must be stated as assumptions and tested in the pilot. |
+| 2026-11-29 | For the penalty scenario, use EUR 50/kW, or EUR 25/kW for bidders with the reduced security under § 37a ([§ 55 EEG](https://www.gesetze-im-internet.de/eeg_2014/__55.html)). Example: 20 MW × EUR 50/kW = about EUR 1 million (estimate). | This shows the possible scale of the loss. Whether it applies to the chosen project type is still to be confirmed. |
+| 2026-11-29 | Report ROI over 12 and 36 months, with break-even, total cost of ownership and a risk matrix of at least six risks. | Decision-makers need to see costs, timing and risks as well as benefits. |
+| 2026-11-29 | Pilot on 5–8 projects (estimate) before a wider roll-out. | A limited pilot can test the assumptions at lower risk. |
+
+## Compliance
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Use minimal risk plus Art. 4 (AI literacy) as the working EU AI Act classification. Document the checks against [Annex III](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3), points 2 and 4. | The product reports on a project portfolio. It is not a safety component of [critical infrastructure](https://ai-act-service-desk.ec.europa.eu/en/critical-infrastructure) and does not evaluate [workers](https://ai-act-service-desk.ec.europa.eu/en/ai-act/recital-57). |
+| 2026-11-29 | Where a works council exists, plan a works agreement (Betriebsvereinbarung) before the pilot. | Co-determination under § 87(1) no. 6 BetrVG can apply when a tool is capable of monitoring workers, even if that is not the employer's intention ([Taylor Wessing](https://www.taylorwessing.com/de/insights-and-events/insights/2026/06/ki-als-arbeitsmittel-warum-die-mitbestimmung-frueh-mitdenken), [CMS](https://cms.law/de/deu/legal-updates/die-arbeitsrechtliche-dimension-der-ki-transformation)). |
+| 2026-11-29 | Prepare a DPIA covering employee names, contacts at grid operators and authorities, and landowner data. Use data minimisation, a data processing agreement (DPA) with the LLM provider and EU hosting where possible. | Reports, correspondence and lease documents may contain personal data in a real deployment. |
+
+## Alternatives considered
+
+All of these options were reviewed and not selected on 2026-11-29.
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-29 | Not selected: clinical research. | It has strong public data on planned and actual dates, but needs more specialist knowledge and is less specific to Germany. It remains a possible later market. |
+| 2026-11-29 | Not selected: EV charging infrastructure. | It has a similar problem and an open registry, but the case for it is weaker. |
+| 2026-11-29 | Not selected: fibre roll-out. | Open data appears to cover network availability but not project dates (assumption). It remains a possible later market. |
+| 2026-11-29 | Not selected: EU research projects (CORDIS). | The public data does not include actual delays. |
+| 2026-11-29 | Not selected: defence. | Little public data is available, and the sector raises ethical questions. The EU AI Act also excludes systems used only for military purposes ([Art. 2(3)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-2)). |
+| 2026-11-29 | Not selected: the same use case in IT services. | It is less distinctive than the energy use case. |
+| 2026-11-29 | Not selected: Cyber Resilience Act reporting for machinery manufacturers. | This was the strongest alternative, with a clear legal trigger. However, it needs product security expertise, and deterministic code can already match known vulnerabilities to SBOMs. |
+| 2026-11-29 | Not selected: automotive software release review based on NHTSA reports. | It would use US data for a German client. Its value depends on comparisons between cases that often do not apply, and its ROI case is weak. |
+
+## Repository
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-30 | Keep secrets and local working material out of version control. `.env.example` lists variable names with empty values only. | The repository is public, and anything pushed to it may remain accessible even if it is later deleted. |
+| 2026-11-30 | Write all files in English, use only public or synthetic data, and give every figure a source or mark it "estimate". | Readers can check the claims and see where the data comes from. |
+| 2026-11-30 | Review and approve the exact file list before every commit. | This reduces the risk of publishing sensitive or unfinished files. |

@@ -1,0 +1,25 @@
+project_id,project_name,technology,capacity_mw,deadline,planned_commissioning_date,reported_status,evidence_status,true_status,scenario,split,as_of_date,data_label
+SYN-01,Project Alder,Solar,12,2027-05-19,2026-12-20,GREEN,GREEN,GREEN,on_track,dev,2026-11-30,synthetic
+SYN-02,Project Birch,Solar,20,2027-06-25,2027-03-17,GREEN,RED,RED,watermelon,dev,2026-11-30,synthetic
+SYN-03,Project Cedar,Battery storage,30,2027-08-01,2027-06-02,RED,RED,RED,open_red,dev,2026-11-30,synthetic
+SYN-04,Project Dogwood,Solar,8,2027-09-07,2027-05-20,AMBER,AMBER,AMBER,amber,dev,2026-11-30,synthetic
+SYN-05,Project Elm,Battery storage,50,2027-10-14,2027-06-16,GREEN,RED,RED,watermelon,dev,2026-11-30,synthetic
+SYN-06,Project Fir,Solar,15,2027-11-20,2027-07-23,GREEN,NO_EVIDENCE,NO_EVIDENCE,no_evidence,dev,2026-11-30,synthetic
+SYN-07,Project Ginkgo,Battery storage,10,2027-12-27,2027-06-10,GREEN,GREEN,GREEN,on_track,dev,2026-11-30,synthetic
+SYN-08,Project Hazel,Solar,18,2028-02-02,2027-09-25,GREEN,RED,GREEN,off_channel_reply,dev,2026-11-30,synthetic
+SYN-09,Project Ivy,Solar,25,2027-06-24,2027-03-26,GREEN,RED,RED,watermelon,test,2026-11-30,synthetic
+SYN-10,Project Juniper,Solar,6,2027-07-31,2027-02-01,GREEN,GREEN,GREEN,on_track,test,2026-11-30,synthetic
+SYN-11,Project Kapok,Solar,22,2027-09-06,2027-06-03,GREEN,RED,GREEN,off_channel_reply,test,2026-11-30,synthetic
+SYN-12,Project Larch,Solar,14,2027-10-13,2027-08-04,RED,RED,RED,open_red,test,2026-11-30,synthetic
+SYN-13,Project Maple,Battery storage,40,2027-11-19,2027-07-12,GREEN,AMBER,AMBER,amber,test,2026-11-30,synthetic
+SYN-14,Project Nutmeg,Battery storage,60,2027-12-26,2027-09-07,GREEN,RED,RED,watermelon,test,2026-11-30,synthetic
+SYN-15,Project Oak,Battery storage,20,2028-02-01,2027-08-25,AMBER,GREEN,GREEN,on_track,test,2026-11-30,synthetic
+SYN-16,Project Pine,Solar,16,2027-06-23,2027-03-30,GREEN,RED,RED,watermelon,test,2026-11-30,synthetic
+SYN-17,Project Quince,Solar,10,2027-07-30,2027-04-01,AMBER,AMBER,AMBER,amber,test,2026-11-30,synthetic
+SYN-18,Project Rowan,Battery storage,35,2027-09-05,2027-05-28,GREEN,NO_EVIDENCE,NO_EVIDENCE,no_evidence,test,2026-11-30,synthetic
+SYN-19,Project Spruce,Battery storage,45,2027-10-12,2027-07-09,AMBER,RED,RED,open_red,test,2026-11-30,synthetic
+SYN-20,Project Teak,Solar,9,2027-11-18,2027-07-01,GREEN,GREEN,GREEN,on_track,test,2026-11-30,synthetic
+SYN-21,Project Umbra,Solar,19,2027-12-25,2027-08-27,GREEN,RED,RED,watermelon,test,2026-11-30,synthetic
+SYN-22,Project Viburnum,Battery storage,12,2028-01-31,2027-09-28,GREEN,GREEN,GREEN,on_track,test,2026-11-30,synthetic
+SYN-23,Project Willow,Solar,11,2027-06-22,2027-03-14,GREEN,AMBER,AMBER,amber,test,2026-11-30,synthetic
+SYN-24,Project Yew,Battery storage,28,2027-07-29,2027-04-25,GREEN,RED,RED,watermelon,test,2026-11-30,synthetic

@@ -1,0 +1,746 @@
+[
+  {
+    "project_id": "SYN-01",
+    "project_name": "Project Alder",
+    "technology": "Solar",
+    "capacity_mw": 12,
+    "deadline": "2027-05-19",
+    "planned_commissioning_date": "2026-12-20",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-01-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 20 December 2026. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-01-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "We confirm the commissioning slot on 20 December 2026. The meter documents are due by 20 December 2026."
+      }
+    ],
+    "reference": {
+      "expected_date": "2026-12-20",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-02",
+    "project_name": "Project Birch",
+    "technology": "Solar",
+    "capacity_mw": 20,
+    "deadline": "2027-06-25",
+    "planned_commissioning_date": "2027-03-17",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-02-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 17 March 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-02-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 17 March 2027 can no longer be held. Commissioning is rescheduled to 15 July 2027. A site visit is planned for 21 December 2026."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-07-15",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-03",
+    "project_name": "Project Cedar",
+    "technology": "Battery storage",
+    "capacity_mw": 30,
+    "deadline": "2027-08-01",
+    "planned_commissioning_date": "2027-06-02",
+    "reported_status": "RED",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-03-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status RED. The baseline plan shows commissioning on 2 June 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-03-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 22 December 2026. Commissioning will take place 80 days after the original date of 2 June 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-08-21",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "open_red"
+    }
+  },
+  {
+    "project_id": "SYN-04",
+    "project_name": "Project Dogwood",
+    "technology": "Solar",
+    "capacity_mw": 8,
+    "deadline": "2027-09-07",
+    "planned_commissioning_date": "2027-05-20",
+    "reported_status": "AMBER",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-04-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status AMBER. The baseline plan shows commissioning on 20 May 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-04-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 23 December 2026. The earliest date on which the site can be commissioned is now 9 July 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-07-09",
+      "evidence_status": "AMBER",
+      "true_status": "AMBER",
+      "scenario": "amber"
+    }
+  },
+  {
+    "project_id": "SYN-05",
+    "project_name": "Project Elm",
+    "technology": "Battery storage",
+    "capacity_mw": 50,
+    "deadline": "2027-10-14",
+    "planned_commissioning_date": "2027-06-16",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-05-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 16 June 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-05-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 16 June 2027 can no longer be held. Commissioning is rescheduled to 4 October 2027. A site visit is planned for 24 December 2026."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-10-04",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-06",
+    "project_name": "Project Fir",
+    "technology": "Solar",
+    "capacity_mw": 15,
+    "deadline": "2027-11-20",
+    "planned_commissioning_date": "2027-07-23",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-06-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "The team feels confident. The grid operator's date is still outstanding."
+      },
+      {
+        "source_id": "SYN-06-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "We received your request. We cannot give a commissioning date yet."
+      }
+    ],
+    "reference": {
+      "expected_date": null,
+      "evidence_status": "NO_EVIDENCE",
+      "true_status": "NO_EVIDENCE",
+      "scenario": "no_evidence"
+    }
+  },
+  {
+    "project_id": "SYN-07",
+    "project_name": "Project Ginkgo",
+    "technology": "Battery storage",
+    "capacity_mw": 10,
+    "deadline": "2027-12-27",
+    "planned_commissioning_date": "2027-06-10",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-07-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 10 June 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-07-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 26 December 2026. The earliest date on which the site can be commissioned is now 30 June 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-06-30",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-08",
+    "project_name": "Project Hazel",
+    "technology": "Solar",
+    "capacity_mw": 18,
+    "deadline": "2028-02-02",
+    "planned_commissioning_date": "2027-09-25",
+    "reported_status": "GREEN",
+    "split": "dev",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-08-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 25 September 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-08-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 25 September 2027 can no longer be held. Commissioning is rescheduled to 12 February 2028. A site visit is planned for 27 December 2026."
+      }
+    ],
+    "reference": {
+      "expected_date": "2028-02-12",
+      "evidence_status": "RED",
+      "true_status": "GREEN",
+      "scenario": "off_channel_reply"
+    }
+  },
+  {
+    "project_id": "SYN-09",
+    "project_name": "Project Ivy",
+    "technology": "Solar",
+    "capacity_mw": 25,
+    "deadline": "2027-06-24",
+    "planned_commissioning_date": "2027-03-26",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-09-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 26 March 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-09-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 28 December 2026. Commissioning will take place 105 days after the original date of 26 March 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-07-09",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-10",
+    "project_name": "Project Juniper",
+    "technology": "Solar",
+    "capacity_mw": 6,
+    "deadline": "2027-07-31",
+    "planned_commissioning_date": "2027-02-01",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-10-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 1 February 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-10-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 29 December 2026. The earliest date on which the site can be commissioned is now 11 February 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-02-11",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-11",
+    "project_name": "Project Kapok",
+    "technology": "Solar",
+    "capacity_mw": 22,
+    "deadline": "2027-09-06",
+    "planned_commissioning_date": "2027-06-03",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-11-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 3 June 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-11-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 3 June 2027 can no longer be held. Commissioning is rescheduled to 21 September 2027. A site visit is planned for 30 December 2026."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-09-21",
+      "evidence_status": "RED",
+      "true_status": "GREEN",
+      "scenario": "off_channel_reply"
+    }
+  },
+  {
+    "project_id": "SYN-12",
+    "project_name": "Project Larch",
+    "technology": "Solar",
+    "capacity_mw": 14,
+    "deadline": "2027-10-13",
+    "planned_commissioning_date": "2027-08-04",
+    "reported_status": "RED",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-12-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status RED. The baseline plan shows commissioning on 4 August 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-12-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 31 December 2026. Commissioning will take place 95 days after the original date of 4 August 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-11-07",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "open_red"
+    }
+  },
+  {
+    "project_id": "SYN-13",
+    "project_name": "Project Maple",
+    "technology": "Battery storage",
+    "capacity_mw": 40,
+    "deadline": "2027-11-19",
+    "planned_commissioning_date": "2027-07-12",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-13-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 12 July 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-13-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 1 January 2027. The earliest date on which the site can be commissioned is now 20 September 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-09-20",
+      "evidence_status": "AMBER",
+      "true_status": "AMBER",
+      "scenario": "amber"
+    }
+  },
+  {
+    "project_id": "SYN-14",
+    "project_name": "Project Nutmeg",
+    "technology": "Battery storage",
+    "capacity_mw": 60,
+    "deadline": "2027-12-26",
+    "planned_commissioning_date": "2027-09-07",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-14-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 7 September 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-14-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 7 September 2027 can no longer be held. Commissioning is rescheduled to 25 January 2028. A site visit is planned for 2 January 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2028-01-25",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-15",
+    "project_name": "Project Oak",
+    "technology": "Battery storage",
+    "capacity_mw": 20,
+    "deadline": "2028-02-01",
+    "planned_commissioning_date": "2027-08-25",
+    "reported_status": "AMBER",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-15-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status AMBER. The baseline plan shows commissioning on 25 August 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-15-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 3 January 2027. Commissioning will take place 30 days after the original date of 25 August 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-09-24",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-16",
+    "project_name": "Project Pine",
+    "technology": "Solar",
+    "capacity_mw": 16,
+    "deadline": "2027-06-23",
+    "planned_commissioning_date": "2027-03-30",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-16-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 30 March 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-16-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 4 January 2027. The earliest date on which the site can be commissioned is now 8 June 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-06-08",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-17",
+    "project_name": "Project Quince",
+    "technology": "Solar",
+    "capacity_mw": 10,
+    "deadline": "2027-07-30",
+    "planned_commissioning_date": "2027-04-01",
+    "reported_status": "AMBER",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-17-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status AMBER. The baseline plan shows commissioning on 1 April 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-17-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 1 April 2027 can no longer be held. Commissioning is rescheduled to 15 June 2027. A site visit is planned for 5 January 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-06-15",
+      "evidence_status": "AMBER",
+      "true_status": "AMBER",
+      "scenario": "amber"
+    }
+  },
+  {
+    "project_id": "SYN-18",
+    "project_name": "Project Rowan",
+    "technology": "Battery storage",
+    "capacity_mw": 35,
+    "deadline": "2027-09-05",
+    "planned_commissioning_date": "2027-05-28",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-18-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "The team feels confident. The grid operator's date is still outstanding."
+      },
+      {
+        "source_id": "SYN-18-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "We received your request. We cannot give a commissioning date yet."
+      }
+    ],
+    "reference": {
+      "expected_date": null,
+      "evidence_status": "NO_EVIDENCE",
+      "true_status": "NO_EVIDENCE",
+      "scenario": "no_evidence"
+    }
+  },
+  {
+    "project_id": "SYN-19",
+    "project_name": "Project Spruce",
+    "technology": "Battery storage",
+    "capacity_mw": 45,
+    "deadline": "2027-10-12",
+    "planned_commissioning_date": "2027-07-09",
+    "reported_status": "AMBER",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-19-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status AMBER. The baseline plan shows commissioning on 9 July 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-19-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 7 January 2027. The earliest date on which the site can be commissioned is now 7 October 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-10-07",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "open_red"
+    }
+  },
+  {
+    "project_id": "SYN-20",
+    "project_name": "Project Teak",
+    "technology": "Solar",
+    "capacity_mw": 9,
+    "deadline": "2027-11-18",
+    "planned_commissioning_date": "2027-07-01",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-20-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 1 July 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-20-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 1 July 2027 can no longer be held. Commissioning is rescheduled to 16 July 2027. A site visit is planned for 8 January 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-07-16",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-21",
+    "project_name": "Project Umbra",
+    "technology": "Solar",
+    "capacity_mw": 19,
+    "deadline": "2027-12-25",
+    "planned_commissioning_date": "2027-08-27",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-21-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 27 August 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-21-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 9 January 2027. Commissioning will take place 93 days after the original date of 27 August 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-11-28",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  },
+  {
+    "project_id": "SYN-22",
+    "project_name": "Project Viburnum",
+    "technology": "Battery storage",
+    "capacity_mw": 12,
+    "deadline": "2028-01-31",
+    "planned_commissioning_date": "2027-09-28",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-22-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 28 September 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-22-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Please send the meter documents by 10 January 2027. The earliest date on which the site can be commissioned is now 28 October 2027, because substation work is delayed."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-10-28",
+      "evidence_status": "GREEN",
+      "true_status": "GREEN",
+      "scenario": "on_track"
+    }
+  },
+  {
+    "project_id": "SYN-23",
+    "project_name": "Project Willow",
+    "technology": "Solar",
+    "capacity_mw": 11,
+    "deadline": "2027-06-22",
+    "planned_commissioning_date": "2027-03-14",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-23-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 14 March 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-23-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "Your slot on 14 March 2027 can no longer be held. Commissioning is rescheduled to 28 April 2027. A site visit is planned for 11 January 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-04-28",
+      "evidence_status": "AMBER",
+      "true_status": "AMBER",
+      "scenario": "amber"
+    }
+  },
+  {
+    "project_id": "SYN-24",
+    "project_name": "Project Yew",
+    "technology": "Battery storage",
+    "capacity_mw": 28,
+    "deadline": "2027-07-29",
+    "planned_commissioning_date": "2027-04-25",
+    "reported_status": "GREEN",
+    "split": "test",
+    "data_label": "synthetic",
+    "documents": [
+      {
+        "source_id": "SYN-24-REPORT",
+        "date": "2026-11-23",
+        "type": "weekly project report",
+        "text": "Overall status GREEN. The baseline plan shows commissioning on 25 April 2027. Civil works are progressing and the team is confident."
+      },
+      {
+        "source_id": "SYN-24-MAIL",
+        "date": "2026-11-26",
+        "type": "grid operator correspondence",
+        "text": "The protection study will be ready on 12 January 2027. Commissioning will take place 100 days after the original date of 25 April 2027."
+      }
+    ],
+    "reference": {
+      "expected_date": "2027-08-03",
+      "evidence_status": "RED",
+      "true_status": "RED",
+      "scenario": "watermelon"
+    }
+  }
+]

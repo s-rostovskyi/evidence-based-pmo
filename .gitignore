@@ -5,6 +5,7 @@
 
 # Local working material (never published)
 _context/
+_handoff/
 
 # Python
 __pycache__/

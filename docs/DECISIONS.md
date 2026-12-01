@@ -50,6 +50,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-30 | Use the public MaStR web interface for the Round 1 extract instead of the planned `open-mastr` download. Keep only the fields needed. | All 1,590 selected units include a planned commissioning date, so the full download is not needed. The interface may change, so the extract is saved with its snapshot date. |
 | 2026-11-30 | Do not treat a passed MaStR date as proof of a delay. | The registry entry may be out of date. |
 | 2026-11-30 | Use the LangSmith EU endpoint by default. | The project's LangSmith workspace is in the EU region. This does not control where the LLM provider processes data. |
+| 2026-12-01 | Show five charts on the CEO dashboard and move market size to the documentation. Limit the state chart to Brandenburg, Mecklenburg-Vorpommern, Sachsen-Anhalt and Sachsen (assumption). | Fewer charts keep the dashboard focused on decisions. The state chart covers the fictional client's assumed regions, but it shows market data, not the client's portfolio. |
 
 ## Business case and pilot
 

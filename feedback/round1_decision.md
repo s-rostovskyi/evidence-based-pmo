@@ -24,16 +24,16 @@
 
 ## What changes for Round 2
 
-Each line below answers one feedback point. "Done" means it is already in the Round 2 drafts; "planned" means it is scheduled for Round 2.
+Each line below answers one feedback point. "Done" means it is already in the Round 2 drafts; "planned" means it is scheduled for Round 2. Chart numbers refer to the Round 1 dashboard.
 
 | Feedback point | Change | Status |
 |---|---|---|
 | Evidence for the size of the problem | Add external benchmarks for reporting time to the ROI document, clearly marked as vendor or survey data and not as the client's numbers (see below). Use 20 minutes saved per project each week as the base case (**estimate**) and 30 minutes as the pilot target. Measure a baseline at the start of the pilot. | Done (ROI draft) |
 | Public dashboard version | Publish the workbook to Tableau Public and link it from the README and the dashboard documentation. | Planned |
-| Axis title | Rename the axis to "Share of units past planned date (%)". | Planned |
-| Readability of chart 3 | Remove chart 3 from the CEO view (see next line). Its message, that much planned capacity has already passed its date, is carried by chart 2. | Planned |
-| Number of charts for the CEO | Reduce the CEO view to five charts: 2 (share past planned date), 4 (capacity past date, filtered to the client's states), 5 (reported versus evidence status), 6 (reported green but flagged red) and 7 (real risks, false alarms, missed risks). Chart 1 (market size) moves to the documentation as context. | Planned |
-| Regional focus of chart 4 | Filter chart 4 to the federal states where the fictional client builds: Brandenburg, Mecklenburg-Vorpommern, Sachsen-Anhalt and Sachsen (**assumption**, stated on the chart). In the real MaStR extract, these four states hold about 1,270 MW of the 3,585 MW past its planned date, led by Mecklenburg-Vorpommern with about 560 MW. | Planned |
+| Axis title | Rename the axis to "Share of units past planned date (%)". | Done |
+| Readability of chart 3 | Remove chart 3 from the CEO view (see next line). Chart 2 still shows how many units have passed their planned date; capacity by year is no longer shown. | Done |
+| Number of charts for the CEO | Reduce the CEO view to five charts: 2 (share past planned date), 4 (capacity past date, filtered to the client's states), 5 (reported versus evidence status), 6 (reported green but flagged red) and 7 (real risks, false alarms, missed risks). Chart 1 (market size) moves to the documentation as context. | Done |
+| Regional focus of chart 4 | Filter chart 4 to the federal states where the fictional client builds: Brandenburg, Mecklenburg-Vorpommern, Sachsen-Anhalt and Sachsen (**assumption**, stated on the chart). In the real MaStR extract, these four states hold about 1,270 MW of the 3,585 MW past its planned date, led by Mecklenburg-Vorpommern with about 560 MW. | Done |
 | Workflow shown in n8n | Import the workflow into n8n, run it from the canvas, and add a screenshot of a successful run and of the run with a failed AI call. Check the screenshots for keys and account identifiers before committing. Screenshots: [successful run](../n8n/screenshots/canvas_run.png), [alert drafts (synthetic)](../n8n/screenshots/draft_alert_output_synthetic.png), [failed AI call](../n8n/screenshots/fail_safe.png). | Done (screenshots taken) |
 | Difficulty of the test data | Build a harder synthetic corpus (v2) with 30 projects: distractor dates, superseded dates, relative deadlines ("N days after"), missing evidence, personal data and prompt-injection text inside documents. Create a new held-out test set from v2 and never tune prompts on it. Report results with their limits. | In progress (generator drafted) |
 | Tableau licence cost | Add Tableau Cloud licences (1 Creator, 3 Viewers) to running costs. | Done (ROI draft) |

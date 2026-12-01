@@ -19,7 +19,7 @@ A team may report a project as green while a letter from the grid operator alrea
 | 534 of 1,590 planned units (34%) have passed their planned date. This does not prove a delay, because registry entries may be out of date. | **Real** (MaStR, 2026-11-30) |
 | On 16 held-out cases, the AI and status rules found 7 of 7 truly red projects and raised 1 false alarm. | **Synthetic** |
 | An AI check costs about USD 0.00011 per project. | **Estimate** from measured token use on synthetic data |
-| The base case breaks even about 30 months after roll-out. If only 15 minutes are saved per project each week, it does not break even. | **Estimate** |
+| Based on reporting time alone, the base case (20 minutes saved per project each week) does not break even within 36 months: ROI is −42%. At the pilot target of 30 minutes, it breaks even in month 35, and ROI at 36 months is +2%. At 15 minutes, it never breaks even. Months are counted from contract signature. See the [ROI and risk assessment](docs/roi_risk_assessment.md). | **Estimate** |
 
 The synthetic letters use only a few sentence patterns, so these results do not predict performance on real documents. A pilot is needed to test the product and its business value.
 
@@ -45,7 +45,7 @@ The POC covers the steps up to a status marked as pending approval. The review s
 | Dashboard | [Tableau workbook](dashboard/dashboard.twbx), [documentation](dashboard/dashboard_documentation.md) |
 | n8n POC | [Workflow](n8n/workflow.json), [documentation](n8n/workflow_documentation.md), [sample output](n8n/sample_output_synthetic.json) |
 | LangSmith | [Evaluation, results and limits](langsmith/README.md) |
-| Costs and timeline | [Cost estimate](cost_estimation/cost_analysis.md), [timeline](cost_estimation/timeline_estimate.md) |
+| Costs, ROI and timeline | [ROI and risk assessment](docs/roi_risk_assessment.md) (current), [Round 1 cost estimate](cost_estimation/cost_analysis.md), [timeline](cost_estimation/timeline_estimate.md) |
 | Project management | [Status](docs/STATUS.md), [decision log](docs/DECISIONS.md), [project rules](CLAUDE.md) |
 
 ## Try it

@@ -52,8 +52,21 @@ class Settings:
     daily_budget_usd: float = field(default_factory=lambda: float(
         os.getenv("PMO_DAILY_BUDGET_USD") or 1.0))
     data_file: Path = ROOT / "data/project_documents_v2_synthetic.json"
-    db_file: Path = field(default_factory=lambda: Path(
-        os.getenv("PMO_DB_FILE") or ROOT / "mvp/runtime/pmo.sqlite"))
+    # Decision log, checkpoints and export. Git ignores only the default folder, mvp/runtime/.
+    runtime_dir: Path = field(default_factory=lambda: Path(
+        os.getenv("PMO_RUNTIME_DIR") or ROOT / "mvp/runtime"))
+
+    @property
+    def db_file(self):
+        return self.runtime_dir / "pmo.sqlite"
+
+    @property
+    def checkpoint_file(self):
+        return self.runtime_dir / "checkpoints.sqlite"
+
+    @property
+    def export_file(self):
+        return self.runtime_dir / "decisions_export.csv"
 
     def has_openai(self):
         return bool(os.getenv("OPENAI_API_KEY"))

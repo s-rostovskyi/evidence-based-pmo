@@ -1,0 +1,284 @@
+"""The review workflow as a LangGraph state machine.
+
+load_project -> redact_pii -> retrieve -> extract -> check_and_score -> human_review
+-> record_decision
+
+The workflow stops at human_review until a project manager decides. The checkpoint is
+saved in SQLite, so an open review survives a restart. Nothing is added to the decision
+log without a valid review.
+
+redact_pii and retrieve do nothing yet. Until personal data is redacted, only synthetic
+data is accepted.
+
+Original documents are kept in raw_documents, which LangGraph never saves to disk. All
+later steps use the output of redact_pii.
+
+Keep LangSmith tracing off until redaction is in place. Traces contain the input and output
+of every step, including the original documents.
+"""
+import json
+import logging
+import operator
+import sqlite3
+import threading
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Annotated, TypedDict
+
+from langgraph.channels import UntrackedValue
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+from mvp.llm import UNAVAILABLE, EvidenceExtractor
+from mvp.rules import check_evidence
+from mvp.store import DecisionStore
+
+log = logging.getLogger(__name__)
+
+# Reference answers and the dev/test split are left out, so they never enter the workflow.
+PROJECT_FIELDS = ("project_id", "project_name", "technology", "capacity_mw", "deadline",
+                  "planned_commissioning_date", "reported_status", "data_label")
+# Shown in the model field when no AI model produced the draft.
+NO_MODEL = {"offline": "none (offline text patterns)", "unavailable": f"none ({UNAVAILABLE})"}
+
+
+class State(TypedDict, total=False):
+    run: dict  # run_id, run_at, model, backend, tokens and cost
+    raw_documents: Annotated[list, UntrackedValue]  # never saved
+    project: dict
+    documents: list  # all documents after redact_pii, used by the rules
+    llm_documents: list  # the documents sent to the LLM
+    evidence: dict
+    status: dict
+    retrieval_trace: dict
+    pii_summary: dict
+    review: dict  # decision, comment, reviewer, timestamp
+    errors: Annotated[list[str], operator.add]
+
+
+class ReviewError(Exception):
+    """The review is not valid or is not open."""
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def timestamp(moment):
+    return moment.isoformat(timespec="milliseconds")
+
+
+def text(value):
+    return value.strip() if isinstance(value, str) else ""
+
+
+def review_problem(answer, evidence_status):
+    """Return why the review is not valid, or None if it is valid.
+
+    This must depend only on its arguments. LangGraph replays earlier answers when a review
+    continues. If the result could change over time, an answer that was refused before could
+    be accepted later.
+    """
+    if not isinstance(answer, dict) or answer.get("decision") not in ("approve", "reject"):
+        return "The decision must be 'approve' or 'reject'"
+    if not text(answer.get("reviewer")):
+        return "A reviewer is required"
+    if not text(answer.get("comment")):
+        if answer["decision"] == "reject":
+            return "A comment is required to reject a status"
+        if evidence_status == "RED":
+            return "A comment is required to approve a RED status"
+    return None
+
+
+def build_graph(config, extractor, store, checkpointer, now=utc_now):
+    def load_project(state):
+        project_id = state["project"]["project_id"]
+        cases = json.loads(config.data_file.read_text(encoding="utf-8"))
+        case = next((c for c in cases if c["project_id"] == project_id), None)
+        if case is None:
+            raise ValueError(f"Unknown project: {project_id}")
+        return {"project": {name: case[name] for name in PROJECT_FIELDS},
+                "raw_documents": case["documents"]}
+
+    def redact_pii(state):  # passes documents through until step 7
+        if state["project"]["data_label"] != "synthetic":
+            raise ValueError("Only synthetic data is accepted until personal data is redacted")
+        return {"documents": state["raw_documents"], "pii_summary": {"applied": False}}
+
+    def retrieve(state):  # passes documents through until step 8
+        return {"llm_documents": state["documents"], "retrieval_trace": {"applied": False}}
+
+    def extract(state):
+        result = extractor.extract(state["project"], state["llm_documents"])
+        run = {**state["run"], "backend": result.backend,
+               "model": result.model or NO_MODEL[result.backend],
+               "input_tokens": result.input_tokens, "output_tokens": result.output_tokens,
+               "cost_usd": result.cost_usd}
+        return {"evidence": result.evidence.model_dump(), "run": run,
+                "errors": [UNAVAILABLE] if result.backend == "unavailable" else []}
+
+    def check_and_score(state):
+        # The rules need all documents, so they can find a newer e-mail that retrieval missed.
+        return {"status": check_evidence(state["project"], state["documents"],
+                                         state["evidence"], config.red_below,
+                                         config.amber_below)}
+
+    def human_review(state):
+        # This step starts again from the top each time the review continues, so it must not
+        # write anything before the review is valid.
+        problem = None
+        while True:
+            answer = interrupt({
+                "run_id": state["run"]["run_id"], "project": state["project"],
+                "draft_status": state["status"], "ai_generated": True,
+                "model": state["run"]["model"], "problem": problem})
+            problem = review_problem(answer, state["status"]["evidence_status"])
+            if problem is None:
+                return {"review": {"decision": answer["decision"],
+                                   "comment": text(answer.get("comment")),
+                                   "reviewer": text(answer["reviewer"]),
+                                   "timestamp": timestamp(now())}}
+
+    def record_decision(state):
+        run, status, review = state["run"], state["status"], state["review"]
+        decided_at = review["timestamp"]
+        # If the UI did not save when the review was opened, the review time is 0 seconds.
+        # This shows up as a warning sign instead of hiding a missing value.
+        opened_at = min(store.review_opened_at(run["run_id"]) or decided_at, decided_at)
+        store.record({
+            "run_id": run["run_id"], "project_id": state["project"]["project_id"],
+            "run_at": run["run_at"], "model": run["model"], "ai_generated": True,
+            **{name: status[name] for name in ("evidence_status", "expected_date",
+                                               "buffer_days", "source_id", "quote", "quote_en",
+                                               "rationale")},
+            "decision": review["decision"], "comment": review["comment"],
+            "reviewer": review["reviewer"], "review_opened_at": opened_at,
+            "decided_at": decided_at})
+        try:
+            store.export_csv(config.export_file)
+        except OSError as error:  # for example, the CSV file is open in another program
+            log.warning("CSV export failed: error=%s", type(error).__name__)
+            return {"errors": ["CSV export failed"]}
+        return {}
+
+    graph = StateGraph(State)
+    steps = [load_project, redact_pii, retrieve, extract, check_and_score, human_review,
+             record_decision]
+    previous = START
+    for step in steps:
+        graph.add_node(step.__name__, step)
+        graph.add_edge(previous, step.__name__)
+        previous = step.__name__
+    graph.add_edge(previous, END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+@dataclass(frozen=True)
+class Run:
+    run_id: str
+    next_step: str | None  # None when the run is finished
+    values: dict
+    request: dict | None  # what the reviewer needs to decide
+
+    @property
+    def is_open(self):
+        return self.request is not None
+
+
+class ReviewWorkflow:
+    """Starts runs and handles reviews. Keep one instance per process, and close it when
+    finished."""
+
+    def __init__(self, config, extractor=None, now=utc_now):
+        self.config, self.now = config, now
+        self.store = DecisionStore(config.db_file)
+        config.checkpoint_file.parent.mkdir(parents=True, exist_ok=True)
+        self._connection = sqlite3.connect(config.checkpoint_file, check_same_thread=False)
+        self._checkpointer = SqliteSaver(self._connection)
+        self._checkpointer.setup()
+        self._lock = threading.RLock()
+        self.graph = build_graph(config, extractor or EvidenceExtractor(config), self.store,
+                                 self._checkpointer, now)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def close(self):
+        self._connection.close()
+
+    @staticmethod
+    def _thread(run_id):
+        return {"configurable": {"thread_id": run_id}}
+
+    def get(self, run_id):
+        """Return the run, or None if it has no checkpoint."""
+        state = self.graph.get_state(self._thread(run_id))
+        if not state.values:
+            return None
+        return Run(run_id, state.next[0] if state.next else None, state.values,
+                   state.interrupts[0].value if state.interrupts else None)
+
+    def open_run_ids(self):
+        """All runs that are waiting for a review, including runs from earlier days."""
+        with self._lock:
+            run_ids = {item.config["configurable"]["thread_id"]
+                       for item in self._checkpointer.list(None)}
+            return sorted(run_id for run_id in run_ids
+                          if (run := self.get(run_id)) and run.is_open)
+
+    def start(self, project_id, run_date=None):
+        """Create a draft and stop for the review. There is one run per project and UTC day.
+        If it already exists, it is returned, and the LLM is not called again."""
+        started = self.now()
+        run_id = f"{project_id}:{(run_date or started.date()).isoformat()}"
+        with self._lock:
+            run = self.get(run_id)
+            if run and run.next_step == "record_decision":
+                # The review was saved, but the decision may not have been recorded.
+                self.graph.invoke(None, self._thread(run_id), durability="sync")
+                return self.get(run_id)
+            if run and (run.is_open or run.next_step is None):
+                return run
+            if self.store.get(run_id):
+                raise ReviewError(f"A decision is already recorded for {run_id}")
+            self._checkpointer.delete_thread(run_id)  # remove a run that did not finish
+            try:
+                # "exit" saves only when the run stops, not after every step.
+                self.graph.invoke({"run": {"run_id": run_id, "run_at": timestamp(started)},
+                                   "project": {"project_id": project_id}, "errors": []},
+                                  self._thread(run_id), durability="exit")
+            except Exception:
+                self._checkpointer.delete_thread(run_id)
+                raise
+            return self.get(run_id)
+
+    def _open_run(self, run_id):
+        run = self.get(run_id)
+        if run is None or not run.is_open:
+            raise ReviewError(f"There is no open review for {run_id}")
+        return run
+
+    def open_review(self, run_id):
+        """Call this when the reviewer opens the draft. Only the first time is saved."""
+        with self._lock:
+            run = self._open_run(run_id)
+            self.store.open_review(run_id, timestamp(self.now()))
+            return run
+
+    def submit_review(self, run_id, decision, comment="", reviewer=""):
+        """Check the review, continue the run and record the decision."""
+        answer = {"decision": decision, "comment": comment, "reviewer": reviewer}
+        with self._lock:
+            run = self._open_run(run_id)
+            # human_review checks this too. Checking here keeps invalid reviews out of the
+            # checkpoint.
+            problem = review_problem(answer, run.values["status"]["evidence_status"])
+            if problem:
+                raise ReviewError(problem)
+            self.graph.invoke(Command(resume=answer), self._thread(run_id), durability="sync")
+            return self.get(run_id)

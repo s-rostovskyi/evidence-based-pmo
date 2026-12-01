@@ -17,6 +17,9 @@ dist/
 .mypy_cache/
 .ruff_cache/
 
+# MVP data: decision log, checkpoints and export
+mvp/runtime/
+
 # Virtual environments
 venv/
 .venv/

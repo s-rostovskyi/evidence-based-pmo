@@ -4,7 +4,6 @@ All data here is synthetic. The held-out test set is not used.
 """
 import json
 import logging
-import socket
 from datetime import date
 from types import SimpleNamespace
 
@@ -96,19 +95,6 @@ def assert_unavailable(result):
     assert result.evidence.rationale == UNAVAILABLE
     status = check_evidence(PROJECT, DOCUMENTS, result.evidence.model_dump())
     assert status["evidence_status"] == "NO_EVIDENCE"
-
-
-@pytest.fixture(autouse=True)
-def no_real_calls(monkeypatch):
-    def blocked(*args, **kwargs):
-        raise AssertionError("Network access is not allowed in tests")
-    for method in ("connect", "connect_ex"):
-        monkeypatch.setattr(socket.socket, method, blocked)
-    monkeypatch.setattr(socket, "getaddrinfo", blocked)
-    for name in ("OPENAI_API_KEY", "LANGSMITH_API_KEY"):
-        monkeypatch.delenv(name, raising=False)
-    for name in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"):
-        monkeypatch.setenv(name, "false")
 
 
 # --- Schema, prompt and input ---

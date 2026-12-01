@@ -18,7 +18,7 @@
 - **ROI and risk draft:** the [assessment](roi_risk_assessment.md) uses 20 minutes saved per project each week as its base case. That case does not break even within 36 months. At the 30-minute pilot target, it breaks even in month 35 (estimates).
 - **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data.
 - **Project files:** README, requirements, environment template, decision log and project rules.
-- **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 77 unit tests pass. The rules do not check whether a newer e-mail replaces the cited one, or whether the quoted date is the commissioning date.
+- **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 117 unit tests pass. A quoted sentence must link the date or number of days to commissioning or grid connection. If another grid operator e-mail from the same day or later mentions either topic, the result is `NO_EVIDENCE`. In a systematic check on the 10 synthetic dev projects, the number of wrong dates accepted fell from 108 to 0 in 686 attempts, and all 28 attempts with the correct date still passed. This tests the rules, not the AI, and does not predict performance on real e-mails.
 - **Local setup:** the packages for the MVP are installed and can be imported. Versions are not pinned yet.
 
 ## Next
@@ -28,7 +28,8 @@
 - [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
 - [x] Create corpus v2 with harder synthetic documents and a new held-out test set.
 - [x] Build and test the evidence rules.
-- [ ] Decide how to handle replaced e-mails and other dates in grid operator e-mails.
+- [x] Add checks for replaced e-mails and other dates in grid operator e-mails.
+- [ ] Pass all redacted project documents to the rules, not only those found by retrieval.
 - [ ] Build the rest of the MVP, including retrieval, the approval step and the decision log.
 - [ ] Run the retrieval test and add the results to the ROI and risk assessment.
 - [ ] Check the Round 1 evaluation script with the new package versions, then pin the versions in `requirements.txt`.
@@ -70,4 +71,5 @@ None.
 | Which penalty rule applies to each real project? | The rule for first-segment solar awards must not be applied to other projects, including stand-alone batteries. |
 | Does the EU AI Act assessment match the current legal text? | The draft uses the consolidated text as at 27 July 2026. Its section 8 lists the points that still need checking. A lawyer must review it before a pilot with real data. |
 | Are the Tableau licence prices still current? | The ROI draft includes EUR 120 per month. It uses [Tableau's listed USD prices](https://www.tableau.com/pricing/cloud) and assumes USD 1 = EUR 1. Recheck the prices before any purchase. |
+| Can the project manager catch what the rules miss? | The rules match words, not meaning. They can accept a cancelled date, the wrong date in a sentence with several dates, or a number of days for paperwork. They can also miss a newer e-mail that uses none of the listed words. Any of these could show a red project as green, so the review must include green statuses. |
 | How much reporting time does the tool save? | The business case depends on this. The pilot must measure it. |

@@ -33,7 +33,7 @@ A project reported as green with a red evidence status gets a `watermelon_flag`.
 
 ## Test results
 
-The results in this table are from 2026-11-30, using the n8n 2.12.3 command line. That version passed the API key through an environment variable. The current version uses an n8n credential. Its status rules, retries and error handling are unchanged, but the published `workflow.json` has not yet been run from start to finish. A normal run and a run with a failed AI call were later done in the n8n editor (see [Screenshots](#screenshots)).
+The results in this table are from 2026-11-30, using the n8n 2.12.3 command line. That version passed the API key through an environment variable. The current version uses an n8n credential. Its status rules, retries and error handling are unchanged. On 2026-12-01, the published `workflow.json` was imported into n8n and run once from the **Run manually** node with an n8n credential. As in the earlier normal run, 5 projects went to the alert branch and 3 to the status branch. Individual statuses were not compared again, and the failed-call test was not repeated with this file. A separate normal run and a run with a failed AI call were also done in the n8n editor (see [Screenshots](#screenshots)).
 
 | Test | Result |
 |---|---|
@@ -46,7 +46,7 @@ The results in this table are from 2026-11-30, using the n8n 2.12.3 command line
 
 ## Screenshots
 
-Both canvas screenshots show runs started from the **Weekly schedule** node. The **Run manually** node was not used in these runs. All project data is **synthetic**.
+Both canvas screenshots show runs started from the **Weekly schedule** node. They do not show the later **Run manually** test described above. All project data is **synthetic**.
 
 **Normal run:** 5 projects go to the alert branch and 3 to the status branch.
 

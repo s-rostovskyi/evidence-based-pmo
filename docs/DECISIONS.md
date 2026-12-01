@@ -51,6 +51,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-30 | Do not treat a passed MaStR date as proof of a delay. | The registry entry may be out of date. |
 | 2026-11-30 | Use the LangSmith EU endpoint by default. | The project's LangSmith workspace is in the EU region. This does not control where the LLM provider processes data. |
 | 2026-12-01 | Show five charts on the CEO dashboard and move market size to the documentation. Limit the state chart to Brandenburg, Mecklenburg-Vorpommern, Sachsen-Anhalt and Sachsen (assumption). | Fewer charts keep the dashboard focused on decisions. The state chart covers the fictional client's assumed regions, but it shows market data, not the client's portfolio. |
+| 2026-12-01 | Reserve grey on the dashboard for NO_EVIDENCE only; show false alarms in chart 4 in blue (#2B95FF) and add a status legend in bar order below chart 3. | Grey meant two different things in charts 3 and 4, and status was readable only by colour, which fails for red-green colour blindness. Status labels were tested, but "NO EVIDENCE 2" did not fit its bar. |
 
 ## Business case and pilot
 

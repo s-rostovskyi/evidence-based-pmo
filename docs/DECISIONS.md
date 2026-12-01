@@ -12,6 +12,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-29 | Keep Round 1 to one sector. Treat clinical research and fibre roll-out as possible later markets. | The engine could work in other sectors, but a second one now would reduce focus. |
 | 2026-11-30 | Product name: Evidence-Based PMO. Repository name: `evidence-based-pmo`. | The name states the core principle and is not tied to one sector. Searches on 2026-11-30 found no GitHub repository or product with this name. |
 | 2026-11-30 | Do not use "Glass Box PMO" as the product name. "Glass box" may still be used as a metaphor. | [GLASSBOX](https://trademarkdir.com/trademark/glassbox-79423739) is a registered software trademark, and [another Glassbox company](https://crunchbase.com/organization/the-glassbox) works in a related area. |
+| 2026-12-01 | Keep the sector, client profile and use case for Round 2. See the [Round 1 decision](../feedback/round1_decision.md). | The feedback points to changes in evidence, the dashboard and test data, not to a different use case. |
 
 ## Product and architecture
 
@@ -31,6 +32,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-30 | The LLM returns a date or number of days with an exact quote. Code checks both and does the date calculation. Failed checks return `NO_EVIDENCE`. | This applies the "no evidence, no colour" rule and keeps date calculations out of the LLM. |
 | 2026-11-30 | Use invented deadlines in the synthetic data, not a legal EEG calculation. | § 37e EEG does not state when the 24-month period starts, so the legal rule needs expert confirmation. |
 | 2026-11-30 | Use `gpt-4o-mini` for the POC only, and replace it before the pilot. | It supports the required response format at low cost, but OpenAI lists it as [deprecated](https://developers.openai.com/api/docs/models/gpt-4o-mini). |
+| 2026-12-01 | Use an n8n credential for the OpenAI API key. Publish the workflow without credential details or instance metadata, and keep saving of production execution data turned off. | Workflow nodes no longer need access to environment variables. Account details stay out of the public repository, and n8n stores less data. |
 
 ## Data, dashboard and evaluation
 
@@ -58,6 +60,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-29 | For the penalty scenario, use EUR 50/kW, or EUR 25/kW for bidders with the reduced security under § 37a ([§ 55 EEG](https://www.gesetze-im-internet.de/eeg_2014/__55.html)). Example: 20 MW × EUR 50/kW = about EUR 1 million (estimate). **Clarified on 2026-11-30:** for first-segment solar, the penalty applies when more than 5% of an award's bid volume is cancelled, and is based on the cancelled volume. The example assumes that all 20 MW are cancelled. | This shows the possible scale of the loss. The rule must be confirmed for each real project and must not be applied to stand-alone batteries. |
 | 2026-11-29 | Report ROI over 12 and 36 months, with break-even, total cost of ownership and a risk matrix of at least six risks. | Decision-makers need to see costs, timing and risks as well as benefits. |
 | 2026-11-29 | Pilot on 5–8 projects (estimate) before a wider roll-out. | A limited pilot can test the assumptions at lower risk. |
+| 2026-12-01 | Use 20 minutes saved per project each week as the base case (estimate) and 30 minutes as the pilot target. See the [ROI and risk assessment](roi_risk_assessment.md). | At 20 minutes, the project does not break even within 36 months. At 30 minutes, it breaks even in month 35 (estimates). The pilot must measure the time saved before any roll-out. |
 
 ## Compliance
 
@@ -66,6 +69,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-29 | Use minimal risk plus Art. 4 (AI literacy) as the working EU AI Act classification. Document the checks against [Annex III](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3), points 2 and 4. | The product reports on a project portfolio. It is not a safety component of [critical infrastructure](https://ai-act-service-desk.ec.europa.eu/en/critical-infrastructure) and does not evaluate [workers](https://ai-act-service-desk.ec.europa.eu/en/ai-act/recital-57). |
 | 2026-11-29 | Where a works council exists, plan a works agreement (Betriebsvereinbarung) before the pilot. | Co-determination under § 87(1) no. 6 BetrVG can apply when a tool is capable of monitoring workers, even if that is not the employer's intention ([Taylor Wessing](https://www.taylorwessing.com/de/insights-and-events/insights/2026/06/ki-als-arbeitsmittel-warum-die-mitbestimmung-frueh-mitdenken), [CMS](https://cms.law/de/deu/legal-updates/die-arbeitsrechtliche-dimension-der-ki-transformation)). |
 | 2026-11-29 | Prepare a DPIA covering employee names, contacts at grid operators and authorities, and landowner data. Use data minimisation, a data processing agreement (DPA) with the LLM provider and EU hosting where possible. | Reports, correspondence and lease documents may contain personal data in a real deployment. |
+| 2026-12-01 | Keep the minimal-risk working classification with Art. 4 measures, and plan Art. 50(2) marking as a precaution. See the [EU AI Act assessment](eu_ai_act_compliance.md). | The assessment covers the planned MVP and its intended purpose. A lawyer must review it before a pilot with real data. |
 
 ## Alternatives considered
 

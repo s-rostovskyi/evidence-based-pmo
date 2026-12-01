@@ -1,5 +1,7 @@
 # Cost estimate
 
+> Round 1 estimate; updated in [docs/roi_risk_assessment.md](../docs/roi_risk_assessment.md).
+
 This is an early planning **estimate**, not a quote. Prices were checked on 2026-11-30. VAT is not included.
 
 ## Summary
@@ -55,7 +57,7 @@ The client can stop after the pilot and avoid the roll-out cost.
 
 **AI calls:** the test run on **synthetic** data used an average of 434.8 input tokens and 67.6 output tokens per project. At [OpenAI's prices](https://developers.openai.com/api/docs/models/gpt-4o-mini) of USD 0.15 and USD 0.60 per million tokens, that is about USD 0.00011 per check, or USD 0.015 per month. Real documents will be longer, so the budget allows for 100 times this amount. `gpt-4o-mini` is marked as deprecated, so the replacement model's price must be checked.
 
-The POC can use the [LangSmith Developer plan](https://www.langchain.com/pricing), which costs USD 0 and includes one seat and 5,000 base traces per month. The POC ran on a local n8n installation. Its method of passing the API key must be replaced with an n8n credential and checked on the chosen plan before production use.
+The POC can use the [LangSmith Developer plan](https://www.langchain.com/pricing), which costs USD 0 and includes one seat and 5,000 base traces per month. The POC ran on a local n8n installation. The workflow now uses an n8n credential for the API key. This setup must be checked on the chosen plan before production use.
 
 ## Value of time saved
 

@@ -89,27 +89,27 @@ RETRY = {"retryOnFail": True, "maxTries": 3, "waitBetweenTries": 2000}
 nodes = [
     node("n01", "Weekly schedule", "scheduleTrigger", 1.2, [0, 0], {"rule": {"interval": [
         {"field": "weeks", "triggerAtDay": [1], "triggerAtHour": 7}]}}),
-    node("n02", "Run manually", "manualTrigger", 1, [0, 200], {}),
-    node("n03", "Load synthetic documents", "httpRequest", 4.2, [240, 100],
+    node("n02", "Run manually", "manualTrigger", 1, [0, 208], {}),
+    node("n03", "Load synthetic documents", "httpRequest", 4.2, [240, 112],
          {"url": DATA_URL, "options": {"timeout": 30000,
           "response": {"response": {"responseFormat": "text"}}}}, **RETRY),
-    node("n04", "Prepare LLM requests", "code", 2, [480, 100], {"jsCode": PREPARE}),
-    node("n05", "Extract evidence with LLM", "httpRequest", 4.2, [720, 100], {
+    node("n04", "Prepare LLM requests", "code", 2, [480, 112], {"jsCode": PREPARE}),
+    node("n05", "Extract evidence with LLM", "httpRequest", 4.2, [720, 112], {
         "method": "POST", "url": "https://api.openai.com/v1/chat/completions",
-        "sendHeaders": True, "headerParameters": {"parameters": [
-            {"name": "Authorization", "value": "={{ 'Bearer ' + $env.OPENAI_API_KEY }}"}]},
+        # Select the OpenAI credential in n8n after import. Never store its ID or name here.
+        "authentication": "predefinedCredentialType", "nodeCredentialType": "openAiApi",
         "sendBody": True, "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.request) }}",
         "options": {"timeout": 60000}}, onError="continueRegularOutput", **RETRY),
-    node("n06", "Check evidence and set status", "code", 2, [960, 100], {"jsCode": RULES}),
-    node("n07", "Needs attention?", "if", 2.2, [1200, 100], {"conditions": {
+    node("n06", "Check evidence and set status", "code", 2, [960, 112], {"jsCode": RULES}),
+    node("n07", "Needs attention?", "if", 2.2, [1200, 112], {"conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
         "combinator": "and", "conditions": [{"id": "c1",
             "leftValue": "={{ ['RED', 'NO_EVIDENCE'].includes($json.evidence_status) }}",
             "rightValue": "", "operator": {"type": "boolean", "operation": "true",
                                            "singleValue": True}}]}, "options": {}}),
     node("n08", "Draft alert for PM", "code", 2, [1440, 0], {"jsCode": ALERT}),
-    node("n09", "Draft status for PM", "code", 2, [1440, 200], {"jsCode": READY}),
+    node("n09", "Draft status for PM", "code", 2, [1440, 208], {"jsCode": READY}),
 ]
 LINKS = [(0, 2), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]
 connections = {nodes[a]["name"]: {"main": [[{"node": nodes[b]["name"], "type": "main", "index": 0}]]}
@@ -118,9 +118,11 @@ connections["Needs attention?"] = {"main": [
     [{"node": "Draft alert for PM", "type": "main", "index": 0}],
     [{"node": "Draft status for PM", "type": "main", "index": 0}]]}
 workflow = {"id": "evidencePmoPoc01", "name": "Evidence-Based PMO: weekly status POC",
-            "nodes": nodes, "connections": connections, "active": False, "pinData": {},
-            "settings": {"executionOrder": "v1", "saveDataSuccessExecution": "none",
-                         "saveDataErrorExecution": "none"}}
+            "nodes": nodes, "connections": connections,
+            # Do not save execution data, because real documents may contain personal data.
+            "settings": {"executionOrder": "v1", "binaryMode": "separate",
+                         "saveDataSuccessExecution": "none", "saveDataErrorExecution": "none"},
+            "pinData": {}, "active": False}
 
 if __name__ == "__main__":
     out = ROOT / "n8n/workflow.json"

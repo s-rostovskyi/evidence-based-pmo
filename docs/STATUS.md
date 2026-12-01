@@ -1,39 +1,53 @@
 # Project status
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
-**Current milestone:** Round 1, due 2026-11-30 before 18:00
+**Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** The Round 1 work is in the repository, including the LangSmith trace screenshots. The submission record still needs to be completed.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. The MVP has not been built yet.
 
 ## Done
 
 - **Data:** 1,590 real MaStR units and 24 synthetic projects, with labels and documentation.
 - **Research:** sector research, opportunities and risks, and three use cases.
 - **Dashboard:** a Tableau workbook with seven metrics, a screenshot and documentation. It opens in Tableau Public 2026.3.
-- **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line.
+- **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line. Screenshots show a normal run and a run with a failed AI call in the n8n editor. The published workflow, which now uses an n8n credential, was also run once from the **Run manually** node, with 5 alerts and 3 other statuses.
 - **LangSmith:** two datasets, two traced evaluation runs, and screenshots showing input, output, time and cost. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
-- **Costs and timeline:** estimates with assumptions and sources. The base case breaks even about 30 months after roll-out.
+- **Round 1 costs and timeline:** estimates with assumptions and sources. The Round 2 assessment updates the business case.
+- **Round 1 decision:** [feedback summary, decision and Round 2 plan](../feedback/round1_decision.md).
+- **ROI and risk draft:** the [assessment](roi_risk_assessment.md) uses 20 minutes saved per project each week as its base case. That case does not break even within 36 months. At the 30-minute pilot target, it breaks even in month 35 (estimates).
+- **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data.
 - **Project files:** README, requirements, environment template, decision log and project rules.
+- **Local setup:** the packages for the MVP are installed and can be imported. Versions are not pinned yet.
 
 ## Next
 
-### Round 1
+### MVP
 
-- [ ] Optional: add an n8n canvas screenshot and a Tableau Public link.
-- [ ] Complete the submission record.
-
-### After the Round 1 review
-
-- [ ] Write `feedback/round1_decision.md`.
 - [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
-- [ ] Create harder synthetic documents and a new held-out test set.
-- [ ] Build the MVP approval step and decision log.
-- [ ] Prepare the ROI and risk, compliance, and deployment documents.
+- [ ] Create corpus v2 with harder synthetic documents and a new held-out test set.
+- [ ] Build the MVP, including retrieval, the approval step and the decision log.
+- [ ] Run the retrieval test and add the results to the ROI and risk assessment.
+- [ ] Check the Round 1 evaluation script with the new package versions, then pin the versions in `requirements.txt`.
+- [ ] Write `mvp/mvp_documentation.md` and record a demo.
+
+### Dashboard and POC
+
+- [ ] Make the dashboard changes listed in the Round 1 decision and publish it on Tableau Public.
+- [x] Add the n8n screenshot files.
+- [x] Replace the n8n workflow with a cleaned version that uses an n8n credential. The workflow steps and status rules are unchanged.
+- [x] Import the published `n8n/workflow.json` into n8n, select a credential and run it once.
+- [ ] Write `poc_documentation.md`.
+
+### Documents
+
+- [ ] Write `use_case_definition.md`, `gdpr_documentation.md` and `strategic_plan.md`.
+- [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
+- [ ] Prepare the presentation.
 
 ## Blockers
 
-There are no blockers for the repository content. Completing the submission record is a manual step.
+None.
 
 ## Checks completed
 
@@ -50,6 +64,6 @@ There are no blockers for the repository content. Completing the submission reco
 |---|---|
 | When does the 24-month period in [§ 37e EEG](https://www.gesetze-im-internet.de/eeg_2014/__37e.html) start, and which projects does it cover? | The section does not state a start date. A legal expert must confirm this before the rule is used for real projects. |
 | Which penalty rule applies to each real project? | The rule for first-segment solar awards must not be applied to other projects, including stand-alone batteries. |
-| Does the EU AI Act assessment match the current consolidated text, including Art. 4? | Confirm this before preparing the compliance documents. |
-| How much do Tableau licences cost? | The pricing page was not accessible, so the cost estimate does not include them. |
+| Does the EU AI Act assessment match the current legal text? | The draft uses the consolidated text as at 27 July 2026. Its section 8 lists the points that still need checking. A lawyer must review it before a pilot with real data. |
+| Are the Tableau licence prices still current? | The ROI draft includes EUR 120 per month. It uses [Tableau's listed USD prices](https://www.tableau.com/pricing/cloud) and assumes USD 1 = EUR 1. Recheck the prices before any purchase. |
 | How much reporting time does the tool save? | The business case depends on this. The pilot must measure it. |

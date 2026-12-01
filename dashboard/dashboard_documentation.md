@@ -2,7 +2,7 @@
 
 **Audience:** the CEO of a solar and battery storage developer. **Question:** which projects need attention, and what is the evidence?
 
-Open [dashboard.twbx](dashboard.twbx) in Tableau. It was tested in Tableau Public 2026.3, and the data is included in the file.
+View the dashboard on [Tableau Public](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO), or open [dashboard.twbx](dashboard.twbx) in Tableau. The workbook was tested in Tableau Public 2026.3, and the data is included in the file.
 
 ![Dashboard](dashboard_screenshot.png)
 
@@ -45,4 +45,4 @@ See the [data documentation](../data/README.md) for sources, preparation and lim
 
 ## Rebuild the dashboard
 
-From the repository root, run `pip install pandas tableauhyperapi`, then `python dashboard/build_dashboard.py`. The script creates the chart data and the Tableau workbook, and prints the main figures. It stops if one of the four states is missing from the data. The chart titles contain fixed text, so check them against the printed figures whenever the data changes. The screenshot is not updated automatically.
+From the repository root, run `pip install pandas tableauhyperapi`, then `python dashboard/build_dashboard.py`. The script creates the chart data and the Tableau workbook, and prints the main figures. It stops if one of the four states is missing from the data. The chart titles contain fixed text, so check them against the printed figures whenever the data changes. The screenshot and the Tableau Public version are not updated automatically. After a change, replace the screenshot and publish the workbook again.

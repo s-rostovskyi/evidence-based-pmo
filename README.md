@@ -42,7 +42,7 @@ The POC covers the steps up to a status marked as pending approval. The review s
 |---|---|
 | Research | [Sector research](research/sector_research.md), [opportunities and risks](research/opportunities_risks.md), [use cases](research/use_cases.md) |
 | Data | [Data sources, labels and limits](data/README.md) |
-| Dashboard | [Tableau workbook](dashboard/dashboard.twbx), [documentation](dashboard/dashboard_documentation.md) |
+| Dashboard | [Tableau Public](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO), [Tableau workbook](dashboard/dashboard.twbx), [documentation](dashboard/dashboard_documentation.md) |
 | n8n POC | [Workflow](n8n/workflow.json), [documentation](n8n/workflow_documentation.md), [sample output](n8n/sample_output_synthetic.json) |
 | LangSmith | [Evaluation, results and limits](langsmith/README.md) |
 | Costs, ROI and timeline | [ROI and risk assessment](docs/roi_risk_assessment.md) (current), [Round 1 cost estimate](cost_estimation/cost_analysis.md), [timeline](cost_estimation/timeline_estimate.md) |
@@ -50,7 +50,7 @@ The POC covers the steps up to a status marked as pending approval. The review s
 
 ## Try it
 
-**Dashboard:** open `dashboard/dashboard.twbx` in Tableau. It was tested in Tableau Public 2026.3, and the data is included.
+**Dashboard:** view it on [Tableau Public](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO) without installing anything, or open `dashboard/dashboard.twbx` in Tableau. It was tested in Tableau Public 2026.3, and the data is included.
 
 **n8n workflow:** follow the [setup steps](n8n/workflow_documentation.md#run-the-workflow). You need n8n and an OpenAI API key.
 

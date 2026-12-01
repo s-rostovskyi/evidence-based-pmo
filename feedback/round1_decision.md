@@ -29,7 +29,7 @@ Each line below answers one feedback point. "Done" means it is already in the Ro
 | Feedback point | Change | Status |
 |---|---|---|
 | Evidence for the size of the problem | Add external benchmarks for reporting time to the ROI document, clearly marked as vendor or survey data and not as the client's numbers (see below). Use 20 minutes saved per project each week as the base case (**estimate**) and 30 minutes as the pilot target. Measure a baseline at the start of the pilot. | Done (ROI draft) |
-| Public dashboard version | Publish the workbook to Tableau Public and link it from the README and the dashboard documentation. | Planned |
+| Public dashboard version | Publish the workbook to Tableau Public and link it from the README and the dashboard documentation. See the [public dashboard](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO). | Done |
 | Axis title | Rename the axis to "Share of units past planned date (%)". | Done |
 | Readability of chart 3 | Remove chart 3 from the CEO view (see next line). Chart 2 still shows how many units have passed their planned date; capacity by year is no longer shown. | Done |
 | Number of charts for the CEO | Reduce the CEO view to five charts: 2 (share past planned date), 4 (capacity past date, filtered to the client's states), 5 (reported versus evidence status), 6 (reported green but flagged red) and 7 (real risks, false alarms, missed risks). Chart 1 (market size) moves to the documentation as context. | Done |

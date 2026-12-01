@@ -13,7 +13,9 @@ from tableauhyperapi import (Connection, CreateMode, HyperProcess, Inserter, Sql
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE, DATA = ROOT / "dashboard", ROOT / "dashboard" / "data"
-NAVY, ORANGE, GREY = "#1F5A7A", "#D1662B", "#8A949B"
+NAVY, ORANGE = "#1F5A7A", "#D1662B"
+GREY = "#8A949B"  # Data colour reserved for NO_EVIDENCE.
+BLUE = "#2B95FF"  # False alarm. Checked for colour-blind safety against the other data colours.
 RED, AMBER, GREEN = "#C0392B", "#E3A008", "#3C8D5A"
 # Assumption: the states where the fictional client builds.
 CLIENT_STATES = ["Brandenburg", "Mecklenburg-Vorpommern", "Sachsen-Anhalt", "Sachsen"]
@@ -42,6 +44,11 @@ def prepare():
         for view, col in (("1. Reported by team", "reported_status"),
                           ("2. Based on evidence", "predicted_status"))])
     status["projects"], status["data_label"] = 1, "synthetic"
+    # The legend below chart 3 is fixed text, so the statuses in each bar must match it.
+    names = {name for name, _ in STATUS_ORDER}
+    shown = status.groupby("status_view").status.agg(set)
+    assert shown["1. Reported by team"] == names - {"NO EVIDENCE"}
+    assert shown["2. Based on evidence"] == names
 
     hidden = p[(p.reported_status == "GREEN") & (p.predicted_status == "RED")]
     hidden = pd.DataFrame({
@@ -82,11 +89,10 @@ COLOURS = {
     ("mastr_real", "timing"): {"Planned date has passed": ORANGE, "Planned date ahead": NAVY},
     ("status_synthetic", "status"): {"RED": RED, "AMBER": AMBER, "GREEN": GREEN,
                                      "NO EVIDENCE": GREY},
-    ("hidden_risk_synthetic", "review_result"): {"Real risk": RED, "False alarm": GREY},
+    ("hidden_risk_synthetic", "review_result"): {"Real risk": RED, "False alarm": BLUE},
 }
 LEGENDS = {"timing": ". Orange: date has passed",
-           "status": ". Red, amber, green; grey: no evidence",
-           "review_result": ". Red: real risk; grey: false alarm"}
+           "review_result": ". Red: real risk; blue: false alarm"}
 # title, table, dimension, measure, aggregation, orientation, colour field, fixed colour
 SHEETS = [
     ("1. One in three units has passed its planned date", "mastr_real", "technology",
@@ -100,6 +106,8 @@ SHEETS = [
     ("5. Red flags still need a PM check", "flag_results_synthetic", "outcome",
      "projects", "Sum", "h", None, NAVY),
 ]
+# Legend for chart 3, in the order of the bar segments. "NO EVIDENCE 2" is too wide for its bar.
+STATUS_ORDER = [("RED", RED), ("NO EVIDENCE", GREY), ("GREEN", GREEN), ("AMBER", AMBER)]
 AXIS_TITLES = {"past_share": "Share of units past planned date (%)"}
 FILTERS = {"federal_state": CLIENT_STATES}
 SHEET_CAPTIONS = {"federal_state": "Client states are an assumption for a fictional company."}
@@ -225,7 +233,9 @@ def worksheet(spec, df):
 def build(tables):
     name = "Evidence-Based PMO"
     boxes = [(0, 9000, 50000, 28000), (50000, 9000, 50000, 28000),
-             (0, 37000, 50000, 39000), (50000, 37000, 50000, 39000), (0, 76000, 60000, 20000)]
+             (0, 37000, 50000, 35000), (50000, 37000, 50000, 39000), (0, 76000, 60000, 20000)]
+    legend = "".join(f"<run fontsize='11' fontcolor='{c}'>&#9632;</run><run fontsize='10'> {s}   </run>"
+                     for s, c in STATUS_ORDER)
     zones = "".join(
         f"<zone h='{h}' id='{i + 10}' name={qa(s[0])} "
         f"{'show-caption=' + qa('true') + ' ' if s[2] in SHEET_CAPTIONS else ''}"
@@ -240,6 +250,9 @@ def build(tables):
          "<run>&#198;&#10;</run><run fontsize='10'>The AI finds a date and its source. Fixed "
          "rules set the colour. A project manager approves every status. False alarms happen "
          "when an update is missing from the documents.</run>"),
+        (43, 0, 72000, 50000, 4000, "<run fontsize='10'>Left to right:   </run>" + legend
+         + "<run>&#198;&#10;</run><run fontsize='9' fontcolor='#66717A'>"
+         "Teams do not report NO EVIDENCE, so bar 1 has only the other three statuses.</run>"),
         (42, 0, 96000, 100000, 4000, "<run fontsize='9' fontcolor='#66717A'>Source: "
          "Marktstammdatenregister, Bundesnetzagentur, DL-DE-BY-2.0; filtered. Units above 1 MW. "
          "A passed date does not prove a delay, because the entry may be out of date.</run>")]

@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules and their unit tests are ready. The other parts have not been built yet.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules, the LLM module and their unit tests are ready. The other parts have not been built yet.
 
 ## Done
 
@@ -19,13 +19,16 @@
 - **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data.
 - **Project files:** README, requirements, environment template, decision log and project rules.
 - **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 117 unit tests pass. A quoted sentence must link the date or number of days to commissioning or grid connection. If another grid operator e-mail from the same day or later mentions either topic, the result is `NO_EVIDENCE`. In a systematic check on the 10 synthetic dev projects, the number of wrong dates accepted fell from 108 to 0 in 686 attempts, and all 28 attempts with the correct date still passed. This tests the rules, not the AI, and does not predict performance on real e-mails.
+- **MVP LLM module:** `mvp/llm.py` extracts evidence with retries, a circuit breaker, an optional fallback model and a daily budget. The budget is kept in memory, so a restart resets it. If the LLM is unavailable, the rules return `NO_EVIDENCE`. The 64 unit tests use a fake model and block network access. In one real call on the synthetic dev project SYN2-02, the date and status matched the reference. The call used 1,335 input and 119 output tokens and cost about USD 0.00027. One call does not measure quality.
 - **Local setup:** the packages for the MVP are installed and can be imported. Versions are not pinned yet.
 
 ## Next
 
 ### MVP
 
-- [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
+- [ ] **Urgent:** choose a replacement for `gpt-4o-mini` and evaluate it. OpenAI will shut down `gpt-4o-mini` on 2027-01-14. The ROI document suggests `gpt-5-mini`, but OpenAI will shut it down on 2026-12-11, so it is not a suitable replacement ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), checked on 2026-12-01). Update the ROI assumptions after choosing a model.
+- [x] Build and test the LLM module.
+- [ ] Show the offline mode banner in the UI and store the daily budget so that a restart does not reset it.
 - [x] Create corpus v2 with harder synthetic documents and a new held-out test set.
 - [x] Build and test the evidence rules.
 - [x] Add checks for replaced e-mails and other dates in grid operator e-mails.

@@ -14,14 +14,31 @@ def _bool(name, default):
     return default if value in (None, "") else value.strip().lower() in ("1", "true", "yes")
 
 
+def _temperature(name, default):
+    """A number, or None for "none". None means that the parameter is not sent."""
+    value = (os.getenv(name) or "").strip().lower()
+    if value == "none":
+        return None
+    return float(value) if value else default
+
+
 @dataclass(frozen=True)
 class Settings:
-    # LLM. "offline" uses a rule-based stand-in for tests and demos without a key.
-    llm_backend: str = field(default_factory=lambda: os.getenv("PMO_LLM_BACKEND") or "auto")
-    # Temporary default: OpenAI lists gpt-4o-mini as deprecated. Replace before evaluation.
+    # "live" calls the LLM. "offline" uses text patterns, only for tests and for running the
+    # UI without a key. It must be set explicitly, so a missing key never turns it on.
+    llm_backend: str = field(default_factory=lambda: os.getenv("PMO_LLM_BACKEND") or "live")
+    # Temporary default: OpenAI will shut down gpt-4o-mini on 2027-01-14. Replace it before
+    # the evaluation.
     primary_model: str = field(default_factory=lambda: os.getenv("PMO_PRIMARY_MODEL")
                                or "openai:gpt-4o-mini")
     fallback_model: str = field(default_factory=lambda: os.getenv("PMO_FALLBACK_MODEL") or "")
+    # Set to "none" for models that reject the temperature parameter.
+    temperature: float | None = field(
+        default_factory=lambda: _temperature("PMO_TEMPERATURE", 0.0))
+    fallback_temperature: float | None = field(
+        default_factory=lambda: _temperature("PMO_FALLBACK_TEMPERATURE", 0.0))
+    llm_timeout_s: float = field(default_factory=lambda: float(
+        os.getenv("PMO_LLM_TIMEOUT_S") or 60))
     # Retrieval
     reranker: str = field(default_factory=lambda: os.getenv("PMO_RERANKER") or "auto")
     retrieve_k: int = field(default_factory=lambda: int(os.getenv("PMO_RETRIEVE_K") or 8))
@@ -31,7 +48,7 @@ class Settings:
     # Status thresholds in days of buffer before the deadline (estimates, as in Round 1)
     red_below: int = 30
     amber_below: int = 90
-    # Cost guard (USD per process run, estimate)
+    # Budget in USD per UTC day (estimate). It is kept in memory, so a restart resets it.
     daily_budget_usd: float = field(default_factory=lambda: float(
         os.getenv("PMO_DAILY_BUDGET_USD") or 1.0))
     data_file: Path = ROOT / "data/project_documents_v2_synthetic.json"

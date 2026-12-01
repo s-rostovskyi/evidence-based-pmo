@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. The MVP has not been built yet.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules and their unit tests are ready. The other parts have not been built yet.
 
 ## Done
 
@@ -18,6 +18,7 @@
 - **ROI and risk draft:** the [assessment](roi_risk_assessment.md) uses 20 minutes saved per project each week as its base case. That case does not break even within 36 months. At the 30-minute pilot target, it breaks even in month 35 (estimates).
 - **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data.
 - **Project files:** README, requirements, environment template, decision log and project rules.
+- **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 77 unit tests pass. The rules do not check whether a newer e-mail replaces the cited one, or whether the quoted date is the commissioning date.
 - **Local setup:** the packages for the MVP are installed and can be imported. Versions are not pinned yet.
 
 ## Next
@@ -26,7 +27,9 @@
 
 - [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
 - [x] Create corpus v2 with harder synthetic documents and a new held-out test set.
-- [ ] Build the MVP, including retrieval, the approval step and the decision log.
+- [x] Build and test the evidence rules.
+- [ ] Decide how to handle replaced e-mails and other dates in grid operator e-mails.
+- [ ] Build the rest of the MVP, including retrieval, the approval step and the decision log.
 - [ ] Run the retrieval test and add the results to the ROI and risk assessment.
 - [ ] Check the Round 1 evaluation script with the new package versions, then pin the versions in `requirements.txt`.
 - [ ] Write `mvp/mvp_documentation.md` and record a demo.

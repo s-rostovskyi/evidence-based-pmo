@@ -11,7 +11,7 @@
 - **Data:** 1,590 real MaStR units and 24 synthetic projects, with labels and documentation.
 - **Research:** sector research, opportunities and risks, and three use cases.
 - **Dashboard:** a Tableau workbook with seven metrics, a screenshot and documentation. It opens in Tableau Public 2026.3.
-- **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line.
+- **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line. Screenshots show a normal run and a run with a failed AI call in the n8n editor.
 - **LangSmith:** two datasets, two traced evaluation runs, and screenshots showing input, output, time and cost. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
 - **Round 1 costs and timeline:** estimates with assumptions and sources. The Round 2 assessment updates the business case.
 - **Round 1 decision:** [feedback summary, decision and Round 2 plan](../feedback/round1_decision.md).
@@ -34,13 +34,15 @@
 ### Dashboard and POC
 
 - [ ] Make the dashboard changes listed in the Round 1 decision and publish it on Tableau Public.
-- [ ] Add the n8n screenshot files. The screenshots have been taken, and the workflow stays as it is.
+- [x] Add the n8n screenshot files.
+- [x] Replace the n8n workflow with a cleaned version that uses an n8n credential. The workflow steps and status rules are unchanged.
+- [ ] Import the published `n8n/workflow.json` into n8n, select a credential and run it once.
 - [ ] Write `poc_documentation.md`.
 
 ### Documents
 
 - [ ] Write `use_case_definition.md`, `gdpr_documentation.md` and `strategic_plan.md`.
-- [ ] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
+- [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
 - [ ] Prepare the presentation.
 
 ## Blockers

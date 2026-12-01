@@ -107,7 +107,7 @@ No published study measures time saved by an AI status assistant in a solar or s
 
 **Cross-check against A6** (author's estimate based on own project management experience; to be validated by the pilot baseline). Today's effort is 30–60 minutes per project each week, about 45 minutes in the middle. A saving of 20 minutes is about 45% of that, close to PwC's projected 40%. The pilot target of 30 minutes is two thirds of the midpoint and the whole of the low end, so it is ambitious, not a safe expectation.
 
-**Cross-check against the Lucen survey.** With about 12 project managers (A11) and 32 projects, 20 minutes per project is about 0.9 hours per manager each week, or 24% of the 3.7 hours reported. 30 minutes would be 36%.
+**Cross-check against the Lucen survey (3.7 h/week per PM):** with about 12 PMs (A11) and 32 projects, each PM has about 2.7 projects. Across those projects, saving 30 min per project each week would be about 36% of the 3.7 hours, and saving 20 min about 24%. This is a separate check with a different starting point. The base case uses today's estimated effort of 45 min per project each week (A6). Measured against that, 20 min is about 45% and 30 min is two thirds.
 
 **Conclusion.** No benchmark is independent or measured, and none is specific to energy project development. That is why the pilot starts by measuring a baseline: each pilot PM logs reporting time for 2–4 weeks before using the tool, and the business case is recalculated with the measured figure.
 

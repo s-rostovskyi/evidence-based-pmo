@@ -33,7 +33,7 @@ A project reported as green with a red evidence status gets a `watermelon_flag`.
 
 ## Test results
 
-Tested on 2026-11-30 with n8n 2.12.3, using the n8n command line.
+The results in this table are from 2026-11-30, using the n8n 2.12.3 command line. That version passed the API key through an environment variable. The current version uses an n8n credential. Its status rules, retries and error handling are unchanged, but the published `workflow.json` has not yet been run from start to finish. A normal run and a run with a failed AI call were later done in the n8n editor (see [Screenshots](#screenshots)).
 
 | Test | Result |
 |---|---|
@@ -44,15 +44,34 @@ Tested on 2026-11-30 with n8n 2.12.3, using the n8n command line.
 
 **Example of a false alarm:** SYN-08 is also flagged red. In this scenario, the grid operator gave a corrected date by phone, which is not in the documents. The PM should reject this flag. Recording that decision is not part of this workflow.
 
+## Screenshots
+
+Both canvas screenshots show runs started from the **Weekly schedule** node. The **Run manually** node was not used in these runs. All project data is **synthetic**.
+
+**Normal run:** 5 projects go to the alert branch and 3 to the status branch.
+
+![Normal run in n8n: 5 alerts and 3 other statuses](screenshots/canvas_run.png)
+
+**Alert drafts from a normal run:** each visible draft shows the reported status, evidence status, buffer, source and exact quote. Each result waits for PM approval.
+
+![Alert drafts for synthetic projects](screenshots/draft_alert_output_synthetic.png)
+
+**Failed AI call:** the run continues. All 8 projects go to the alert branch and none to the status branch. In this run, all 8 projects returned `NO_EVIDENCE`. The canvas shows only the number of projects, not their statuses. The command-line test with an invalid API key gave the same result.
+
+![Run with a failed AI call: all 8 projects go to the alert branch](screenshots/fail_safe.png)
+
 ## Run the workflow
 
 1. Import `workflow.json` into n8n.
-2. In the environment where n8n runs, set `OPENAI_API_KEY` and `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. Then restart n8n. n8n does not read this repository's `.env` file automatically.
-3. Open the workflow and run it manually.
+2. In n8n, create an **OpenAI** credential with your API key. n8n does not use this repository's `.env` file for this.
+3. Open the **Extract evidence with LLM** node and select that credential.
+4. Run the workflow from the **Run manually** node. This makes paid API calls.
 
-Allowing nodes to read environment variables gives every workflow on that n8n instance access to them. Use this setup only on a private demo instance. In production, use an n8n credential. `workflow.json` contains no API key.
+The API key stays in n8n's credential store. `workflow.json` contains no API key, credential name or credential ID, so you must select a credential after each import. Nodes do not need access to environment variables.
 
-`workflow.json` was exported from n8n, and instance metadata such as owner and project IDs was removed. `build_workflow.py` generates the same nodes, so n8n and the LangSmith evaluation use the same prompt and response format. The rules are written in JavaScript for n8n and in Python for the evaluation, so any change must be made in both places.
+The workflow is set not to save data from successful or failed production executions, because real documents may contain personal data. Manual runs have a separate n8n setting, so check it before using real documents.
+
+`build_workflow.py` generates `workflow.json`. The file was compared with an n8n export. Apart from the credential reference, instance metadata, IDs and execution-saving settings, the two match. Do not publish a new export without removing the credential reference and instance metadata. The script uses the shared configuration, so n8n and the LangSmith evaluation use the same prompt and response format. The rules are written in JavaScript for n8n and in Python for the evaluation, so any change must be made in both places.
 
 ## Limits compared with production
 

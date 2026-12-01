@@ -32,6 +32,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-30 | The LLM returns a date or number of days with an exact quote. Code checks both and does the date calculation. Failed checks return `NO_EVIDENCE`. | This applies the "no evidence, no colour" rule and keeps date calculations out of the LLM. |
 | 2026-11-30 | Use invented deadlines in the synthetic data, not a legal EEG calculation. | § 37e EEG does not state when the 24-month period starts, so the legal rule needs expert confirmation. |
 | 2026-11-30 | Use `gpt-4o-mini` for the POC only, and replace it before the pilot. | It supports the required response format at low cost, but OpenAI lists it as [deprecated](https://developers.openai.com/api/docs/models/gpt-4o-mini). |
+| 2026-12-01 | Use an n8n credential for the OpenAI API key. Publish the workflow without credential details or instance metadata, and keep saving of production execution data turned off. | Workflow nodes no longer need access to environment variables. Account details stay out of the public repository, and n8n stores less data. |
 
 ## Data, dashboard and evaluation
 

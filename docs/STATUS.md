@@ -10,7 +10,7 @@
 
 - **Data:** 1,590 real MaStR units and 24 synthetic projects, with labels and documentation.
 - **Research:** sector research, opportunities and risks, and three use cases.
-- **Dashboard:** a Tableau workbook with seven metrics, a screenshot and documentation. It opens in Tableau Public 2026.3.
+- **Dashboard:** a Tableau workbook with five metrics, a screenshot and documentation. One chart shows market data for the four assumed client states. The workbook opens in Tableau Public 2026.3, and the dashboard is [available online](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO).
 - **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line. Screenshots show a normal run and a run with a failed AI call in the n8n editor. The published workflow, which now uses an n8n credential, was also run once from the **Run manually** node, with 5 alerts and 3 other statuses.
 - **LangSmith:** two datasets, two traced evaluation runs, and screenshots showing input, output, time and cost. On the 16 held-out synthetic cases, the AI found 7 of 7 truly red projects and raised 1 false alarm.
 - **Round 1 costs and timeline:** estimates with assumptions and sources. The Round 2 assessment updates the business case.
@@ -33,7 +33,8 @@
 
 ### Dashboard and POC
 
-- [ ] Make the dashboard changes listed in the Round 1 decision and publish it on Tableau Public.
+- [x] Reduce the dashboard to five charts, correct the axis title and filter the state chart.
+- [x] Publish the dashboard on Tableau Public and add the link to the README and dashboard documentation.
 - [x] Add the n8n screenshot files.
 - [x] Replace the n8n workflow with a cleaned version that uses an n8n credential. The workflow steps and status rules are unchanged.
 - [x] Import the published `n8n/workflow.json` into n8n, select a credential and run it once.

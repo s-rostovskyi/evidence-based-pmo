@@ -27,3 +27,6 @@ env/
 
 # Editor
 .vscode/
+
+# Tableau recovery files
+*.twbr

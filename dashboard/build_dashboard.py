@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE, DATA = ROOT / "dashboard", ROOT / "dashboard" / "data"
 NAVY, ORANGE, GREY = "#1F5A7A", "#D1662B", "#8A949B"
 RED, AMBER, GREEN = "#C0392B", "#E3A008", "#3C8D5A"
+# Assumption: the states where the fictional client builds.
+CLIENT_STATES = ["Brandenburg", "Mecklenburg-Vorpommern", "Sachsen-Anhalt", "Sachsen"]
 
 
 def prepare():
@@ -62,7 +64,11 @@ def prepare():
     print("All:", len(real), "units;", round(real.capacity_gw.sum(), 2), "GW; past date:",
           int(real.past_share.sum()), "units,", round(real.past_share.mean() * 100, 1), "%,",
           round(real.past_capacity_mw.sum() / 1000, 2), "GW")
-    print(real.groupby("federal_state").past_capacity_mw.sum().nlargest(3))
+    client = real[real.federal_state.isin(CLIENT_STATES)]
+    assert set(client.federal_state) == set(CLIENT_STATES)
+    print(client.groupby("federal_state").past_capacity_mw.sum().sort_values(ascending=False))
+    print("Client states, past date:", int(client.past_share.sum()), "units,",
+          round(client.past_capacity_mw.sum()), "MW")
     print(status.groupby(["status_view", "status"]).size(), hidden, flags, sep="\n")
     return tables
 
@@ -83,21 +89,20 @@ LEGENDS = {"timing": ". Orange: date has passed",
            "review_result": ". Red: real risk; grey: false alarm"}
 # title, table, dimension, measure, aggregation, orientation, colour field, fixed colour
 SHEETS = [
-    ("1. Batteries make up most of the planned capacity", "mastr_real", "technology",
-     "capacity_gw", "Sum", "h", None, NAVY),
-    ("2. One in three units has passed its planned date", "mastr_real", "technology",
+    ("1. One in three units has passed its planned date", "mastr_real", "technology",
      "past_share", "Avg", "h", None, ORANGE),
-    ("3. Most capacity is planned for 2026 to 2028", "mastr_real", "planned_year",
-     "capacity_gw", "Sum", "v", "timing", None),
-    ("4. Where capacity has passed its planned date", "mastr_real", "federal_state",
+    ("2. In our four states, about 1.3 GW has passed its planned date", "mastr_real", "federal_state",
      "past_capacity_mw", "Sum", "h", None, ORANGE),
-    ("5. Evidence shows more red projects than reported", "status_synthetic", "status_view",
+    ("3. Evidence shows more red projects than reported", "status_synthetic", "status_view",
      "projects", "Sum", "h", "status", None),
-    ("6. Projects reported green, flagged red", "hidden_risk_synthetic", "project",
+    ("4. Projects reported green, flagged red", "hidden_risk_synthetic", "project",
      "capacity_mw", "Sum", "h", "review_result", None),
-    ("7. Red flags still need a PM check", "flag_results_synthetic", "outcome",
+    ("5. Red flags still need a PM check", "flag_results_synthetic", "outcome",
      "projects", "Sum", "h", None, NAVY),
 ]
+AXIS_TITLES = {"past_share": "Share of units past planned date (%)"}
+FILTERS = {"federal_state": CLIENT_STATES}
+SHEET_CAPTIONS = {"federal_state": "Client states are an assumption for a fictional company."}
 
 
 def ds(table):
@@ -186,15 +191,30 @@ def worksheet(spec, df):
     mark = f"<format attr='mark-color' value='{fixed}' />" if fixed else ""
     dim_ref, m_ref = f"[{src}].{d}", f"[{src}].{m}"
     rows, cols = (dim_ref, m_ref) if orient == "h" else (m_ref, dim_ref)
+    filters = slices = ""
+    if dim in FILTERS:
+        members = "".join(f"<groupfilter function='member' level='{d}' member={qa(f'"{v}"')} />"
+                          for v in FILTERS[dim])
+        filters = (f"<filter class='categorical' column='{dim_ref}'><groupfilter function='union' "
+                   "user:ui-domain='database' user:ui-enumeration='inclusive' "
+                   f"user:ui-marker='enumerate'>{members}</groupfilter></filter>")
+        slices = f"<slices><column>{dim_ref}</column></slices>"
+    style = "<style />"
+    if measure in AXIS_TITLES:
+        style = ("<style><style-rule element='axis'><format attr='title' class='0' "
+                 f"field='{m_ref}' scope='{'cols' if orient == 'h' else 'rows'}' "
+                 f"value={qa(AXIS_TITLES[measure])} /></style-rule></style>")
+    caption = (f"<caption><formatted-text><run>{escape(SHEET_CAPTIONS[dim])}</run>"
+               "</formatted-text></caption>" if dim in SHEET_CAPTIONS else "")
     label = "Real data: MaStR, 30 Nov 2026" if table == "mastr_real" else "SYNTHETIC data"
     label += LEGENDS.get(colour, "")
     return (f"<worksheet name={qa(title)}><layout-options><title><formatted-text>"
             f"<run bold='true' fontsize='12'>{escape(title)}</run><run>&#198;&#10;</run>"
             f"<run fontcolor='#66717A' fontsize='9'>{label}</run>"
-            "</formatted-text></title></layout-options><table><view><datasources>"
+            f"</formatted-text></title>{caption}</layout-options><table><view><datasources>"
             f"<datasource caption='{table}' name='{src}' /></datasources>"
             f"<datasource-dependencies datasource='{src}'>{deps}</datasource-dependencies>"
-            f"{sort}<aggregation value='true' /></view><style /><panes><pane>"
+            f"{filters}{sort}{slices}<aggregation value='true' /></view>{style}<panes><pane>"
             "<view><breakdown value='auto' /></view><mark class='Bar' />"
             f"<encodings>{enc}</encodings><style><style-rule element='mark'>"
             f"<format attr='mark-labels-show' value='true' />{mark}"
@@ -204,17 +224,18 @@ def worksheet(spec, df):
 
 def build(tables):
     name = "Evidence-Based PMO"
-    boxes = [(0, 9000, 33300, 24000), (33300, 9000, 33300, 24000), (66600, 9000, 33400, 24000),
-             (0, 33000, 50000, 43000), (50000, 33000, 50000, 20000),
-             (50000, 53000, 50000, 23000), (0, 76000, 60000, 20000)]
+    boxes = [(0, 9000, 50000, 28000), (50000, 9000, 50000, 28000),
+             (0, 37000, 50000, 39000), (50000, 37000, 50000, 39000), (0, 76000, 60000, 20000)]
     zones = "".join(
-        f"<zone h='{h}' id='{i + 10}' name={qa(s[0])} w='{w}' x='{x}' y='{y}' />"
+        f"<zone h='{h}' id='{i + 10}' name={qa(s[0])} "
+        f"{'show-caption=' + qa('true') + ' ' if s[2] in SHEET_CAPTIONS else ''}"
+        f"w='{w}' x='{x}' y='{y}' />"
         for i, (s, (x, y, w, h)) in enumerate(zip(SHEETS, boxes)))
     notes = [
         (40, 0, 0, 100000, 9000, "<run bold='true' fontsize='20' fontcolor='#1F5A7A'>"
          "Which projects need attention, and what is the evidence?</run><run>&#198;&#10;</run>"
-         "<run fontsize='11'>Charts 1 to 4 use real registry data for the German market. "
-         "Charts 5 to 7 use SYNTHETIC projects to show how the AI works.</run>"),
+         "<run fontsize='11'>Chart 1 uses real registry data for Germany, and chart 2 for four "
+         "federal states. Charts 3 to 5 use SYNTHETIC projects to show how the AI works.</run>"),
         (41, 60000, 76000, 40000, 20000, "<run bold='true' fontsize='12'>How to read this</run>"
          "<run>&#198;&#10;</run><run fontsize='10'>The AI finds a date and its source. Fixed "
          "rules set the colour. A project manager approves every status. False alarms happen "

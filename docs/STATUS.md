@@ -8,7 +8,7 @@
 
 ## Done
 
-- **Data:** 1,590 real MaStR units and 24 synthetic projects, with labels and documentation.
+- **Data:** 1,590 real MaStR units, 24 synthetic projects (v1) and a harder synthetic corpus for the MVP (v2), with labels and documentation. Corpus v2 has 30 projects and 216 documents in German and English.
 - **Research:** sector research, opportunities and risks, and three use cases.
 - **Dashboard:** a Tableau workbook with five metrics, a screenshot and documentation. One chart shows market data for the four assumed client states. The workbook opens in Tableau Public 2026.3, and the dashboard is [available online](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO).
 - **n8n POC:** an exported workflow and documentation. A normal run and a run with an invalid API key were both tested from the command line. Screenshots show a normal run and a run with a failed AI call in the n8n editor. The published workflow, which now uses an n8n credential, was also run once from the **Run manually** node, with 5 alerts and 3 other statuses.
@@ -25,7 +25,7 @@
 ### MVP
 
 - [ ] Choose a replacement for `gpt-4o-mini` and evaluate it.
-- [ ] Create corpus v2 with harder synthetic documents and a new held-out test set.
+- [x] Create corpus v2 with harder synthetic documents and a new held-out test set.
 - [ ] Build the MVP, including retrieval, the approval step and the decision log.
 - [ ] Run the retrieval test and add the results to the ROI and risk assessment.
 - [ ] Check the Round 1 evaluation script with the new package versions, then pin the versions in `requirements.txt`.

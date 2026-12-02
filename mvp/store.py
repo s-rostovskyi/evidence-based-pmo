@@ -10,6 +10,8 @@ person provides the decision, comment and reviewer.
 
 The reviewer is stored so that each decision can be traced. The system assesses projects,
 not people. Do not add fields, views or queries that group or count by reviewer.
+One exception: the DPO may run a one-off query by reviewer to answer a data subject
+request (see docs/gdpr_documentation.md, section 7). It is not part of the app.
 """
 import csv
 import io

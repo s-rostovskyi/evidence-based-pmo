@@ -52,6 +52,9 @@ class Settings:
     daily_budget_usd: float = field(default_factory=lambda: float(
         os.getenv("PMO_DAILY_BUDGET_USD") or 1.0))
     data_file: Path = ROOT / "data/project_documents_v2_synthetic.json"
+    # "dev" or "test" shows only that part of the synthetic data. Empty shows all projects.
+    project_split: str = field(default_factory=lambda: (
+        os.getenv("PMO_PROJECT_SPLIT") or "").strip().lower())
     # Decision log, checkpoints and export. Git ignores only the default folder, mvp/runtime/.
     runtime_dir: Path = field(default_factory=lambda: Path(
         os.getenv("PMO_RUNTIME_DIR") or ROOT / "mvp/runtime"))
@@ -67,6 +70,10 @@ class Settings:
     @property
     def export_file(self):
         return self.runtime_dir / "decisions_export.csv"
+
+    def __post_init__(self):
+        if self.project_split not in ("", "dev", "test"):
+            raise ValueError("PMO_PROJECT_SPLIT must be dev, test or empty")
 
     def has_openai(self):
         return bool(os.getenv("OPENAI_API_KEY"))

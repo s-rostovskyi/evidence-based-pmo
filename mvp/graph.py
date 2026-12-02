@@ -97,11 +97,14 @@ def review_problem(answer, evidence_status):
 
 
 def load_cases(config):
-    """Read all projects and their original documents, without the reference answers."""
+    """Read the projects and their original documents, without the reference answers. If
+    PMO_PROJECT_SPLIT is set, only projects of that split are returned. The split is used
+    only for this choice and is not passed on."""
     cases = json.loads(config.data_file.read_text(encoding="utf-8"))
     return {case["project_id"]: {
         "project": {name: case[name] for name in PROJECT_FIELDS},
-        "documents": case["documents"]} for case in cases}
+        "documents": case["documents"]} for case in cases
+        if not config.project_split or case["split"] == config.project_split}
 
 
 def build_graph(config, extractor, store, checkpointer, now=utc_now):
@@ -109,7 +112,8 @@ def build_graph(config, extractor, store, checkpointer, now=utc_now):
         project_id = state["project"]["project_id"]
         case = load_cases(config).get(project_id)
         if case is None:
-            raise WorkflowError(f"Unknown project: {project_id}")
+            shown = f" in the {config.project_split} split" if config.project_split else ""
+            raise WorkflowError(f"Unknown project{shown}: {project_id}")
         return {"project": case["project"], "raw_documents": case["documents"]}
 
     def redact_pii(state):  # passes documents through until step 7

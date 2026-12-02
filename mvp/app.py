@@ -35,6 +35,9 @@ with st.sidebar:
     st.caption("SYNTHETIC data. A person decides. The AI drafts and cites.")
 
 try:
+    if settings().project_split:
+        st.sidebar.caption(f"Showing only the {settings().project_split} projects "
+                           "(PMO_PROJECT_SPLIT).")
     if settings().llm_backend == "offline":
         st.warning(OFFLINE_BANNER, icon=":material/warning:")
     st.title(page.title)

@@ -282,6 +282,30 @@ def test_about_page(app):
     assert "AI Act" in text
 
 
+def test_app_shows_only_the_chosen_split(tmp_path, monkeypatch):
+    monkeypatch.setenv("PMO_LLM_BACKEND", "offline")
+    monkeypatch.setenv("PMO_PROJECT_SPLIT", "dev")
+    result = replace(Settings(), runtime_dir=tmp_path / "runtime")
+    monkeypatch.setattr(ui, "settings", lambda: result)
+    st.cache_resource.clear()
+    try:
+        app = AppTest.from_file(str(ROOT / "mvp/app.py"), default_timeout=60).run()
+        assert not app.exception
+        shown = portfolio(app)
+        assert len(shown) == 10
+        assert "SYN2-11" not in shown and "SYN2-01" in shown
+        assert "Showing only the dev projects" in "\n".join(c.value for c in app.caption)
+    finally:
+        st.cache_resource.clear()
+
+
+def test_invalid_project_split_shows_a_plain_message(config, monkeypatch):
+    monkeypatch.setenv("PMO_PROJECT_SPLIT", "all")
+    app = AppTest.from_file(str(ROOT / "mvp/app.py"), default_timeout=60).run()
+    assert not app.exception
+    assert "Something went wrong" in app.error[0].value
+
+
 def test_streamlit_settings_are_safe():
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         settings = tomllib.load(file)

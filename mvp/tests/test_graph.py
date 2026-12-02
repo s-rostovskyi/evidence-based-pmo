@@ -19,7 +19,8 @@ import pytest
 from langgraph.types import Command
 
 from mvp.config import ROOT, Settings
-from mvp.graph import NO_MODEL, ReviewError, ReviewWorkflow, review_problem
+from mvp.graph import (NO_MODEL, PROJECT_FIELDS, ReviewError, ReviewWorkflow, WorkflowError,
+                       review_problem)
 from mvp.llm import EvidenceExtractor, Extraction, no_evidence
 from mvp.store import COLUMNS, DecisionExists, DecisionStore, csv_value, report_section
 
@@ -503,6 +504,58 @@ def test_unknown_project_is_refused_and_not_saved(workflow):
         workflow.start("SYN2-99", DAY)
     assert workflow.get("SYN2-99:2026-12-01") is None
     assert workflow.open_run_ids() == []
+
+
+# --- Choosing the dev or test projects ---
+
+@pytest.mark.parametrize("split, count", [("", 30), ("dev", 10), ("test", 20)])
+def test_project_split_chooses_projects(config, split, count):
+    from mvp.graph import load_cases
+    cases = load_cases(replace(config, project_split=split))
+    assert len(cases) == count
+    data = json.loads(config.data_file.read_text(encoding="utf-8"))
+    splits = {c["project_id"]: c["split"] for c in data}
+    assert {splits[project_id] for project_id in cases} == ({"dev", "test"} if not split
+                                                           else {split})
+    for case in cases.values():
+        assert set(case["project"]) == set(PROJECT_FIELDS)
+        assert not {"split", "reference"} & set(case["project"])
+
+
+@pytest.mark.parametrize("value, expected", [
+    (None, ""), ("", ""), ("dev", "dev"), (" Test ", "test")])
+def test_project_split_is_read_from_the_environment(monkeypatch, value, expected):
+    if value is None:
+        monkeypatch.delenv("PMO_PROJECT_SPLIT", raising=False)
+    else:
+        monkeypatch.setenv("PMO_PROJECT_SPLIT", value)
+    assert Settings().project_split == expected
+
+
+def test_invalid_project_split_is_refused(monkeypatch):
+    monkeypatch.setenv("PMO_PROJECT_SPLIT", "all")
+    with pytest.raises(ValueError, match="PMO_PROJECT_SPLIT must be dev, test or empty"):
+        Settings()
+
+
+def test_project_outside_the_split_cannot_be_started(config, clock):
+    test_project = "SYN2-11"
+    data = json.loads(config.data_file.read_text(encoding="utf-8"))
+    assert next(c for c in data if c["project_id"] == test_project)["split"] == "test"
+    extractor = CountingExtractor(EvidenceExtractor(config))
+    with ReviewWorkflow(replace(config, project_split="dev"), extractor, clock) as workflow:
+        with pytest.raises(WorkflowError, match="Unknown project in the dev split: SYN2-11"):
+            workflow.start(test_project)
+        assert extractor.calls == 0
+        assert workflow.start(GREEN).values["project"]["project_id"] == GREEN
+
+
+def test_split_and_reference_answers_stay_out_of_the_workflow(config):
+    with ReviewWorkflow(replace(config, project_split="dev")) as workflow:
+        values = workflow.start(GREEN, DAY).values
+    text = json.dumps(values)
+    for private in ('"split"', '"dev"', "decisive_source_id", "true_status", "scenario"):
+        assert private not in text
 
 
 def test_runtime_files_are_in_the_ignored_folder(monkeypatch):

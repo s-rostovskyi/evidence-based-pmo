@@ -1,6 +1,7 @@
 langsmith==0.14.14
 openai==2.54.0
 pandas==3.0.6
+pypdf==7.2.0
 python-dotenv==1.2.2
 requests==2.34.2
 tableauhyperapi==0.0.26963

@@ -63,6 +63,10 @@ Related documents: [EU AI Act assessment](eu_ai_act_compliance.md), [ROI and ris
 flowchart LR
     subgraph Client["Client environment (EU)"]
         A["Weekly reports, grid operator and authority e-mails, milestone plans"] --> B["load_project<br/>raw documents in memory only"]
+        U["PM pastes or uploads a letter (Streamlit)<br/>.txt, .eml, text PDF; up to 20,000 characters / 2 MB"] --> P["Local parsing (mvp/letters.py, pypdf)<br/>original in server memory for that session only"]
+        P -- "one extra document for one run" --> B
+        N["Local client, e.g. n8n<br/>POST /assess with a project ID only"] --> API["mvp/api.py (FastAPI)<br/>127.0.0.1"]
+        API -- "project ID" --> B
         B --> C["redact_pii (Presidio)<br/>names, e-mails, phones, IBANs to placeholders"]
         C --> D["retrieve + rerank<br/>local embeddings, up to 4 relevant documents"]
         F["check_and_score<br/>deterministic rules set the colour"]
@@ -70,6 +74,8 @@ flowchart LR
         H[("Decision log (SQLite)<br/>status, source, pseudonymised quote, reviewer, comment")]
         I["CSV export"]
         F --> G --> H --> I
+        F -- "draft with placeholders, PENDING_PM_APPROVAL" --> API
+        H -- "GET /decisions: no reviewer, comment or review times" --> API
     end
     D -- "pseudonymised excerpts (HTTPS)" --> E["OpenAI API<br/>OpenAI Ireland Ltd, processor"]
     E -- "date, quote, rationale" --> F
@@ -85,8 +91,10 @@ flowchart LR
 | F4 | `retrieve` | OpenAI API | Up to 4 whole pseudonymised documents whose chunks ranked highest, by default grid operator correspondence only. If retrieval fails, all documents of the project are sent. | Placeholders, plus organisation and project context | OpenAI (see section 8) |
 | F5 | OpenAI | `check_and_score` | Date or offset, quote, English translation, rationale | Placeholders | Client server |
 | F6 | `human_review` | Decision log | Status, source ID, quote, rationale, model, reviewer, comment, timestamps | Reviewer name and comment. Quote and rationale keep their placeholders (see section 9). | Client server |
-| F7 | Decision log | Tableau | Aggregated status per project | None if the export drops reviewer and comment (open, see section 10) | Tableau Cloud (pilot) |
+| F7 | Decision log | Tableau | Aggregated status per project | None if the export drops reviewer and comment (open, see section 12) | Tableau Cloud (pilot) |
 | F8 | LLM calls | LangSmith | Inputs and outputs of the LLM call, latency, cost | Placeholders only, if tracing is limited to the LLM call | LangSmith EU (GCP europe-west4, verified) |
+| F9 | PM ("Check a new letter" page) | `load_project`, then F3–F6 | One pasted or uploaded letter (.txt, .eml or a PDF with a text layer, parsed locally; up to 20,000 characters and 2 MB), added to one project for one run as grid operator correspondence | The original letter is held in server memory for that browser session only (Streamlit session state and the file uploader) and is never written to disk. The workflow passes it in an `UntrackedValue` channel; the checkpoint holds only its redacted text. Run ID `<project>:UPLOAD-<timestamp>`, source ID `UPLOAD-<timestamp>`. The decision is recorded in the decision log and its CSV export, but does not change the portfolio or the CEO report. | Client server |
+| F10 | Local client such as n8n | `POST /assess` on `mvp/api.py`, then F2–F5 | Request: a project ID only. The API does not accept documents; it reads them from the server's own data. Response: the draft status, source ID, quote, translation and rationale, always marked `PENDING_PM_APPROVAL`. The API has no way to approve or reject. `GET /decisions` returns decisions without reviewer, comment or review times; `GET /health` returns only the backend, the circuit state and the data label. | Placeholders such as `<PERSON_1>` in quote and rationale; no reviewer data | Client server (127.0.0.1) |
 
 **Design rule:** raw text never leaves the client environment. Only F4 and F8 cross to a processor, and both carry pseudonymised text.
 
@@ -96,7 +104,7 @@ flowchart LR
 
 | ID | Processing activity | Purpose | Data subjects and data | Legal basis | Recipients | Retention |
 |---|---|---|---|---|---|---|
-| P1 | Draft project status from documents | Give the PMO an evidence-linked RAG status and early warning on EEG deadlines | Third-party contacts and employees named in documents (names, contact details), pseudonymised before the LLM call | Art. 6(1)(f): interest in timely, accurate project reporting and meeting regulatory deadlines | OpenAI (processor) | Not stored by the MVP beyond the run. OpenAI: up to 30 days for abuse monitoring by default ([OpenAI, your data](https://developers.openai.com/api/docs/guides/your-data), verified), or zero if Zero Data Retention is approved |
+| P1 | Draft project status from documents. Ad-hoc checks of a single new letter on the "Check a new letter" page have the same purpose and legal basis. | Give the PMO an evidence-linked RAG status and early warning on EEG deadlines | Third-party contacts and employees named in documents (names, contact details), pseudonymised before the LLM call | Art. 6(1)(f): interest in timely, accurate project reporting and meeting regulatory deadlines | OpenAI (processor) | Not stored by the MVP beyond the run. OpenAI: up to 30 days for abuse monitoring by default ([OpenAI, your data](https://developers.openai.com/api/docs/guides/your-data), verified), or zero if Zero Data Retention is approved |
 | P2 | Human review and decision log | Accountability: who approved which status, on which evidence, and why a flag was rejected | Project managers: name, decision, comment, review timestamps | Art. 6(1)(b) (the review is part of the PM's job) and Art. 6(1)(f) (audit trail) | Internal only: PMO, CEO report | 3 years after project commissioning (assumption, to align with the client's project file policy) |
 | P3 | Monitoring and evaluation (LangSmith) | Check quality, latency and cost of AI calls; run evaluations | Pseudonymised excerpts in traces | Art. 6(1)(f): interest in a reliable, controlled AI system | LangChain (processor) | 14 days (base tier) for routine traces ([LangSmith usage and billing](https://docs.langchain.com/langsmith/usage-and-billing), verified). Evaluation datasets: synthetic only, so no limit is needed |
 | P4 | CEO report and dashboard | Portfolio overview for management | Project data only; no reviewer names | Not personal data if the export is aggregated | Tableau (processor, pilot) | Same as the status history |
@@ -174,6 +182,8 @@ Residual risk is low (assumption) if all measures in 6.4 are in place before rea
 
 Reviewer comments are free text and are stored in the decision log, so reviewers are told not to write the names of third parties in comments.
 
+`GET /decisions` in the local API (`mvp/api.py`) leaves out the reviewer, the comment and the review times, which supports the rule that the system assesses projects, not people.
+
 ---
 
 ## 8. Third-party and cross-border transfers
@@ -201,6 +211,7 @@ Reviewer comments are free text and are stored in the decision log, so reviewers
 | Pseudonym mapping | Memory only: during the run, and in the review app's cache (up to 40 projects) while the app runs | Until the run ends or the app stops | Never saved. The app rebuilds the same mapping from the documents to show the original quote and rationale to the reviewer. |
 | Workflow checkpoints | `mvp/runtime/checkpoints.sqlite` | Until the decision is recorded, then delete (assumption). No code deletes checkpoints yet, so today they are kept until removed by hand. | Checked on 2026-12-02: with redaction on (the default), checkpoints hold the pseudonymised text of all documents of each project (not only those sent to the LLM), the draft status, and the reviewer name and comment. A run on all 30 synthetic projects found no original name, e-mail address or phone number in the file. The original documents are not saved (`UntrackedValue`). If redaction is turned off (`PMO_REDACT_PII=false`), checkpoints hold the original text, so it must stay on for any data with names. |
 | Decision log | `mvp/runtime/pmo.sqlite` and its CSV export | 3 years after commissioning of the project (assumption) | Audit trail for status decisions. The log stores the pseudonymised quote and rationale with their placeholders, not the original text; the review page restores names on screen only. The reviewer name and the free-text comment are stored as entered, so a comment can contain a name. The EU AI Act's six-month log rule (Art. 26(6)) applies to high-risk systems only and is not required here. |
+| Uploaded letters ("Check a new letter") | Original: server memory of the Streamlit session. Redacted text: `checkpoints.sqlite`. Decision: decision log and CSV export | Original: until the browser session ends or the app stops. Redacted text and decision: as for workflow checkpoints and the decision log above | Never written to the data files. Deleting checkpoints after the decision is still open (section 12). |
 | LangSmith traces | LangSmith EU | 14 days (base); no extended retention for real data | Debugging and cost monitoring need only recent traces. |
 | OpenAI API logs | OpenAI | Up to 30 days by default; zero with ZDR | Abuse monitoring by OpenAI. |
 | Evaluation datasets | LangSmith, repository | Unlimited | Synthetic only. Real data must never be copied into a dataset, because datasets are not deleted by trace retention (verified). |
@@ -237,6 +248,11 @@ Proposed content of the works agreement:
 | Retrieval of relevant documents only (up to 4 per project) | In place (`mvp/retrieval.py`) |
 | LangSmith tracing | Off. Not enforced in code: `LANGSMITH_TRACING` must stay unset. Limiting traces to redacted LLM calls is planned for the pilot |
 | Deletion of workflow checkpoints after the decision | Pilot |
+| pypdf parses PDFs locally; no document is sent to an external parsing service | In place (`mvp/letters.py`) |
+| Uploaded letters: original kept in server memory for the session only, never in the data files; runs kept out of the portfolio and CEO report | In place (`mvp/letters.py`, `mvp/graph.py`, `mvp/views.py`) |
+| "This letter is synthetic" checkbox on the upload page | In place, but a self-declaration by the user, not a technical control |
+| Local API: no endpoint to approve or reject; `GET /decisions` without reviewer data | In place (`mvp/api.py`) |
+| API key (`PMO_API_KEY`) required for the local API | Before the pilot. The MVP default is no key (section 12) |
 | DPAs with OpenAI and LangChain, LangSmith product-improvement opt-out | Before the pilot |
 | EU data residency or Zero Data Retention with OpenAI | Before the pilot, depends on OpenAI approval |
 | Transfer impact assessment | Before the pilot |
@@ -254,5 +270,10 @@ Proposed content of the works agreement:
 - The decision log stores the pseudonymised quote and rationale (checked in the code on 2026-12-02). Placeholders cannot be read back from the log alone, but the same mapping can be rebuilt from the source documents, so the log is still treated as personal data. The reviewer name and free-text comment are personal data in any case.
 - Workflow checkpoints hold pseudonymised copies of all project documents plus reviewer names and comments, and no code deletes them yet. Deleting them after the decision must be built before the pilot. With `PMO_REDACT_PII=false` they would hold original text.
 - LangSmith tracing is off by configuration only. A reviewer of the pilot setup must check that `LANGSMITH_TRACING` is not set.
+- **Uploaded letters.** The "This letter is synthetic" checkbox is a self-declaration, not a technical control: the app cannot tell a real letter from a synthetic one. Real letters must not be uploaded before the pilot measures in section 11 are in place.
+- **.eml files.** Only the subject, the body (the plain text part, or the HTML part converted to text) and the Date header are used; the date only fills the letter date field. From, To and Cc display names, Received lines, Message-ID and attachments are not passed on. The subject and body can still contain names and go through redaction like all text. Presidio's entity list does not include IP addresses, so an IP address written in the body would not be redacted.
+- **CSV export of the decision log.** Decisions on uploaded letters are included in `decisions_export.csv`, with the run ID `<project>:UPLOAD-<timestamp>`, although they do not change the portfolio or the CEO report. Before this file feeds Tableau, upload runs must be filtered out or labelled, and the reviewer and comment columns must be dropped (F7). Open.
+- **Local API.** `mvp/api.py` is started with uvicorn, which binds to 127.0.0.1 by default and in the documented command. The code does not prevent a non-local bind, and it starts without a key. With `PMO_API_KEY` empty, which is the MVP default, any local process can call the API. A key is required for the pilot (section 11).
+- **n8n and the API.** `POST /assess` accepts only a project ID, so a caller such as n8n never holds the original documents through this API; it receives only the draft with placeholders. If a later version accepted documents, n8n would hold unredacted text: it must then run self-hosted inside the client environment, with saving of execution data turned off (decision of 2026-12-01). n8n Cloud would be a further processor and a further transfer, and is out of scope.
 - It is open whether OpenAI offers EU data residency for `gpt-5.4-mini` to this account, and at what cost.
 - Legal bases and the DPIA threshold are working assessments. They must be confirmed by a DPO or lawyer.

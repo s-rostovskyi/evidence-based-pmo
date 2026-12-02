@@ -47,8 +47,9 @@
 - [x] Add personal data redaction (step 7) to the workflow.
 - [x] Add retrieval (step 8) to the workflow.
 - [x] Add a page to check a new letter that is not in the prepared data.
-- [ ] Add the new letter flow to the data flow map in the GDPR documentation.
-- [ ] Add `chromadb`, `sentence-transformers`, `presidio-analyzer`, `pypdf`, `fastapi`, `uvicorn` and the spaCy models to `requirements.txt` when the versions are pinned. The local models (about 1 GB) download on first use.
+- [x] Add the new letter flow and the local API to the GDPR documentation (flows F9 and F10).
+- [ ] Before the decision log CSV export feeds Tableau, filter out or label uploaded-letter runs. They are in `decisions_export.csv` today.
+- [ ] Add `chromadb`, `sentence-transformers`, `presidio-analyzer`, `fastapi`, `uvicorn` and the spaCy models to `requirements.txt` when the versions are pinned. The local models (about 1 GB) download on first use.
 - [ ] Keep LangSmith tracing off. The output of `load_project` holds the original documents, so a trace would include them even with redaction in place.
 - [ ] Before real use, check redaction on pilot data, including names without a signature and IBANs.
 - [x] Build the review UI. It calls `open_review` when a project is selected.

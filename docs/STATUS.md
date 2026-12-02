@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules, the LLM module, personal data redaction, the review workflow, the decision log, the review app and their tests are ready. The other parts have not been built yet.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. For the MVP, the evidence rules, the LLM module, personal data redaction, the review workflow, the decision log, the review app and their tests are ready. The other parts have not been built yet.
 
 ## Done
 
@@ -17,6 +17,7 @@
 - **Round 1 decision:** [feedback summary, decision and Round 2 plan](../feedback/round1_decision.md).
 - **ROI and risk draft:** the [assessment](roi_risk_assessment.md) uses 20 minutes saved per project each week as its base case. That case does not break even within 36 months. At the 30-minute pilot target, it breaks even in month 35 (estimates).
 - **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data. On 2026-12-02, the unofficial FLI Compliance Checker, which uses the 2024 text, returned Art. 50(2) and Art. 4 only. This matches the working classification (section 9, with a screenshot).
+- **GDPR draft:** the [GDPR documentation](gdpr_documentation.md) covers roles, legal bases, a record of processing, a short DPIA, data subject rights, transfers and retention. It needs review by a DPO or lawyer before real data is used. Its code claims were checked against the MVP on 2026-12-02: the decision log stores the pseudonymised quote, and with redaction on, `checkpoints.sqlite` held no original names, e-mail addresses or phone numbers in a run on all 30 synthetic projects.
 - **Project files:** README, requirements, environment template, decision log and project rules.
 - **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 117 unit tests pass. A quoted sentence must link the date or number of days to commissioning or grid connection. If another grid operator e-mail from the same day or later mentions either topic, the result is `NO_EVIDENCE`. In a systematic check on the 10 synthetic dev projects, the number of wrong dates accepted fell from 108 to 0 in 686 attempts, and all 28 attempts with the correct date still passed. This tests the rules, not the AI, and does not predict performance on real e-mails.
 - **MVP LLM module:** `mvp/llm.py` extracts evidence with retries, a circuit breaker, an optional fallback model and a daily budget. The budget is kept in memory, so a restart resets it. If the LLM is unavailable, the rules return `NO_EVIDENCE`. The 64 unit tests use a fake model and block network access. In one real call on the synthetic dev project SYN2-02, the date and status matched the reference. The call used 1,335 input and 119 output tokens and cost about USD 0.00027. One call does not measure quality.
@@ -47,7 +48,8 @@
 - [ ] Before real use, check redaction on pilot data, including names without a signature and IBANs.
 - [x] Build the review UI. It calls `open_review` when a project is selected.
 - [ ] Run the app once with the chosen model, and check the translation note and highlighted quote with real AI output.
-- [ ] Before real use, add sign-in for reviewers, and set how long to keep checkpoints and decisions.
+- [ ] Before real use, add sign-in for reviewers, and set how long to keep checkpoints and decisions. Checkpoints hold pseudonymised copies of all documents and reviewer names, and no code deletes them yet.
+- [ ] Before the pilot, complete the GDPR open points: DPAs and the LangSmith product-improvement opt-out, EU data residency or Zero Data Retention with OpenAI, a transfer impact assessment, privacy notices, a works agreement and DPO review.
 - [ ] Before publishing the export to Tableau Public, remove `reviewer` and `comment`, and check the quotes and rationale for personal data.
 - [ ] Update the EU AI Act assessment, which still says that the MVP has not been built.
 - [x] Run the retrieval test and add the results to the ROI and risk assessment (risk T2).
@@ -65,7 +67,8 @@
 
 ### Documents
 
-- [ ] Write `use_case_definition.md`, `gdpr_documentation.md` and `strategic_plan.md`.
+- [x] Write `gdpr_documentation.md`.
+- [ ] Write `use_case_definition.md` and `strategic_plan.md`.
 - [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
 - [ ] Prepare the presentation.
 

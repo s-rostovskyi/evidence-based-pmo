@@ -234,7 +234,7 @@ This outline follows the nine headings of [Annex IV](https://ai-act-service-desk
 | Annex III and Recital 57 were read in the 2024 version shown on the Service Desk. We found no sign that the Omnibus changed points 2 or 4, but did not check the amending act line by line. | Not verified | Check the consolidated text on EUR-Lex. |
 | Whether the client is an SME or a small mid-cap depends on turnover and balance sheet figures that the fictional profile does not give. | Unknown | Not needed for the minimal-risk case. |
 | The Commission's guidance on the Art. 6 high-risk classification was still a draft in November 2026 (secondary source). | Not verified | Recheck before the pilot. |
-| This document covers the AI Act only. Personal data will be covered in the planned `gdpr_documentation.md`. | | |
+| This document covers the AI Act only. Personal data is covered in the [GDPR documentation](gdpr_documentation.md). | | |
 
 ## 9. Cross-check with an external compliance checker
 

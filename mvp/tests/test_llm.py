@@ -74,8 +74,8 @@ class Clock:
 
 def config(**changes):
     values = dict(llm_backend="live", primary_model=PRIMARY, fallback_model="",
-                  temperature=0.0, fallback_temperature=None, llm_timeout_s=60.0,
-                  daily_budget_usd=1.0)
+                  temperature=0.0, fallback_temperature=None, reasoning_effort="",
+                  llm_timeout_s=60.0, daily_budget_usd=1.0)
     return SimpleNamespace(**{**values, **changes})
 
 

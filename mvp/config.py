@@ -37,6 +37,10 @@ class Settings:
         default_factory=lambda: _temperature("PMO_TEMPERATURE", 0.0))
     fallback_temperature: float | None = field(
         default_factory=lambda: _temperature("PMO_FALLBACK_TEMPERATURE", 0.0))
+    # Reasoning effort for the primary model, for example "none" for gpt-6-luna. Empty means
+    # that the parameter is not sent.
+    reasoning_effort: str = field(default_factory=lambda: (
+        os.getenv("PMO_REASONING_EFFORT") or "").strip().lower())
     llm_timeout_s: float = field(default_factory=lambda: float(
         os.getenv("PMO_LLM_TIMEOUT_S") or 60))
     # Retrieval. All models run locally (see mvp/retrieval.py).

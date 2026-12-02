@@ -223,7 +223,9 @@ def run_process(config, code):
                    "PMO_RUNTIME_DIR": str(config.runtime_dir), "PYTHONIOENCODING": "utf-8"}
     result = subprocess.run(
         [sys.executable, "-c", code], cwd=ROOT, env=environment, capture_output=True,
-        text=True, encoding="utf-8", timeout=90)
+        # A fresh process loads Presidio, spaCy and the retrieval models, which takes about
+        # a minute on a busy machine.
+        text=True, encoding="utf-8", timeout=180)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout.strip().splitlines()[-1])
 

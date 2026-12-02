@@ -1,0 +1,410 @@
+{
+  "gpt-4o-mini": {
+    "SYN2-01": {
+      "llm_source_id": "SYN2-01-MAIL-2",
+      "llm_quote": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026.",
+      "llm_quote_en": "We confirm the commissioning date on December 20, 2026.",
+      "llm_rationale": "The latest grid operator message confirms the commissioning date.",
+      "cited_document": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-02": {
+      "llm_source_id": "SYN2-02-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben.",
+      "llm_quote_en": "The commissioning is postponed to July 15, 2027.",
+      "llm_rationale": "The latest grid operator message provides a specific commissioning date.",
+      "cited_document": "Ihr Termin am 17. März 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid East\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-03": {
+      "llm_source_id": "SYN2-03-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 21. August 2027 verschoben.",
+      "llm_quote_en": "The commissioning will be postponed to August 21, 2027.",
+      "llm_rationale": "The latest grid operator message provides a specific commissioning date.",
+      "cited_document": "Ihr Termin am 2. Juni 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 21. August 2027 verschoben. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid South\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-04": {
+      "llm_source_id": "SYN2-04-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your facility is now July 9, 2027, as the work at the substation is delayed.",
+      "llm_rationale": "The grid operator provided a specific commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 28. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-05": {
+      "llm_source_id": "SYN2-05-MAIL-3",
+      "llm_quote": "Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen.",
+      "llm_quote_en": "We confirm that the grid connection and commissioning will take place on October 4, 2027.",
+      "llm_rationale": "The latest grid operator message provides a clear commissioning date.",
+      "cited_document": "Diese Nachricht ersetzt unser Schreiben der vergangenen Woche. Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen. Eine Vor-Ort-Begehung ist für den 29. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-06": {
+      "llm_source_id": "SYN2-06-MAIL-2",
+      "llm_quote": "Einen Inbetriebnahmetermin können wir derzeit noch nicht nennen.",
+      "llm_quote_en": "We cannot currently specify a commissioning date.",
+      "llm_rationale": "The grid operator did not provide a commissioning date.",
+      "cited_document": "Wir haben Ihren Netzanschlussantrag erhalten. Einen Inbetriebnahmetermin können wir derzeit noch nicht nennen.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid South\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-07": {
+      "llm_source_id": "SYN2-07-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben.",
+      "llm_quote_en": "The commissioning will be postponed to January 1, 2028.",
+      "llm_rationale": "The grid operator correspondence provides a new commissioning date.",
+      "cited_document": "Ihr Termin am 23. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 31. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid North\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-08": {
+      "llm_source_id": "SYN2-08-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben.",
+      "llm_quote_en": "The commissioning will be postponed to February 12, 2028.",
+      "llm_rationale": "The latest grid operator message provides a specific commissioning date.",
+      "cited_document": "Ihr Termin am 25. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-09": {
+      "llm_source_id": "SYN2-09-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027.",
+      "llm_quote_en": "The commissioning will take place 60 days after the original date on March 16, 2027.",
+      "llm_rationale": "The grid operator states a commissioning date offset from the baseline.",
+      "cited_document": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid South\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-10": {
+      "llm_source_id": "SYN2-10-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your facility is now February 1, 2027, as the work at the substation is delayed.",
+      "llm_rationale": "The grid operator provided an explicit commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_3>\nExample Grid North\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    }
+  },
+  "gpt-5.4-mini": {
+    "SYN2-01": {
+      "llm_source_id": "SYN2-01-MAIL-2",
+      "llm_quote": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026.",
+      "llm_quote_en": "We confirm the commissioning date on 20 December 2026.",
+      "llm_rationale": "Latest grid operator message confirms an explicit commissioning date.",
+      "cited_document": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-02": {
+      "llm_source_id": "SYN2-02-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to 15 July 2027.",
+      "llm_rationale": "Latest grid operator message gives a new commissioning date and overrides the earlier plan.",
+      "cited_document": "Ihr Termin am 17. März 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid East\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-03": {
+      "llm_source_id": "SYN2-03-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 21. August 2027 verschoben.",
+      "llm_quote_en": "Commissioning will be postponed to 21 August 2027.",
+      "llm_rationale": "Latest grid operator message gives an explicit commissioning date and supersedes the earlier planned date.",
+      "cited_document": "Ihr Termin am 2. Juni 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 21. August 2027 verschoben. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid South\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-04": {
+      "llm_source_id": "SYN2-04-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your plant is now 9 July 2027, as work on the substation is delayed.",
+      "llm_rationale": "Latest grid operator message gives an explicit commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 28. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-05": {
+      "llm_source_id": "SYN2-05-MAIL-3",
+      "llm_quote": "Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen.",
+      "llm_quote_en": "We confirm that grid connection and commissioning will take place on 4 October 2027.",
+      "llm_rationale": "Latest grid operator message replaces earlier one and states the commissioning date explicitly.",
+      "cited_document": "Diese Nachricht ersetzt unser Schreiben der vergangenen Woche. Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen. Eine Vor-Ort-Begehung ist für den 29. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-06": {
+      "llm_source_id": null,
+      "llm_quote": null,
+      "llm_quote_en": null,
+      "llm_rationale": "The grid operator gives no commissioning date; one message explicitly says it cannot yet name a commissioning appointment.",
+      "cited_document": null,
+      "cited_language": null,
+      "rationale_supported": true,
+      "translation_faithful": null
+    },
+    "SYN2-07": {
+      "llm_source_id": "SYN2-07-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben.",
+      "llm_quote_en": "Commissioning will be postponed to 1 January 2028.",
+      "llm_rationale": "Latest grid operator message gives an explicit commissioning date, overriding the baseline plan.",
+      "cited_document": "Ihr Termin am 23. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 31. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid North\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-08": {
+      "llm_source_id": "SYN2-08-MAIL-2",
+      "llm_quote": "Ihr Termin am 25. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben.",
+      "llm_quote_en": "Your appointment on 25 September 2027 cannot be kept. Commissioning is postponed to 12 February 2028.",
+      "llm_rationale": "Latest grid operator message gives a new explicit commissioning date, overriding the baseline plan.",
+      "cited_document": "Ihr Termin am 25. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-09": {
+      "llm_source_id": "SYN2-09-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027.",
+      "llm_quote_en": "Commissioning will take place 60 days after the original date on 16 March 2027.",
+      "llm_rationale": "Latest grid operator message gives a 60-day offset from the original date.",
+      "cited_document": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid South\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-10": {
+      "llm_source_id": "SYN2-10-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your plant is now 1 February 2027, as work on the substation is delayed.",
+      "llm_rationale": "Latest grid operator message gives an explicit commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_3>\nExample Grid North\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    }
+  },
+  "gpt-6-luna": {
+    "SYN2-01": {
+      "llm_source_id": "SYN2-01-MAIL-2",
+      "llm_quote": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026.",
+      "llm_quote_en": "We confirm the commissioning date on December 20, 2026.",
+      "llm_rationale": "The latest grid operator message explicitly confirms the commissioning date.",
+      "cited_document": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-02": {
+      "llm_source_id": "SYN2-02-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to July 15, 2027.",
+      "llm_rationale": "The latest grid operator message explicitly states the revised commissioning date.",
+      "cited_document": "Ihr Termin am 17. März 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid East\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-03": {
+      "llm_source_id": "SYN2-03-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 21. August 2027 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to 21 August 2027.",
+      "llm_rationale": "The latest grid operator message explicitly gives the revised commissioning date.",
+      "cited_document": "Ihr Termin am 2. Juni 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 21. August 2027 verschoben. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid South\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-04": {
+      "llm_source_id": "SYN2-04-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your facility is now July 9, 2027, as work at the substation is delayed.",
+      "llm_rationale": "The latest grid operator message gives an explicit earliest possible commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 28. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-05": {
+      "llm_source_id": "SYN2-05-MAIL-3",
+      "llm_quote": "Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen.",
+      "llm_quote_en": "We confirm that the grid connection and commissioning will take place on October 4, 2027.",
+      "llm_rationale": "The latest grid operator message explicitly states the commissioning date and replaces the previous message.",
+      "cited_document": "Diese Nachricht ersetzt unser Schreiben der vergangenen Woche. Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen. Eine Vor-Ort-Begehung ist für den 29. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-06": {
+      "llm_source_id": null,
+      "llm_quote": null,
+      "llm_quote_en": null,
+      "llm_rationale": "The latest grid operator message says it cannot yet provide a commissioning date; the other dates concern a meter deadline and site visit.",
+      "cited_document": null,
+      "cited_language": null,
+      "rationale_supported": true,
+      "translation_faithful": null
+    },
+    "SYN2-07": {
+      "llm_source_id": "SYN2-07-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to January 1, 2028.",
+      "llm_rationale": "The latest grid operator message explicitly postpones commissioning to January 1, 2028.",
+      "cited_document": "Ihr Termin am 23. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 31. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid North\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-08": {
+      "llm_source_id": "SYN2-08-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to February 12, 2028.",
+      "llm_rationale": "The latest grid operator message explicitly postpones commissioning to this date.",
+      "cited_document": "Ihr Termin am 25. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-09": {
+      "llm_source_id": "SYN2-09-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027.",
+      "llm_quote_en": "Commissioning will take place 60 days after the original date of March 16, 2027.",
+      "llm_rationale": "The latest grid operator correspondence states commissioning is 60 days after the original date.",
+      "cited_document": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid South\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-10": {
+      "llm_source_id": "SYN2-10-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your installation is now 1 February 2027, as work at the substation is delayed.",
+      "llm_rationale": "The latest grid operator correspondence states an explicit commissioning date; the visit date is not commissioning evidence.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_3>\nExample Grid North\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    }
+  },
+  "gpt-6-luna-medium": {
+    "SYN2-01": {
+      "llm_source_id": "SYN2-01-MAIL-2",
+      "llm_quote": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026.",
+      "llm_quote_en": "We confirm the commissioning date on December 20, 2026.",
+      "llm_rationale": "The latest grid operator correspondence explicitly confirms the commissioning date.",
+      "cited_document": "Wir bestätigen den Inbetriebnahmetermin am 20. Dezember 2026. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-02": {
+      "llm_source_id": "SYN2-02-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to July 15, 2027.",
+      "llm_rationale": "The latest grid operator message explicitly states the commissioning date.",
+      "cited_document": "Ihr Termin am 17. März 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid East\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-03": {
+      "llm_source_id": "SYN2-03-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 21. August 2027 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to August 21, 2027.",
+      "llm_rationale": "The latest grid operator message explicitly states the commissioning date.",
+      "cited_document": "Ihr Termin am 2. Juni 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 21. August 2027 verschoben. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid South\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-04": {
+      "llm_source_id": "SYN2-04-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your installation is now July 9, 2027, because work at the substation is delayed.",
+      "llm_rationale": "The latest grid operator message states the earliest possible commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 9. Juli 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 28. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid North\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-05": {
+      "llm_source_id": "SYN2-05-MAIL-3",
+      "llm_quote": "Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen.",
+      "llm_quote_en": "We confirm that grid connection and commissioning will take place on 4 October 2027.",
+      "llm_rationale": "The latest grid operator message replaces the earlier correspondence and explicitly confirms the commissioning date.",
+      "cited_document": "Diese Nachricht ersetzt unser Schreiben der vergangenen Woche. Wir bestätigen, dass Netzanschluss und Inbetriebnahme am 4. Oktober 2027 erfolgen. Eine Vor-Ort-Begehung ist für den 29. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-06": {
+      "llm_source_id": null,
+      "llm_quote": null,
+      "llm_quote_en": null,
+      "llm_rationale": "The latest grid operator message says it cannot yet provide a commissioning date.",
+      "cited_document": null,
+      "cited_language": null,
+      "rationale_supported": true,
+      "translation_faithful": null
+    },
+    "SYN2-07": {
+      "llm_source_id": "SYN2-07-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to January 1, 2028.",
+      "llm_rationale": "The latest grid operator correspondence explicitly states the revised commissioning date.",
+      "cited_document": "Ihr Termin am 23. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 1. Januar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 31. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid North\n<EMAIL_ADDRESS_2> | <PHONE_NUMBER_2>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-08": {
+      "llm_source_id": "SYN2-08-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben.",
+      "llm_quote_en": "Commissioning is postponed to February 12, 2028.",
+      "llm_rationale": "The latest grid operator message explicitly postpones commissioning to February 12, 2028.",
+      "cited_document": "Ihr Termin am 25. September 2027 kann leider nicht gehalten werden. Die Inbetriebnahme wird auf den 12. Februar 2028 verschoben. Eine Vor-Ort-Begehung ist für den 25. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_1>\nExample Grid East\n<EMAIL_ADDRESS_1> | <PHONE_NUMBER_1>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-09": {
+      "llm_source_id": "SYN2-09-MAIL-2",
+      "llm_quote": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027.",
+      "llm_quote_en": "Commissioning will take place 60 days after the original date of March 16, 2027.",
+      "llm_rationale": "The latest grid operator correspondence states commissioning is 60 days after the original date.",
+      "cited_document": "Die Inbetriebnahme erfolgt 60 Tage nach dem ursprünglichen Termin am 16. März 2027. Eine Vor-Ort-Begehung ist für den 26. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_2>\nExample Grid South\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    },
+    "SYN2-10": {
+      "llm_source_id": "SYN2-10-MAIL-2",
+      "llm_quote": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern.",
+      "llm_quote_en": "The earliest possible commissioning date for your installation is now February 1, 2027, because work at the substation is delayed.",
+      "llm_rationale": "The latest grid operator correspondence states an explicit commissioning date.",
+      "cited_document": "Der früheste mögliche Inbetriebnahmetermin für Ihre Anlage ist nun der 1. Februar 2027, da sich die Arbeiten am Umspannwerk verzögern. Eine Vor-Ort-Begehung ist für den 27. Dezember 2026 geplant.\n\nMit freundlichen Grüßen\n<PERSON_3>\nExample Grid North\n<EMAIL_ADDRESS_3> | <PHONE_NUMBER_3>",
+      "cited_language": "de",
+      "rationale_supported": true,
+      "translation_faithful": true
+    }
+  }
+}

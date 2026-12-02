@@ -39,16 +39,20 @@ UNAVAILABLE = "LLM unavailable"
 OFFLINE_BANNER = ("OFFLINE TEST MODE: no AI model is used. Results come from simple text "
                   "patterns and must not be used for decisions.")
 
-# USD per 1 million tokens (input, output), checked on 2026-12-01. Cached input tokens are
-# counted at the full input price, so the tracked cost can be higher than the real cost.
-# Before adding a model, check for extra charges, such as cache writes. OpenAI will shut
-# down gpt-5-mini on 2026-12-11 and gpt-4o-mini on 2027-01-14:
-# https://developers.openai.com/api/docs/deprecations
-# https://developers.openai.com/api/docs/models/gpt-4o-mini
-# https://developers.openai.com/api/docs/models/gpt-5-mini
+# USD per 1 million tokens (input, output). Cached input tokens are counted at the full
+# input price, so the tracked cost can be higher than the real cost. gpt-6-luna also
+# charges USD 0.125 per 1M cache-write tokens, which is not tracked; with prompts this short
+# that is a small amount. OpenAI will shut down gpt-5-mini on 2026-12-11 and gpt-4o-mini on
+# 2027-01-14 (do not use either for new work):
+# https://developers.openai.com/api/docs/deprecations (checked 2026-12-02)
+# https://developers.openai.com/api/docs/models/gpt-4o-mini (checked 2026-12-02)
+# https://developers.openai.com/api/docs/models/gpt-5.4-mini (checked 2026-12-02)
+# https://developers.openai.com/api/docs/models/gpt-6-luna (checked 2026-12-02)
 PRICES = {
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-5-mini": (0.25, 2.00),
+    "gpt-5.4-mini": (0.75, 4.50),
+    "gpt-6-luna": (0.10, 0.50),
 }
 
 # The prompt and the first six fields come from Round 1, so both versions stay in step.
@@ -272,12 +276,16 @@ class ModelClient:
         return result
 
 
-def model_options(temperature, timeout_s):
+def model_options(temperature, timeout_s, reasoning_effort=None):
     """Options for init_chat_model. max_retries=0 because call_with_retry does the retries.
-    A temperature of None is not sent, because some models reject this parameter."""
+    A temperature of None is not sent, because some models reject this parameter. A
+    reasoning effort is sent only if set: gpt-6-luna rejects temperature 0 but accepts
+    reasoning_effort "none" (checked with one call on 2026-12-02)."""
     options = {"timeout": timeout_s, "max_retries": 0}
     if temperature is not None:
         options["temperature"] = temperature
+    if reasoning_effort:
+        options["reasoning_effort"] = reasoning_effort
     return options
 
 
@@ -307,16 +315,19 @@ class EvidenceExtractor:
         self.clients, self.chain = [], None
         if self.offline:
             return
-        models = [(config.primary_model, config.temperature)]
+        # The reasoning effort applies to the primary model only, because older models
+        # such as gpt-4o-mini reject the parameter.
+        models = [(config.primary_model, config.temperature, config.reasoning_effort)]
         if config.fallback_model:
-            models.append((config.fallback_model, config.fallback_temperature))
-        for name, _ in models:
+            models.append((config.fallback_model, config.fallback_temperature, None))
+        for name, _, _ in models:
             if base_model_name(name) not in PRICES:
                 raise ValueError(f"Add a price for {name} to PRICES in mvp/llm.py, "
                                  "so the budget can be checked")
-        for name, temperature in models:
+        for name, temperature, effort in models:
             try:
-                model = make_model(name, **model_options(temperature, config.llm_timeout_s))
+                model = make_model(name, **model_options(temperature, config.llm_timeout_s,
+                                                         effort))
                 self.clients.append(ModelClient(name, model, self.tracker, sleep, clock))
             except Exception as error:  # for example, a missing key
                 log.warning("LLM setup failed: model=%s error=%s", name, type(error).__name__)

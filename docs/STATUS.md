@@ -50,6 +50,7 @@
 - [ ] Run the app once with the chosen model, and check the translation note and highlighted quote with real AI output.
 - [ ] Before real use, add sign-in for reviewers, and set how long to keep checkpoints and decisions. Checkpoints hold pseudonymised copies of all documents and reviewer names, and no code deletes them yet.
 - [ ] Before the pilot, complete the GDPR open points: DPAs and the LangSmith product-improvement opt-out, EU data residency or Zero Data Retention with OpenAI, a transfer impact assessment, privacy notices, a works agreement and DPO review.
+- [ ] For the pilot, store a reviewer ID from the company's single sign-on instead of a free-text name in the decision log. The ID-to-name mapping stays in the identity or HR system, and erasure removes it, so the log stays append-only.
 - [ ] Before publishing the export to Tableau Public, remove `reviewer` and `comment`, and check the quotes and rationale for personal data.
 - [ ] Update the EU AI Act assessment, which still says that the MVP has not been built.
 - [x] Run the retrieval test and add the results to the ROI and risk assessment (risk T2).

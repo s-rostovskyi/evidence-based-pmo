@@ -164,13 +164,15 @@ Residual risk is low (assumption) if all measures in 6.4 are in place before rea
 | Right | How the system supports it | Gap |
 |---|---|---|
 | Information (Art. 13 and 14) | Employees: notice in the internal privacy policy and the works agreement. Third-party contacts: their data comes from their own e-mails (Art. 14). The client's general business-partner privacy notice is extended to name AI-assisted processing and the processors. | Text to be written for the pilot. |
-| Access (Art. 15) | Search the decision log by reviewer name or by source ID. Documents themselves stay in the client's mail and file systems, which already handle access requests. | No search UI yet; SQL query is enough for a pilot. |
+| Access (Art. 15) | The DPO answers an access request with a one-off query on the decision log, by reviewer or by source ID. This is a documented exception to the "no reviewer analytics" rule in `mvp/store.py`: it is used only for data subject requests, and each query is logged. Documents themselves stay in the client's mail and file systems, which already handle access requests. | No reviewer view is added to the app. The query log is a pilot task. |
 | Rectification (Art. 16) | Decisions are never changed (audit rule). A correction is a new run with a new decision and a comment. | None. |
-| Erasure (Art. 17) | Decision log: overwrite the reviewer name with a pseudonym, keep the decision (the audit purpose continues). LangSmith: delete traces through the API ([LangSmith data purging](https://docs.langchain.com/langsmith/data-purging-compliance), verified; deletion runs in a weekly job and must be checked). OpenAI: no copy beyond the abuse-monitoring period, zero with ZDR. | The log has no anonymisation function yet. Planned for the pilot. |
+| Erasure (Art. 17) | Decision log (pilot): the log stores a reviewer ID from the company's single sign-on instead of a name. The mapping from ID to name stays in the identity or HR system. Erasure removes the mapping, so the log stays append-only and the decision is kept (the audit purpose continues). LangSmith: delete traces through the API ([LangSmith data purging](https://docs.langchain.com/langsmith/data-purging-compliance), verified; deletion runs in a weekly job and must be checked). OpenAI: no copy beyond the abuse-monitoring period, zero with ZDR. | In the MVP the reviewer field is free text, so the reviewer ID is a pilot change, not current behaviour. |
 | Restriction (Art. 18) | Exclude a source ID from retrieval. | Not built. |
 | Objection (Art. 21) | Possible because P1 rests on Art. 6(1)(f). If a contact objects, their name is added to the deny-list, so it is always redacted before the LLM call. The business document itself is still needed. | None. |
 | Portability (Art. 20) | Not applicable: processing is not based on consent or contract with the data subject (Art. 20(1)). | n/a |
 | Automated decisions (Art. 22) | Not applicable. A person decides, and the decision is about a project. | n/a |
+
+Reviewer comments are free text and are stored in the decision log, so reviewers are told not to write the names of third parties in comments.
 
 ---
 
@@ -240,7 +242,7 @@ Proposed content of the works agreement:
 | Transfer impact assessment | Before the pilot |
 | Privacy notices for employees and business partners | Before the pilot |
 | Works agreement | Before the pilot, where a works council exists |
-| Anonymisation function for reviewer names in the decision log | Pilot |
+| Reviewer ID from single sign-on instead of a name in the decision log; erasure removes the ID-to-name mapping | Pilot |
 | DPO review of this document and the DPIA | Before the pilot |
 
 ---

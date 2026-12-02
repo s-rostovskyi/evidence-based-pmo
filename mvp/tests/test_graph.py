@@ -514,3 +514,71 @@ def test_runtime_files_are_in_the_ignored_folder(monkeypatch):
     assert settings.export_file == folder / "decisions_export.csv"
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "mvp/runtime/" in ignored
+
+
+# --- Replacing drafts ---
+
+class ScriptedExtractor:
+    """Returns one result for each backend in the list, in order."""
+
+    def __init__(self, *backends):
+        self.backends = list(backends)
+
+    def extract(self, project, documents):
+        return Extraction(no_evidence("Test"), self.backends.pop(0), "openai:gpt-4o-mini")
+
+
+@pytest.mark.parametrize("mode, first, replaced", [
+    ("live", "unavailable", True),
+    ("offline", "unavailable", True),
+    ("live", "offline", True),
+    ("live", "live", False),
+    ("offline", "offline", False),
+    ("offline", "live", False),  # switching to offline mode must not remove AI drafts
+])
+def test_only_unusable_drafts_are_replaced(config, clock, mode, first, replaced):
+    config = replace(config, llm_backend=mode)
+    with ReviewWorkflow(config, ScriptedExtractor(first, "live"), clock) as workflow:
+        old = workflow.start(GREEN)
+        clock.forward(minutes=1)
+        new = workflow.start(GREEN)
+        assert new.run_id == old.run_id
+        assert (new.values["run"]["run_at"] != old.values["run"]["run_at"]) is replaced
+        assert new.values["run"]["backend"] == ("live" if replaced else first)
+
+
+def test_replaced_draft_needs_a_new_review(config, clock):
+    with ReviewWorkflow(config, ScriptedExtractor("unavailable", "live"), clock) as workflow:
+        old = workflow.start(GREEN)
+        workflow.open_review(old.run_id)
+        clock.forward(minutes=10)
+        new = workflow.start(GREEN)
+        assert workflow.store.review_opened_at(new.run_id) is None
+        old_run_at, new_run_at = (r.values["run"]["run_at"] for r in (old, new))
+        with pytest.raises(ReviewError, match="has been replaced"):
+            workflow.submit_review(new.run_id, "approve", "", REVIEWER, old_run_at)
+        assert workflow.store.get(new.run_id) is None
+        workflow.submit_review(new.run_id, "approve", "", REVIEWER, new_run_at)
+        assert workflow.store.get(new.run_id)["decision"] == "approve"
+
+
+def test_decided_run_is_not_replaced(config, clock):
+    with ReviewWorkflow(config, ScriptedExtractor("unavailable"), clock) as workflow:
+        decide(workflow, GREEN)
+        assert workflow.start(GREEN).next_step is None  # the LLM is not called again
+
+
+def test_unsaved_decision_from_an_earlier_day_is_recorded(workflow, clock, monkeypatch):
+    run = workflow.start(GREEN)
+    record = workflow.store.record
+
+    def locked(decision):
+        raise sqlite3.OperationalError("database is locked")
+    monkeypatch.setattr(workflow.store, "record", locked)
+    with pytest.raises(sqlite3.OperationalError):
+        workflow.submit_review(run.run_id, "approve", "", REVIEWER)
+    monkeypatch.setattr(workflow.store, "record", record)
+    clock.forward(days=1)
+    workflow.finish_recording()
+    assert workflow.store.get(run.run_id)["decision"] == "approve"
+    assert workflow.get(run.run_id).next_step is None

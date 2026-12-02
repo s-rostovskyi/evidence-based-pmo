@@ -1,0 +1,43 @@
+"""The project manager's app. Run from the repository root: streamlit run mvp/app.py"""
+import sys
+from pathlib import Path
+
+# streamlit run adds only the mvp folder to the import path, but the app needs its parent.
+ROOT = str(Path(__file__).resolve().parents[1])
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+import streamlit as st  # noqa: E402
+
+st.set_page_config(page_title="Evidence-Based PMO", page_icon=":material/fact_check:",
+                   layout="wide")
+
+# The first start can take more than 30 seconds, so show a message while the imports load.
+with st.spinner("Starting the app. The first start can take a minute..."):
+    from mvp.config import settings
+    from mvp.llm import OFFLINE_BANNER
+    from mvp.ui import show_error
+
+page = st.navigation([
+    st.Page("app_pages/portfolio.py", title="Portfolio", icon=":material/table_chart:",
+            default=True, help="Compare reported and evidence statuses, and create drafts."),
+    st.Page("app_pages/review.py", title="Project review", icon=":material/rate_review:",
+            help="Check the source of a draft, then approve or reject it."),
+    st.Page("app_pages/ceo_report.py", title="CEO report", icon=":material/summarize:",
+            help="View and download the approved statuses."),
+    st.Page("app_pages/decision_log.py", title="Decision log", icon=":material/history:",
+            help="Filter and download all recorded decisions."),
+    st.Page("app_pages/about.py", title="About", icon=":material/info:",
+            help="What the system does, what it does not do, and who decides."),
+])
+
+with st.sidebar:
+    st.caption("SYNTHETIC data. A person decides. The AI drafts and cites.")
+
+try:
+    if settings().llm_backend == "offline":
+        st.warning(OFFLINE_BANNER, icon=":material/warning:")
+    st.title(page.title)
+    page.run()
+except Exception as error:
+    show_error(error)

@@ -41,6 +41,10 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-01 | Measure review time from when the draft is first opened. If the opening time is missing, the review time is 0 seconds. Do not group or count decisions by reviewer. | Waiting time must not hide very quick approvals. The system assesses projects, not people. |
 | 2026-12-01 | Do not save original documents in checkpoints. All steps after `redact_pii` use its output. Until redaction is added, accept only synthetic data. | Less personal data is stored, and real documents cannot reach the LLM without redaction. |
 | 2026-12-01 | Put approved RED and AMBER statuses in the "At risk" section of the report, `NO_EVIDENCE` in "No evidence" and GREEN in "On track". Rejected drafts stay in the log and export, but have no report section. | The CEO can see missing evidence as its own finding, and only approved statuses reach the report. |
+| 2026-12-02 | In the app and the CEO report, use only the latest run for each project. An older approval is not shown if a newer draft is pending or rejected. | A status that has been replaced must not reach the CEO as current. |
+| 2026-12-02 | Replace an open draft if the LLM was unavailable, or if it was made in offline mode and the app now uses the LLM. A decision applies only to the draft that the reviewer saw. | A short outage must not block a project for a day, and nobody can approve a draft they have not seen. |
+| 2026-12-02 | If the LLM was unavailable, the CEO report says that the documents were not checked, and not that the grid operator gave no date. | The rules return the same message in both cases, so only the model field shows the difference. |
+| 2026-12-02 | Show status chips as escaped HTML, with black or white text chosen for contrast. Run the app on localhost only, hide error details and turn off the tables' built-in data export. | Streamlit's table put white text on amber chips, which was hard to read. The app has no sign-in, and its CSV download protects against spreadsheet formulas. |
 
 ## Data, dashboard and evaluation
 

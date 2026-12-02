@@ -1,0 +1,22 @@
+# Settings for mvp/app.py. Do not put secrets in this file.
+
+[server]
+# There is no sign-in yet, so the app must only be reachable from this computer.
+address = "localhost"
+
+[client]
+# Do not show error details or stack traces.
+showErrorDetails = "none"
+toolbarMode = "viewer"
+# Tables have no built-in CSV export. The app's own download protects against spreadsheet
+# formulas.
+disableDataExport = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+# The status colours were checked on a white background.
+base = "light"
+# Navy, as on the Tableau dashboard. The default is red, which here means a RED status.
+primaryColor = "#1F5A7A"

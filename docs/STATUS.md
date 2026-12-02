@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules, the LLM module, the review workflow, the decision log and their tests are ready. The other parts have not been built yet.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment and the EU AI Act assessment. For the MVP, the evidence rules, the LLM module, the review workflow, the decision log, the review app and their tests are ready. The other parts have not been built yet.
 
 ## Done
 
@@ -21,6 +21,7 @@
 - **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 117 unit tests pass. A quoted sentence must link the date or number of days to commissioning or grid connection. If another grid operator e-mail from the same day or later mentions either topic, the result is `NO_EVIDENCE`. In a systematic check on the 10 synthetic dev projects, the number of wrong dates accepted fell from 108 to 0 in 686 attempts, and all 28 attempts with the correct date still passed. This tests the rules, not the AI, and does not predict performance on real e-mails.
 - **MVP LLM module:** `mvp/llm.py` extracts evidence with retries, a circuit breaker, an optional fallback model and a daily budget. The budget is kept in memory, so a restart resets it. If the LLM is unavailable, the rules return `NO_EVIDENCE`. The 64 unit tests use a fake model and block network access. In one real call on the synthetic dev project SYN2-02, the date and status matched the reference. The call used 1,335 input and 119 output tokens and cost about USD 0.00027. One call does not measure quality.
 - **MVP review workflow:** `mvp/graph.py` stops each draft until a reviewer decides, and an open review survives a restart. Rejecting a status or approving a RED one requires a comment. `mvp/store.py` keeps the decision log and exports it as a CSV file. Each record has `ai_generated`, `model` and `run_id`. There are no views or totals per person. The 61 workflow and decision log tests use the offline backend, so they do not measure AI quality. Reviewers type their own names and do not sign in yet. Personal data redaction and retrieval do nothing yet, so only synthetic data is accepted.
+- **MVP review app:** `streamlit run mvp/app.py` opens five pages: portfolio, project review, CEO report, decision log and About. It is reachable only from this computer and shows no error details. A browser check in offline mode covered assessing 30 projects, a refused RED approval without a comment, one rejection, one approval, the CEO report and the decision log. Status colours match the Tableau dashboard, and every colour also has a text label. The 62 interface tests use the offline backend. The first start can take about a minute.
 - **Local setup:** the packages for the MVP are installed and can be imported. Versions are not pinned yet.
 
 ## Next
@@ -29,14 +30,16 @@
 
 - [ ] **Urgent:** choose a replacement for `gpt-4o-mini` and evaluate it. OpenAI will shut down `gpt-4o-mini` on 2027-01-14. The ROI document suggests `gpt-5-mini`, but OpenAI will shut it down on 2026-12-11, so it is not a suitable replacement ([OpenAI deprecations](https://developers.openai.com/api/docs/deprecations), checked on 2026-12-01). Update the ROI assumptions after choosing a model.
 - [x] Build and test the LLM module.
-- [ ] Show the offline mode banner in the UI and store the daily budget so that a restart does not reset it.
+- [x] Show the offline mode banner in the UI.
+- [ ] Store the daily budget so that a restart does not reset it.
 - [x] Create corpus v2 with harder synthetic documents and a new held-out test set.
 - [x] Build and test the evidence rules.
 - [x] Add checks for replaced e-mails and other dates in grid operator e-mails.
 - [x] Pass all project documents to the rules, not only those found by retrieval.
 - [x] Build the review workflow and the decision log.
 - [ ] Add personal data redaction (step 7) and retrieval (step 8) to the workflow. Keep LangSmith tracing off until redaction is in place, because traces would include the original documents.
-- [ ] Build the review UI. It must call `open_review` when a draft is opened, or the review time is recorded as 0 seconds.
+- [x] Build the review UI. It calls `open_review` when a project is selected.
+- [ ] Run the app once with the chosen model, and check the translation note and highlighted quote with real AI output.
 - [ ] Before real use, add sign-in for reviewers, and set how long to keep checkpoints and decisions.
 - [ ] Before publishing the export to Tableau Public, remove `reviewer` and `comment`, and check the quotes and rationale for personal data.
 - [ ] Update the EU AI Act assessment, which still says that the MVP has not been built.

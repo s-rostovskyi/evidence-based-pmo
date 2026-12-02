@@ -57,8 +57,12 @@ class State(TypedDict, total=False):
     errors: Annotated[list[str], operator.add]
 
 
+class WorkflowError(ValueError):
+    """The run cannot start. The message is safe to show to users."""
+
+
 class ReviewError(Exception):
-    """The review is not valid or is not open."""
+    """The review is not valid or not open. The message is safe to show to users."""
 
 
 def utc_now():
@@ -92,19 +96,26 @@ def review_problem(answer, evidence_status):
     return None
 
 
+def load_cases(config):
+    """Read all projects and their original documents, without the reference answers."""
+    cases = json.loads(config.data_file.read_text(encoding="utf-8"))
+    return {case["project_id"]: {
+        "project": {name: case[name] for name in PROJECT_FIELDS},
+        "documents": case["documents"]} for case in cases}
+
+
 def build_graph(config, extractor, store, checkpointer, now=utc_now):
     def load_project(state):
         project_id = state["project"]["project_id"]
-        cases = json.loads(config.data_file.read_text(encoding="utf-8"))
-        case = next((c for c in cases if c["project_id"] == project_id), None)
+        case = load_cases(config).get(project_id)
         if case is None:
-            raise ValueError(f"Unknown project: {project_id}")
-        return {"project": {name: case[name] for name in PROJECT_FIELDS},
-                "raw_documents": case["documents"]}
+            raise WorkflowError(f"Unknown project: {project_id}")
+        return {"project": case["project"], "raw_documents": case["documents"]}
 
     def redact_pii(state):  # passes documents through until step 7
         if state["project"]["data_label"] != "synthetic":
-            raise ValueError("Only synthetic data is accepted until personal data is redacted")
+            raise WorkflowError(
+                "Only synthetic data is accepted until personal data is redacted")
         return {"documents": state["raw_documents"], "pii_summary": {"applied": False}}
 
     def retrieve(state):  # passes documents through until step 8
@@ -223,17 +234,38 @@ class ReviewWorkflow:
         return Run(run_id, state.next[0] if state.next else None, state.values,
                    state.interrupts[0].value if state.interrupts else None)
 
-    def open_run_ids(self):
-        """All runs that are waiting for a review, including runs from earlier days."""
+    def runs(self):
+        """All runs that have a checkpoint."""
         with self._lock:
-            run_ids = {item.config["configurable"]["thread_id"]
-                       for item in self._checkpointer.list(None)}
-            return sorted(run_id for run_id in run_ids
-                          if (run := self.get(run_id)) and run.is_open)
+            run_ids = sorted({item.config["configurable"]["thread_id"]
+                              for item in self._checkpointer.list(None)})
+            return [run for run_id in run_ids if (run := self.get(run_id))]
+
+    def open_runs(self):
+        """All runs that are waiting for a review, including runs from earlier days."""
+        return [run for run in self.runs() if run.is_open]
+
+    def open_run_ids(self):
+        return [run.run_id for run in self.open_runs()]
+
+    def finish_recording(self):
+        """Record decisions that were confirmed but not saved, for example after a crash."""
+        with self._lock:
+            for run in self.runs():
+                if run.next_step == "record_decision":
+                    self.graph.invoke(None, self._thread(run.run_id), durability="sync")
+
+    def _can_be_replaced(self, run):
+        """An open draft can be replaced if the LLM was unavailable, or if it was made in
+        offline mode and the app now uses the LLM."""
+        backend = run.values["run"]["backend"]
+        return run.is_open and (backend == "unavailable" or (
+            backend == "offline" and self.config.llm_backend == "live"))
 
     def start(self, project_id, run_date=None):
         """Create a draft and stop for the review. There is one run per project and UTC day.
-        If it already exists, it is returned, and the LLM is not called again."""
+        If it already exists, it is returned, and the LLM is not called again. The exception
+        is a draft that can be replaced (see _can_be_replaced)."""
         started = self.now()
         run_id = f"{project_id}:{(run_date or started.date()).isoformat()}"
         with self._lock:
@@ -242,11 +274,13 @@ class ReviewWorkflow:
                 # The review was saved, but the decision may not have been recorded.
                 self.graph.invoke(None, self._thread(run_id), durability="sync")
                 return self.get(run_id)
-            if run and (run.is_open or run.next_step is None):
+            if run and (run.is_open or run.next_step is None) and not self._can_be_replaced(run):
                 return run
             if self.store.get(run_id):
                 raise ReviewError(f"A decision is already recorded for {run_id}")
-            self._checkpointer.delete_thread(run_id)  # remove a run that did not finish
+            # Remove the old draft or a run that did not finish. The review time starts again.
+            self._checkpointer.delete_thread(run_id)
+            self.store.clear_opening(run_id)
             try:
                 # "exit" saves only when the run stops, not after every step.
                 self.graph.invoke({"run": {"run_id": run_id, "run_at": timestamp(started)},
@@ -270,11 +304,16 @@ class ReviewWorkflow:
             self.store.open_review(run_id, timestamp(self.now()))
             return run
 
-    def submit_review(self, run_id, decision, comment="", reviewer=""):
-        """Check the review, continue the run and record the decision."""
+    def submit_review(self, run_id, decision, comment="", reviewer="", run_at=None):
+        """Check the review, continue the run and record the decision.
+
+        run_at is the creation time of the draft that the reviewer saw. The UI must pass it,
+        so a decision cannot apply to a newer draft that the reviewer has not seen."""
         answer = {"decision": decision, "comment": comment, "reviewer": reviewer}
         with self._lock:
             run = self._open_run(run_id)
+            if run_at is not None and run_at != run.values["run"]["run_at"]:
+                raise ReviewError("This draft has been replaced. Check the new draft first")
             # human_review checks this too. Checking here keeps invalid reviews out of the
             # checkpoint.
             problem = review_problem(answer, run.values["status"]["evidence_status"])

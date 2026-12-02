@@ -1,0 +1,281 @@
+"""Tests for what the screens show, without Streamlit. All data here is synthetic."""
+import re
+import sqlite3
+from types import SimpleNamespace
+
+import pytest
+
+from mvp.config import ROOT
+from mvp.graph import NO_MODEL, ReviewError, WorkflowError
+from mvp.rules import check_evidence
+from mvp.views import (COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED, assess, ceo_report,
+                       chip_html, contrast, document_html, footnote, friendly_error,
+                       markdown_text, missing_evidence, one_sentence, portfolio_html,
+                       portfolio_rows, project_states, report_markdown, what_the_llm_saw)
+
+MODEL = "openai:gpt-4o-mini"
+
+
+def case(project_id, reported="GREEN"):
+    return {"project": {"project_id": project_id, "project_name": f"Project {project_id}",
+                        "reported_status": reported}, "documents": []}
+
+
+def draft(status, buffer_days=None, rationale="The operator gives a date. More text.",
+          source_id="MAIL-1", quote_en="Commissioning is on 4 October 2027."):
+    return {"evidence_status": status, "buffer_days": buffer_days, "rationale": rationale,
+            "source_id": source_id, "quote": "Zitat", "quote_en": quote_en}
+
+
+def decision(project_id, status, buffer_days=None, choice="approve", day="2026-12-01",
+             model=MODEL, **changes):
+    return {**draft(status, buffer_days, **changes), "project_id": project_id,
+            "run_id": f"{project_id}:{day}", "decision": choice, "model": model,
+            "reviewer": "Invented Reviewer"}
+
+
+def run(project_id, status="RED", day="2026-12-01", next_step="human_review"):
+    return SimpleNamespace(
+        run_id=f"{project_id}:{day}", next_step=next_step,
+        values={"project": {"project_id": project_id}, "status": draft(status, -5),
+                "run": {"model": MODEL}})
+
+
+def states(ids, runs=(), decisions=()):
+    return project_states({i: case(i) for i in ids}, runs, decisions)
+
+
+# --- Colours ---
+
+def test_colours_match_the_tableau_dashboard():
+    source = (ROOT / "dashboard/build_dashboard.py").read_text(encoding="utf-8")
+    assert f'RED, AMBER, GREEN = "{COLOURS["RED"]}", "{COLOURS["AMBER"]}", ' \
+           f'"{COLOURS["GREEN"]}"' in source
+    assert f'GREY = "{COLOURS["NO_EVIDENCE"]}"' in source
+    assert f'BLUE = "{REJECTED}"' in source
+    assert REJECTED == "#2B95FF"
+
+
+def test_grey_is_only_for_no_evidence_and_blue_only_for_rejected_drafts():
+    for status in COLOURS:
+        assert (COLOURS["NO_EVIDENCE"] in chip_html(status)) is (status == "NO_EVIDENCE")
+        assert REJECTED not in chip_html(status)
+        rejected = chip_html(status, rejected=True)
+        assert REJECTED in rejected and COLOURS[status] not in rejected
+
+
+@pytest.mark.parametrize("rejected", [False, True])
+@pytest.mark.parametrize("status", COLOURS)
+def test_every_chip_has_readable_text(status, rejected):
+    html = chip_html(status, rejected)
+    assert status.replace("_", " ") in html
+    assert ("(rejected)" in html) is rejected
+    background, text = re.findall(r"#[0-9A-F]{6}", html)
+    assert background == (REJECTED if rejected else COLOURS[status])
+    assert contrast(background, text) >= 4.5
+
+
+# --- Documents ---
+
+def test_quote_is_highlighted_in_the_full_document():
+    html, found = document_html("Vorher.\nDie Inbetriebnahme\n ist am 4. Oktober. Danach.",
+                                "Die Inbetriebnahme ist am 4. Oktober.")
+    assert found
+    assert html.count("<mark") == 1
+    assert "Vorher." in html and "Danach." in html
+    assert "Die Inbetriebnahme\n ist am 4. Oktober.</mark>" in html
+
+
+@pytest.mark.parametrize("quote", [None, "", "  ", "Not in the text", "4. Oktober"])
+def test_missing_quote_is_not_highlighted(quote):
+    html, found = document_html("Am 14. Oktober 2027.", quote)
+    assert (found, "<mark" in html) == (False, False)
+    assert "Am 14. Oktober 2027." in html
+
+
+def test_documents_cannot_add_html():
+    attack = '<img src="https://example.com/x" onerror="alert(1)"><script>x</script>'
+    for quote in (None, attack):
+        html, found = document_html(f"A {attack} B", quote)
+        assert found is (quote is not None)
+        assert "<img" not in html and "<script" not in html
+        assert "&lt;img" in html
+
+
+@pytest.mark.parametrize("summary, backend, expected", [
+    ({"applied": False}, "live", "0 placeholders. Personal data redaction is not active"),
+    ({"applied": False}, "offline", "No LLM was used"),
+    ({"applied": False}, "unavailable", "did not return an answer"),
+    ({"applied": True, "counts": {"PERSON": 3, "EMAIL": 2}}, "live", "2 EMAIL, 3 PERSON"),
+    ({"applied": True, "counts": {}}, "live", "0 found"),
+])
+def test_caption_says_what_the_llm_saw(summary, backend, expected):
+    assert expected in what_the_llm_saw(summary, backend)
+
+
+# --- Projects ---
+
+def test_each_review_state_is_shown():
+    result = states("ABCD", [run("B")], [decision("C", "GREEN", 95),
+                                         decision("D", "RED", -5, "reject")])
+    assert [item["state"] for item in result] == [
+        "not_assessed", "pending", "approved", "rejected"]
+    rows = portfolio_rows(result)
+    assert (rows[0]["Evidence status"], rows[0]["Buffer (days)"]) == ("", "")
+    assert rows[1]["Review"] == f"Pending: {NEEDS_APPROVAL}"
+    assert rows[1]["Evidence status"] == chip_html("RED")
+    assert NEEDS_APPROVAL not in rows[2]["Review"] + rows[3]["Review"]
+    assert rows[3]["Evidence status"] == chip_html("RED", rejected=True)
+
+
+def test_portfolio_table_escapes_everything_except_the_chips():
+    cases = {"A": case("A")}
+    cases["A"]["project"]["project_name"] = "<script>x</script>"
+    html = portfolio_html(portfolio_rows(project_states(cases, [run("A")], [])))
+    assert "<script" not in html and "&lt;script&gt;" in html
+    assert chip_html("RED") in html
+    assert html.count('scope="col"') == 6
+
+
+@pytest.mark.parametrize("newer, expected", [
+    ({"runs": [run("A", day="2026-12-02")]}, "pending"),
+    ({"runs": [run("A", day="2026-12-02", next_step="record_decision")]}, "pending"),
+    ({"decisions": [decision("A", "RED", -5, "reject", "2026-12-02")]}, "rejected"),
+])
+def test_older_approval_is_not_current_after_a_newer_draft(newer, expected):
+    approved = decision("A", "GREEN", 95)
+    result = states("A", newer.get("runs", []), [approved, *newer.get("decisions", [])])
+    assert result[0]["state"] == expected
+    assert all(not section["lines"] for section in ceo_report(result)["sections"])
+
+
+def test_order_of_the_records_does_not_matter():
+    records = [decision("A", "RED", -5, day="2026-12-10"), decision("A", "GREEN", 95)]
+    for order in (records, records[::-1]):
+        assert states("A", [], order)[0]["draft"]["evidence_status"] == "RED"
+
+
+def test_saved_decision_replaces_the_run_with_the_same_id():
+    result = states("A", [run("A", next_step="record_decision")], [decision("A", "RED", -5)])
+    assert result[0]["state"] == "approved"
+
+
+# --- CEO report ---
+
+def example_report():
+    return ceo_report(states("ABCDEFGH", [run("G")], [
+        decision("A", "GREEN", 120), decision("B", "AMBER", 40), decision("C", "RED", 20),
+        decision("D", "RED", -30),
+        decision("E", "NO_EVIDENCE", rationale="No commissioning date in the evidence",
+                 source_id=None, quote_en=None),
+        decision("F", "RED", -90, "reject")]))
+
+
+def test_report_sections_and_their_order():
+    sections = example_report()["sections"]
+    assert [s["title"] for s in sections] == [
+        "At risk", "No evidence: we don't know yet", "On track"]
+    assert [(x["status"], x["buffer_days"]) for x in sections[0]["lines"]] == [
+        ("RED", -30), ("RED", 20), ("AMBER", 40)]
+    assert [len(s["lines"]) for s in sections] == [3, 1, 1]
+
+
+def test_report_lines_have_the_required_content():
+    sections = example_report()["sections"]
+    assert sections[2]["lines"][0] == {
+        "project": "Project A (A)", "status": "GREEN", "buffer_days": 120,
+        "rationale": "The operator gives a date.", "source_id": "MAIL-1",
+        "quote_en": "Commissioning is on 4 October 2027.", "run_id": "A:2026-12-01",
+        "model": MODEL}
+    missing = sections[1]["lines"][0]
+    assert missing["rationale"].startswith("The grid operator has not given a date")
+    assert (missing["source_id"], missing["quote_en"]) == ("None", NO_TRANSLATION)
+
+
+def test_projects_without_an_approval_are_only_counted():
+    report = example_report()
+    text = report_markdown(report, "2026-12-01T10:00:00+00:00")
+    assert footnote(report).startswith("3 of 8 projects")  # rejected, pending, not assessed
+    assert text.rstrip().endswith(f"_{footnote(report)}_")
+    for project_id in "FGH":
+        assert f"Project {project_id}" not in text
+
+
+def test_markdown_report_is_marked_and_has_no_reviewer():
+    text = report_markdown(example_report(), "2026-12-01T10:00:00+00:00")
+    assert text.startswith("---\nai_generated: true\n")
+    assert "data_label: synthetic" in text
+    assert "Run: A:2026-12-01; model: openai:gpt-4o-mini" in text
+    assert "buffer: -30 days" in text and "buffer: unknown" in text
+    assert "Invented Reviewer" not in text
+    assert "OFFLINE TEST MODE" not in text
+    positions = [text.index(f"## {title}") for title in (
+        "At risk", "No evidence: we don't know yet", "On track")]
+    assert positions == sorted(positions)
+
+
+def test_offline_statuses_are_marked_in_the_report():
+    report = ceo_report(states("A", [], [decision("A", "GREEN", 95,
+                                                  model=NO_MODEL["offline"])]))
+    assert report["offline"] is True
+    assert "**OFFLINE TEST MODE:**" in report_markdown(report, "now")
+
+
+def test_report_text_cannot_add_markdown_or_html():
+    attack = "![x](https://example.com) <b>hi</b>\n# Title | `code`"
+    text = markdown_text(attack)
+    assert "\n" not in text
+    for unescaped in (r"(?<!\\)!", r"(?<!\\)\[", r"(?<!\\)<", r"(?<!\\)#", r"(?<!\\)`"):
+        assert not re.search(unescaped, text)
+
+
+def test_unavailable_ai_is_not_reported_as_a_missing_date():
+    # The rules return the same rationale in both cases, so only the model tells them apart.
+    result = check_evidence({"deadline": "2027-12-01"}, [], {"evidence_type": "none"})
+    assert missing_evidence(result["rationale"], MODEL).startswith("The grid operator has not")
+    unavailable = missing_evidence(result["rationale"], NO_MODEL["unavailable"])
+    assert "not checked" in unavailable and "grid operator" not in unavailable
+
+
+def test_failed_check_is_explained():
+    text = missing_evidence("MAIL-3 may be newer and also mentions commissioning", MODEL)
+    assert text.startswith("The evidence needs to be checked: MAIL-3")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("One. Two.", "One."), ("Am 4. Oktober 2027. Danach.", "Am 4. Oktober 2027."),
+    ("No full stop", "No full stop"), ("", ""), (None, ""),
+])
+def test_one_sentence(text, expected):
+    assert one_sentence(text) == expected
+
+
+# --- Errors ---
+
+@pytest.mark.parametrize("error, expected", [
+    (ReviewError("A reviewer is required"), "A reviewer is required."),
+    (WorkflowError("Unknown project: X"), "Unknown project: X."),
+    (sqlite3.OperationalError("secret path"), "database"),
+    (PermissionError("secret path"), "file"),
+    (ValueError("secret text"), "Something went wrong"),
+])
+def test_errors_are_in_plain_english_without_details(error, expected):
+    message = friendly_error(error)
+    assert expected in message
+    assert "secret" not in message and "Error" not in message
+
+
+def test_one_failed_project_does_not_stop_the_others():
+    def start(project_id):
+        if project_id == "B":
+            raise RuntimeError("secret text")
+        backend = "unavailable" if project_id == "C" else "live"
+        return SimpleNamespace(is_open=True, values={"run": {"backend": backend}})
+
+    progress = []
+    problems = assess(SimpleNamespace(start=start), list("ABCD"),
+                      lambda *values: progress.append(values))
+    assert [project_id for project_id, _ in problems] == ["B", "C"]
+    assert "secret" not in problems[0][1]
+    assert "unavailable" in problems[1][1]
+    assert progress == [(0, 4, "A"), (1, 4, "B"), (2, 4, "C"), (3, 4, "D"), (4, 4, None)]

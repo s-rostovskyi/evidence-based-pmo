@@ -12,6 +12,7 @@ The reviewer is stored so that each decision can be traced. The system assesses 
 not people. Do not add fields, views or queries that group or count by reviewer.
 """
 import csv
+import io
 import os
 import re
 import sqlite3
@@ -75,6 +76,18 @@ def csv_value(value):
     return value
 
 
+def to_csv(rows):
+    """Return decision records as CSV text, with the report section added."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([*COLUMNS, "report_section"])
+    for row in rows:
+        section = report_section(row["evidence_status"], row["decision"])
+        values = {**row, "ai_generated": "true"}
+        writer.writerow([csv_value(values[name]) for name in COLUMNS] + [section])
+    return output.getvalue()
+
+
 class DecisionStore:
     def __init__(self, path):
         self.path = Path(path)
@@ -93,6 +106,11 @@ class DecisionStore:
             db.execute("INSERT OR IGNORE INTO review_openings VALUES (?, ?)",
                        (run_id, opened_at))
 
+    def clear_opening(self, run_id):
+        """Forget the opening time when a draft is replaced."""
+        with closing(self._connect()) as db, db:
+            db.execute("DELETE FROM review_openings WHERE run_id = ?", (run_id,))
+
     def review_opened_at(self, run_id):
         with closing(self._connect()) as db:
             row = db.execute("SELECT opened_at FROM review_openings WHERE run_id = ?",
@@ -103,6 +121,12 @@ class DecisionStore:
         with closing(self._connect()) as db:
             row = db.execute("SELECT * FROM decisions WHERE run_id = ?", (run_id,)).fetchone()
         return dict(row) if row else None
+
+    def all(self):
+        """All decisions, oldest run first."""
+        with closing(self._connect()) as db:
+            return [dict(row) for row in db.execute(
+                "SELECT * FROM decisions ORDER BY run_at, run_id")]
 
     def record(self, decision):
         """Add a decision. Saving the same record again after a crash has no effect. A
@@ -123,19 +147,11 @@ class DecisionStore:
         is complete."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self._connect()) as db:
-            rows = [dict(row) for row in db.execute(
-                "SELECT * FROM decisions ORDER BY run_at, run_id")]
+        content = to_csv(self.all())
         temporary = path.with_name(path.name + ".tmp")
         try:
             # utf-8-sig lets Excel read German characters correctly.
-            with temporary.open("w", newline="", encoding="utf-8-sig") as file:
-                writer = csv.writer(file)
-                writer.writerow([*COLUMNS, "report_section"])
-                for row in rows:
-                    section = report_section(row["evidence_status"], row["decision"])
-                    row["ai_generated"] = "true"
-                    writer.writerow([csv_value(row[name]) for name in COLUMNS] + [section])
+            temporary.write_bytes(content.encode("utf-8-sig"))
             os.replace(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)

@@ -20,6 +20,9 @@ dist/
 # MVP data: decision log, checkpoints and export
 mvp/runtime/
 
+# Browser test output
+.playwright-mcp/
+
 # Virtual environments
 venv/
 .venv/

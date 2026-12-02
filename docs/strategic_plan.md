@@ -6,7 +6,7 @@
 
 | Question | Answer |
 |---|---|
-| What are you asked to approve now? | An **8-week pilot** (about 60 days) on 6 of 32 projects, with its preparation. Spend up to the go/no-go decision: **about EUR 30,700**. |
+| What are you asked to approve now? | An **8-week pilot** (56 days) on 6 of 32 projects, with its preparation. Spend up to the go/no-go decision: **about EUR 30,700**. |
 | What happens after the pilot? | One of three outcomes, decided by rules agreed **before** the pilot: roll out, change, or stop. |
 | What must the pilot show to roll out? | At least **30 minutes saved per project each week** against a measured baseline, recall on truly red projects ≥ 0.9, precision ≥ 0.6, and 100% of statuses with verified evidence and PM approval. |
 | How long from contract to full use? | About **5 months** (17–19 weeks of work if approvals arrive on time). |
@@ -54,7 +54,7 @@ gantt
     Full use                 :a5, 2027-06-01, 30d
 ```
 
-*The chart uses the example calendar. M01 = January 2027.*
+*The chart uses the example calendar. M01 = January 2027. The gap between preparation and the pilot is a buffer for approvals such as the DPIA and the works agreement (risks R2 and R3).*
 
 ### Milestones
 
@@ -135,7 +135,7 @@ The rules are agreed before the pilot starts, so the result cannot be reinterpre
 
 - **Roll-out in groups.** The remaining 26 projects join in about three groups over 4 weeks (**estimate**), each with a short training session for its PMs.
 - **Support.** One external day per month in the base case. Lowering it to half a day after month 12 is a scenario in the ROI assessment, not a plan.
-- **Monitoring.** LangSmith traces, the decision log and the monthly sample audit. Any change of AI model must pass the evaluation set before release (risk T3).
+- **Monitoring.** LangSmith traces (in the limited form described in the [GDPR documentation](gdpr_documentation.md)), the decision log and the monthly sample audit. Any change of AI model must pass the evaluation set before release (risk T3).
 - **Change control.** A change of purpose, users or data sources triggers a new EU AI Act check. Using the tool to evaluate staff is excluded in writing.
 - **Extensions.** Use case 2 (correspondence triage) and use case 3 (steering committee briefing) from the [use cases](../research/use_cases.md) are considered only after six months of stable operation, each with its own small business case. They spread the fixed running cost over more value, which is one way to improve the ROI.
 
@@ -187,7 +187,7 @@ The rules are agreed before the pilot starts, so the result cannot be reinterpre
 | Operation (this client) | Support retainer of 1 day per month, plus the client's own tool costs | EUR 1,078 per month in total ([ROI assessment](roi_risk_assessment.md#ongoing-costs)) |
 | Productised service (scale, hypothesis) | Per active project per month, plus a one-off onboarding fee | Price must stay well below the value per project (see the check below). The exact price is **not set** and must be tested with prospective clients. |
 
-**Value check for a per-project price** (derived from the ROI assessment, full use, EUR 45 per hour):
+**Value check for a per-project price** (derived from the ROI assessment, full use, EUR 45 per hour). Net means after PM review time and false alarms, but before any running or licence cost.
 
 | Time saved per project each week | Net value per project per month |
 |---|---|
@@ -237,7 +237,7 @@ The full risk matrix is in the [ROI assessment](roi_risk_assessment.md#risk-matr
 | Works council or DPIA takes longer than 2–4 weeks (R3, R2) | Pilot starts later | No real data before M-3. Start the works council conversation at contract signature. |
 | Too few truly red projects in the pilot | Recall cannot be judged | Replay of past cases, or extend the pilot (section 4) |
 | Time saved below 30 minutes (O1) | Business case fails | Pre-agreed decision rule; stop or change |
-| PMs approve without reading (E1) | Quality looks better than it is | Monthly sample audit; comment required for red or for a colour change |
+| PMs approve without reading (E1) | Quality looks better than it is | Monthly sample audit; comment required to approve a red status and to reject any status |
 | AI model deprecated (T3) | Rework before pilot | Model change only after passing the evaluation set; planned in phase 1 |
 | No second client for stage B | No scale | Stage A stands on its own; stage B is optional |
 

@@ -84,6 +84,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-11-30 | Keep external support at one day per month in the base case. Show half a day from month 13 only as a scenario. | Lower support is plausible once the system is stable, but it has not been measured. |
 | 2026-11-30 | Cross-check the time-saved assumption against public vendor benchmarks, and show avoided EEG penalties as insurance value next to break-even, outside the ROI. | Round 1 feedback asked for stronger evidence on reporting time and suggested showing penalties beside the break-even without mixing the two. |
 | 2026-12-01 | Use 20 minutes saved per project each week as the base case (estimate) and 30 minutes as the pilot target. See the [ROI and risk assessment](roi_risk_assessment.md). | At 20 minutes, the project does not break even within 36 months. At 30 minutes, it breaks even in month 35 (estimates). The pilot must measure the time saved before any roll-out. |
+| 2026-12-02 | Commercialise in two stages: first a consulting engagement for the client (fixed-price pilot, day-rate roll-out, support retainer), and a hosted per-project service for other developers only after a successful pilot and a second interested client. See the [strategic plan](strategic_plan.md). | For one client, the base case does not break even within 36 months. Sharing build and support costs across clients is the realistic route to scale, but demand is unproven. |
 
 ## Compliance
 

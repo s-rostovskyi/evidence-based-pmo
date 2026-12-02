@@ -18,6 +18,7 @@
 - **ROI and risk draft:** the [assessment](roi_risk_assessment.md) uses 20 minutes saved per project each week as its base case. That case does not break even within 36 months. At the 30-minute pilot target, it breaks even in month 35 (estimates).
 - **EU AI Act draft:** the [assessment](eu_ai_act_compliance.md) of the planned MVP uses a minimal-risk working classification. It needs legal review before a pilot with real data. On 2026-12-02, the unofficial FLI Compliance Checker, which uses the 2024 text, returned Art. 50(2) and Art. 4 only. This matches the working classification (section 9, with a screenshot).
 - **GDPR draft:** the [GDPR documentation](gdpr_documentation.md) covers roles, legal bases, a record of processing, a short DPIA, data subject rights, transfers and retention. It needs review by a DPO or lawyer before real data is used. Its code claims were checked against the MVP on 2026-12-02: the decision log stores the pseudonymised quote, and with redaction on, `checkpoints.sqlite` held no original names, e-mail addresses or phone numbers in a run on all 30 synthetic projects.
+- **Strategic plan:** the [strategic plan](strategic_plan.md) sets out the phases from contract to full use, the pilot design and go/no-go rules, KPIs, stakeholder communication, go-to-market and a two-stage commercialisation model. Its figures come from the ROI and risk assessment.
 - **Project files:** README, requirements, environment template, decision log and project rules.
 - **MVP rules:** `mvp/rules.py` checks the evidence and sets the colour without AI. All 117 unit tests pass. A quoted sentence must link the date or number of days to commissioning or grid connection. If another grid operator e-mail from the same day or later mentions either topic, the result is `NO_EVIDENCE`. In a systematic check on the 10 synthetic dev projects, the number of wrong dates accepted fell from 108 to 0 in 686 attempts, and all 28 attempts with the correct date still passed. This tests the rules, not the AI, and does not predict performance on real e-mails.
 - **MVP LLM module:** `mvp/llm.py` extracts evidence with retries, a circuit breaker, an optional fallback model and a daily budget. The budget is kept in memory, so a restart resets it. If the LLM is unavailable, the rules return `NO_EVIDENCE`. The 64 unit tests use a fake model and block network access. In one real call on the synthetic dev project SYN2-02, the date and status matched the reference. The call used 1,335 input and 119 output tokens and cost about USD 0.00027. One call does not measure quality.
@@ -69,7 +70,8 @@
 ### Documents
 
 - [x] Write `gdpr_documentation.md`.
-- [ ] Write `use_case_definition.md` and `strategic_plan.md`.
+- [x] Write `strategic_plan.md`.
+- [ ] Write `use_case_definition.md`.
 - [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
 - [ ] Prepare the presentation.
 

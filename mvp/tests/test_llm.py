@@ -114,7 +114,30 @@ def test_prompt_reuses_round_1_and_adds_the_new_instructions():
     assert llm.SYSTEM_PROMPT == llm.ROUND_1["system_prompt"] + (
         " If several grid operator messages give different dates, use the latest message. "
         "Copy the quote word for word in its original language, usually German. Put an "
-        "English translation of the quote in quote_en. Write the rationale in English.")
+        "English translation of the quote in quote_en. Write the rationale in English. "
+        f"{NEW_SENTENCE}")
+
+
+NEW_SENTENCE = (
+    "Each document has a date. If grid operator messages give different dates, use the "
+    "message with the latest date field, even if the wording is the same. A message that "
+    "says it replaces an earlier one always overrides it.")
+
+
+def test_documents_are_sent_oldest_first_with_grid_operator_emails_last():
+    def document(source_id, kind, day):
+        return {"source_id": source_id, "type": kind, "date": day, "text": source_id}
+    documents = [
+        document("MAIL-OLD", "grid operator correspondence", "2026-11-19"),
+        document("REPORT-NEW", "weekly project report", "2026-11-23"),
+        document("MAIL-NEW", "grid operator correspondence", "2026-11-26"),
+        document("REPORT-OLD", "weekly project report", "2026-11-09"),
+        document("EXT", "external e-mail", "2026-11-28"),
+        document("NO-DATE", "meeting minutes", None)]
+    sent = json.loads(build_messages(PROJECT, documents)[1][1])["documents"]
+    assert [d["source_id"] for d in sent] == [
+        "NO-DATE", "REPORT-OLD", "REPORT-NEW", "EXT", "MAIL-OLD", "MAIL-NEW"]
+    assert [d["source_id"] for d in documents][0] == "MAIL-OLD"  # input is unchanged
 
 
 def test_only_allowed_fields_are_sent():

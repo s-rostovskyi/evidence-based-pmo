@@ -56,7 +56,10 @@ ROUND_1 = json.loads((ROOT / "langsmith/extraction_config.json").read_text(encod
 SYSTEM_PROMPT = ROUND_1["system_prompt"] + (
     " If several grid operator messages give different dates, use the latest message. Copy "
     "the quote word for word in its original language, usually German. Put an English "
-    "translation of the quote in quote_en. Write the rationale in English.")
+    "translation of the quote in quote_en. Write the rationale in English. Each document has "
+    "a date. If grid operator messages give different dates, use the message with the latest "
+    "date field, even if the wording is the same. A message that says it replaces an earlier "
+    "one always overrides it.")
 # Only these document fields are sent. Names in "author" and the reference answers are not.
 DOCUMENT_FIELDS = ("source_id", "date", "type", "language", "text")
 
@@ -272,9 +275,17 @@ def model_options(temperature, timeout_s):
     return options
 
 
+def document_order(document):
+    """Oldest first, with grid operator e-mails after all other documents, so the newest
+    grid operator e-mail is always last."""
+    return (document.get("type") in TRUSTED_SOURCE_TYPES, str(document.get("date") or ""),
+            str(document.get("source_id") or ""))
+
+
 def build_messages(project, documents):
     content = {"planned_commissioning_date": project["planned_commissioning_date"],
-               "documents": [{k: d[k] for k in DOCUMENT_FIELDS if k in d} for d in documents]}
+               "documents": [{k: d[k] for k in DOCUMENT_FIELDS if k in d}
+                             for d in sorted(documents, key=document_order)]}
     return [("system", SYSTEM_PROMPT), ("human", json.dumps(content, ensure_ascii=False))]
 
 

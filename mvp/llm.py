@@ -154,6 +154,12 @@ class CircuitBreaker:
             elif self.state != "closed":
                 raise CircuitOpen
 
+    def is_blocking(self):
+        """True if a request now would be refused. This does not change the state."""
+        with self._lock:
+            return self.state == "half-open" or (
+                self.state == "open" and self.clock() - self.opened_at < self.cooldown_s)
+
     def success(self):
         with self._lock:
             self.state, self.failures = "closed", 0
@@ -317,6 +323,12 @@ class EvidenceExtractor:
         if self.clients:
             first, *others = [RunnableLambda(client.call) for client in self.clients]
             self.chain = first.with_fallbacks(others) if others else first
+
+    def circuit_open(self):
+        """True if every model is paused by its circuit breaker, so a request would not
+        reach any model. Always False in offline mode."""
+        return (not self.offline and bool(self.clients)
+                and all(client.breaker.is_blocking() for client in self.clients))
 
     def extract(self, project, documents):
         if self.offline:

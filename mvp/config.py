@@ -65,6 +65,9 @@ class Settings:
     # Decision log, checkpoints and export. Git ignores only the default folder, mvp/runtime/.
     runtime_dir: Path = field(default_factory=lambda: Path(
         os.getenv("PMO_RUNTIME_DIR") or ROOT / "mvp/runtime"))
+    # Optional key for mvp/api.py. If set, every request except /health must send it in the
+    # X-API-Key header. Never shown in logs or reprs.
+    api_key: str = field(default_factory=lambda: os.getenv("PMO_API_KEY") or "", repr=False)
 
     @property
     def db_file(self):

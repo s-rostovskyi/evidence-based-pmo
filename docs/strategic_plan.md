@@ -46,7 +46,7 @@ gantt
     section Build
     Prototype hardening      :a1, 2027-01-01, 14d
     section Pilot
-    Pilot preparation        :a2, 2027-01-15, 42d
+    Pilot preparation        :a2, 2027-01-15, 28d
     Pilot (8 weeks)          :a3, 2027-03-01, 56d
     Go/no-go decision        :milestone, m1, 2027-04-30, 0d
     section Roll-out

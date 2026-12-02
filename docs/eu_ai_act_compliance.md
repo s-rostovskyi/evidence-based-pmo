@@ -17,8 +17,9 @@
 | AI literacy (Art. 4)? | Yes. It applies to every provider and deployer, whatever the risk class. |
 | **Working classification** | **Minimal risk (not high-risk), with Art. 4 AI literacy and precautionary Art. 50(2) transparency measures.** |
 | Conformity assessment required? | No. Art. 43 applies only to high-risk systems. Section 6 gives a voluntary self-assessment against the high-risk requirements, so that the client can see the gap if the intended purpose ever changes. |
+| External cross-check | FLI Compliance Checker (2024 text) returned Art. 50(2) and Art. 4 only; see section 9. |
 
-The classification depends on the intended purpose. If the client uses the system to evaluate or rank project managers, it may become high-risk under Annex III point 4(b) (see section 3.4 and section 5).
+The classification depends on the intended purpose. If the client uses the system to evaluate or rank project managers, it may become high-risk under Annex III point 4(b) (see step 5b in section 3, and section 5).
 
 ## 1. System description and intended purpose
 
@@ -235,6 +236,54 @@ This outline follows the nine headings of [Annex IV](https://ai-act-service-desk
 | The Commission's guidance on the Art. 6 high-risk classification was still a draft in November 2026 (secondary source). | Not verified | Recheck before the pilot. |
 | This document covers the AI Act only. Personal data will be covered in the planned `gdpr_documentation.md`. | | |
 
+## 9. Cross-check with an external compliance checker
+
+The [EU AI Act Compliance Checker](https://artificialintelligenceact.eu/assessment/eu-ai-act-compliance-checker/) by the Future of Life Institute was run on 2026-12-02 as an independent check of steps 1–7. The tool is not official and not legal advice. It says it uses the Official Journal text of 13 June 2024. Its latest changelog entry is from July 2025, so it does not reflect the Digital Omnibus (Regulation (EU) 2026/1744).
+
+### Answers given
+
+| Checker question | Answer | Reference in this document |
+|---|---|---|
+| Entity type | Provider (the client builds the system or has it built and uses it under its own name) | Section 2 |
+| Downstream modifications (Art. 25) | None of the above | Section 2 |
+| Annex I, Sections A and B | None of the above | Step 4 |
+| Annex III areas | None of the above | Step 5 |
+| Scope (Art. 2) | Putting an AI system into service in the EU | Step 2 |
+| Excluded systems (Art. 2) | None of the above | Step 2 |
+| Prohibited practices (Art. 5) | None of the above | Step 3 |
+| Transparency (Art. 50) | Generating synthetic text content (not "interacting directly with people") | Step 6 |
+
+### Result
+
+The checker returned two obligations:
+
+1. **Transparency, synthetic content (Art. 50(2)):** mark outputs in a machine-readable format and make them detectable as AI-generated. The checker repeats the exception for systems that perform "an assistive function for standard editing".
+2. **AI literacy (Art. 4).**
+
+It returned no high-risk, prohibited or GPAI obligations. This matches the working classification in the result of section 3: not high-risk, with Art. 4 and Art. 50(2) measures.
+
+A screenshot of the result is in `docs/screenshots/ai_act_checker_result.jpg`.
+
+### Sensitivity test: Annex III point 4
+
+To test the borderline case in step 5b, the Annex III answer was changed to "Employment, workers management" and the Art. 6(3) question was answered "No significant risk". The checker then did not return high-risk obligations, but required the provider to:
+
+- register the system in the EU database before it is put into service (Art. 49(2)), and
+- document the assessment and provide it to the national competent authority on request (Art. 6(4)).
+
+It also warned that a misclassified system becomes subject to the high-risk requirements and possible fines. This is the fallback route described in step 5b. It shows why the exclusion of person-level evaluation must stay a design rule: if the intended purpose moves into point 4, the system gains registration and documentation duties at least, or the full high-risk regime if Art. 6(3) does not apply.
+
+### Where the checker and this document differ
+
+| Point | Checker | This document | Why |
+|---|---|---|---|
+| Art. 4 wording | "Ensure a sufficient level of AI literacy" | "Take measures to support the development of AI literacy" | The Omnibus softened Art. 4. The checker uses the 2024 text. |
+| Art. 50(1) "obvious" exception | Not asked | Considered: the exception most likely applies | The checker asks only whether the system interacts with people. We still label drafts as a precaution. |
+| Critical infrastructure carve-out (Art. 6(1a)) | Not reflected | Used in step 5a | Added by the Omnibus |
+| Application dates | 2024 timeline | Annex III obligations from 2 December 2027 | Changed by the Omnibus |
+
+None of these differences changes the result. They confirm that a checker built on the 2024 text is useful as a cross-check, but cannot replace a reading of the current consolidated text.
+
 ## Sources
 
 All checked on 2026-11-30.
@@ -245,3 +294,4 @@ All checked on 2026-11-30.
 - Bundesnetzagentur, [press release on the KI-MIG](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2026/20260729_KI_VO.html), 29 July 2026
 - Secondary summaries of the Omnibus: [Passas](https://passas.io/en/blog/digital-omnibus-ai-act-final-text), [Praxikon](https://www.praxikon.com/en/posts/digital-omnibus-high-risk-postponement-december-2027)
 - Works council point: see `docs/DECISIONS.md` (Taylor Wessing and CMS sources)
+- Future of Life Institute, [EU AI Act Compliance Checker](https://artificialintelligenceact.eu/assessment/eu-ai-act-compliance-checker/), run on 2026-12-02 (unofficial; based on the 2024 text)

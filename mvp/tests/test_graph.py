@@ -4,6 +4,7 @@ Only synthetic dev projects are used: SYN2-01 (GREEN), SYN2-02 (RED), SYN2-04 (A
 SYN2-06 (NO_EVIDENCE). The held-out test set is not used.
 """
 import csv
+import io
 import json
 import os
 import re
@@ -22,7 +23,8 @@ from mvp.config import ROOT, Settings
 from mvp.graph import (NO_MODEL, PROJECT_FIELDS, ReviewError, ReviewWorkflow, WorkflowError,
                        review_problem)
 from mvp.llm import EvidenceExtractor, Extraction, no_evidence
-from mvp.store import COLUMNS, DecisionExists, DecisionStore, csv_value, report_section
+from mvp.store import (COLUMNS, DecisionExists, DecisionStore, csv_value, report_section,
+                       to_csv)
 
 GREEN, RED, AMBER, NO_EVIDENCE = "SYN2-01", "SYN2-02", "SYN2-04", "SYN2-06"
 DAY = date(2026, 12, 1)
@@ -358,11 +360,28 @@ def test_export_has_the_required_columns_and_sections(workflow, config):
         decide(workflow, project_id)
     rows = read_export(config)
     assert list(COLUMNS) == REQUIRED_COLUMNS
-    assert list(rows[0]) == [*REQUIRED_COLUMNS, "report_section"]
+    people = ["comment", "reviewer", "review_opened_at"]
+    assert list(rows[0]) == [*(c for c in REQUIRED_COLUMNS if c not in people),
+                             "report_section"]
     assert {r["project_id"]: r["report_section"] for r in rows} == {
         GREEN: "On track", RED: "At risk", AMBER: "At risk", NO_EVIDENCE: "No evidence"}
     assert {r["buffer_days"] for r in rows if r["project_id"] == RED} == {"-20"}
     assert report_section("RED", "reject") == ""
+
+
+def test_export_leaves_out_reviewer_data_but_database_and_page_download_keep_it(
+        workflow, config):
+    decide(workflow, RED, "reject", "A new date was given by phone")
+    exported = config.export_file.read_text(encoding="utf-8-sig")
+    for private in (REVIEWER, "A new date was given by phone", "reviewer", "comment",
+                    "review_opened_at"):
+        assert private not in exported
+    record = workflow.store.all()[0]
+    assert (record["reviewer"], record["comment"]) == (REVIEWER, "A new date was given by phone")
+    assert record["review_opened_at"]
+    page_download = list(csv.DictReader(io.StringIO(to_csv(workflow.store.all()))))
+    assert list(page_download[0]) == [*REQUIRED_COLUMNS, "report_section"]
+    assert page_download[0]["reviewer"] == REVIEWER
 
 
 def test_export_leaves_out_upload_runs_but_the_database_keeps_them(tmp_path, record):

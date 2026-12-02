@@ -26,6 +26,10 @@ from mvp.letters import is_upload
 COLUMNS = ("run_id", "project_id", "run_at", "evidence_status", "expected_date", "buffer_days",
            "source_id", "quote", "quote_en", "rationale", "model", "ai_generated", "decision",
            "comment", "reviewer", "review_opened_at", "decided_at")
+# The CSV export for Tableau leaves out data about the people who reviewed. The database and
+# the Decision log page download keep these columns.
+PERSON_COLUMNS = ("comment", "reviewer", "review_opened_at")
+EXPORT_COLUMNS = tuple(name for name in COLUMNS if name not in PERSON_COLUMNS)
 
 REPORT_SECTIONS = {"RED": "At risk", "AMBER": "At risk", "NO_EVIDENCE": "No evidence",
                    "GREEN": "On track"}
@@ -80,15 +84,15 @@ def csv_value(value):
     return value
 
 
-def to_csv(rows):
+def to_csv(rows, columns=COLUMNS):
     """Return decision records as CSV text, with the report section added."""
     output = io.StringIO(newline="")
     writer = csv.writer(output)
-    writer.writerow([*COLUMNS, "report_section"])
+    writer.writerow([*columns, "report_section"])
     for row in rows:
         section = report_section(row["evidence_status"], row["decision"])
         values = {**row, "ai_generated": "true"}
-        writer.writerow([csv_value(values[name]) for name in COLUMNS] + [section])
+        writer.writerow([csv_value(values[name]) for name in columns] + [section])
     return output.getvalue()
 
 
@@ -149,10 +153,12 @@ class DecisionStore:
     def export_csv(self, path):
         """Write the decisions to the CSV file for Tableau. The old file is replaced only
         when the new one is complete. Runs with an uploaded letter stay in the database but
-        are left out: the letter is not stored, and they are not project statuses."""
+        are left out: the letter is not stored, and they are not project statuses. The
+        reviewer, comment and review time are left out too (EXPORT_COLUMNS)."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        content = to_csv([row for row in self.all() if not is_upload(row["run_id"])])
+        content = to_csv([row for row in self.all() if not is_upload(row["run_id"])],
+                         EXPORT_COLUMNS)
         temporary = path.with_name(path.name + ".tmp")
         try:
             # utf-8-sig lets Excel read German characters correctly.

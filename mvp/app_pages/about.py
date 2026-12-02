@@ -5,6 +5,17 @@ st.info("**A person decides. The AI drafts and cites.**", icon=":material/person
 st.markdown("**Data label: synthetic.** All projects, people and documents are invented. Do "
             "not use this prototype with real data.")
 
+st.header("Which data is real")
+st.markdown("""
+- **Real (public):** the extract from the Marktstammdatenregister (MaStR), the German
+  register of energy installations. It is used only on the Tableau dashboard.
+- **Synthetic:** all projects, deadlines, reports, e-mails, people and contact details in
+  this app, and the sample letters in `mvp/samples/`.
+- **Check a new letter** adds a letter that you paste or upload to one project for one
+  check. Use synthetic letters only. A pilot would connect the real mailbox instead of an
+  upload, after the data protection checks.
+""")
+
 st.header("What the system does")
 st.markdown("""
 - The AI looks for a commissioning date in grid operator e-mails and quotes its source.
@@ -23,8 +34,11 @@ st.markdown("""
 - It does not contact grid operators or authorities, or make them act faster.
 - It does not understand everything it reads. It can miss a cancelled date or a newer
   e-mail, so check the source of every draft, including green ones.
-- It does not hide personal data or search large sets of documents yet, and there is no
-  sign-in. Run it only on your own computer.
+- It replaces names and contact details with placeholders before the AI step, but this was
+  tested only on synthetic text. There is no sign-in. Run it only on your own computer.
+- Text in a letter cannot change the rules. The AI has no tools, and code checks every
+  quote and date, so a letter with hidden instructions can at most lead to a wrong draft,
+  which a person must still check and approve.
 """)
 
 st.header("AI Act and human oversight")

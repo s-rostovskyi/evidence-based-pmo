@@ -9,6 +9,7 @@ import sqlite3
 from html import escape
 
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
+from mvp.letters import LetterError, is_upload
 
 # The same colours as in dashboard/build_dashboard.py. Grey is only for NO_EVIDENCE, and
 # blue is only for rejected drafts.
@@ -90,7 +91,12 @@ def project_states(cases, runs, decisions):
 
     Only the latest run counts. If a new draft is pending or rejected, an older approved
     status is no longer current and must not be shown in the CEO report.
+
+    Runs with an uploaded letter do not count. The letter is not stored, so the status
+    could not be reproduced, and the next daily run would not see the letter.
     """
+    runs = [run for run in runs if not is_upload(run.run_id)]
+    decisions = [row for row in decisions if not is_upload(row["run_id"])]
     latest = {}
 
     def add(project_id, run_id, **values):
@@ -110,6 +116,27 @@ def project_states(cases, runs, decisions):
     return [{"project": case["project"], "state": "not_assessed", "run_id": None,
              "draft": None, "model": None, **latest.get(project_id, {})}
             for project_id, case in cases.items()]
+
+
+def upload_states(cases, runs, decisions):
+    """The drafts made with an uploaded letter, newest first, in the same form as
+    project_states. Projects that are not in cases (for example another split) are left
+    out."""
+    items = {}
+    for run in runs:
+        project_id = run.values["project"]["project_id"]
+        if is_upload(run.run_id) and run.next_step is not None and project_id in cases:
+            items[run.run_id] = {"project": cases[project_id]["project"], "state": "pending",
+                                 "run_id": run.run_id, "draft": run.values["status"],
+                                 "model": run.values["run"]["model"]}
+    for row in decisions:
+        if is_upload(row["run_id"]) and row["project_id"] in cases:
+            items[row["run_id"]] = {
+                "project": cases[row["project_id"]]["project"], "run_id": row["run_id"],
+                "draft": row, "model": row["model"],
+                "state": "approved" if row["decision"] == "approve" else "rejected"}
+    return [items[key] for key in sorted(items, key=lambda k: k.rsplit(":", 1)[-1],
+                                         reverse=True)]
 
 
 def portfolio_rows(states):
@@ -235,7 +262,7 @@ def report_markdown(report, created_at):
 def friendly_error(error):
     """Explain an error in plain English. Details can contain private text, so only messages
     that are written for users are shown."""
-    if isinstance(error, (ReviewError, WorkflowError)):
+    if isinstance(error, (ReviewError, WorkflowError, LetterError)):
         return f"{error}."
     if isinstance(error, sqlite3.Error):
         return "The database could not be used. Close other programs that use it and try again."

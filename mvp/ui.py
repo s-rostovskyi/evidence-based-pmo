@@ -6,9 +6,10 @@ import streamlit as st
 
 from mvp.config import settings
 from mvp.graph import ReviewWorkflow, load_cases, redact_case
+from mvp.letters import is_upload
 from mvp.pii import PLACEHOLDER_RE
 from mvp.views import (NO_TRANSLATION, TRANSLATION_NOTE, chip_html, friendly_error,
-                       project_states)
+                       project_states, upload_states)
 
 log = logging.getLogger(__name__)
 
@@ -39,17 +40,49 @@ def get_pseudonymiser(project_id):
     return redact_case(get_workflow().config, case["project"], case["documents"])[1]
 
 
-def original_text(project_id, text):
-    """Put the original values back into a quote or rationale, for the reviewer only."""
+def remember_letter(run_id, letter):
+    """Keep an uploaded letter in this browser session only, so the reviewer can see its
+    original names. It is never written to disk and is gone when the session ends."""
+    st.session_state.setdefault("uploaded_letters", {})[run_id] = letter
+
+
+def uploaded_letter(run_id):
+    return st.session_state.get("uploaded_letters", {}).get(run_id)
+
+
+def upload_pseudonymiser(run_id, project_id):
+    """The placeholder mapping of a run with an uploaded letter, if the letter is still in
+    this session. The same input gives the same placeholders as in the run."""
+    letter = uploaded_letter(run_id)
+    if letter is None:
+        return None
+    cache = st.session_state.setdefault("upload_pseudonymisers", {})
+    if run_id not in cache:
+        case = get_cases()[project_id]
+        cache[run_id] = redact_case(get_workflow().config, case["project"],
+                                    case["documents"] + [letter])[1]
+    return cache[run_id]
+
+
+def original_text(project_id, text, run_id=None):
+    """Put the original values back into a quote or rationale, for the reviewer only. For a
+    run with an uploaded letter that is no longer in this session, names that appear only
+    in the letter stay as placeholders."""
     if not text or not PLACEHOLDER_RE.search(text):
         return text
-    pseudonymiser = get_pseudonymiser(project_id)
+    pseudonymiser = ((upload_pseudonymiser(run_id, project_id) if is_upload(run_id) else None)
+                     or get_pseudonymiser(project_id))
     return pseudonymiser.restore(text) if pseudonymiser else text
 
 
 def get_states():
     workflow = get_workflow()
     return project_states(get_cases(), workflow.runs(), workflow.store.all())
+
+
+def get_upload_states():
+    workflow = get_workflow()
+    return upload_states(get_cases(), workflow.runs(), workflow.store.all())
 
 
 def show_error(error):

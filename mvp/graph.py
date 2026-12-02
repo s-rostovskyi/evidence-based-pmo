@@ -15,6 +15,9 @@ Original documents are kept in raw_documents, which LangGraph never saves to dis
 later steps use the output of redact_pii: the LLM sees only redacted text, and the rules
 check quotes against it. The placeholder mapping is not saved either.
 
+A project manager can also check a new letter (check_letter). It is passed in uploaded,
+which is never saved either, and is added to the project's documents for that run only.
+
 Keep LangSmith tracing off. Traces contain the input and output of every step, and the
 output of load_project holds the original documents.
 """
@@ -33,6 +36,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from mvp import retrieval
+from mvp.letters import UPLOAD_PREFIX
 from mvp.llm import UNAVAILABLE, EvidenceExtractor
 from mvp.pii import directory_from_authors, redact_documents
 from mvp.rules import check_evidence
@@ -50,6 +54,7 @@ NO_MODEL = {"offline": "none (offline text patterns)", "unavailable": f"none ({U
 class State(TypedDict, total=False):
     run: dict  # run_id, run_at, model, backend, tokens and cost
     raw_documents: Annotated[list, UntrackedValue]  # never saved
+    uploaded: Annotated[list, UntrackedValue]  # a new letter for this run only, never saved
     project: dict
     documents: list  # all documents after redact_pii, used by the rules
     llm_documents: list  # the documents sent to the LLM
@@ -131,7 +136,8 @@ def build_graph(config, extractor, store, checkpointer, now=utc_now):
         if case is None:
             shown = f" in the {config.project_split} split" if config.project_split else ""
             raise WorkflowError(f"Unknown project{shown}: {project_id}")
-        return {"project": case["project"], "raw_documents": case["documents"]}
+        return {"project": case["project"],
+                "raw_documents": case["documents"] + list(state.get("uploaded") or [])}
 
     def redact_pii(state):
         if state["project"]["data_label"] != "synthetic":
@@ -318,15 +324,34 @@ class ReviewWorkflow:
             # Remove the old draft or a run that did not finish. The review time starts again.
             self._checkpointer.delete_thread(run_id)
             self.store.clear_opening(run_id)
-            try:
-                # "exit" saves only when the run stops, not after every step.
-                self.graph.invoke({"run": {"run_id": run_id, "run_at": timestamp(started)},
-                                   "project": {"project_id": project_id}, "errors": []},
-                                  self._thread(run_id), durability="exit")
-            except Exception:
-                self._checkpointer.delete_thread(run_id)
-                raise
-            return self.get(run_id)
+            return self._new_run(run_id, project_id, started)
+
+    def check_letter(self, project_id, letter):
+        """Create a draft from the project's documents plus a new letter (see
+        mvp/letters.py). This is a separate run with the ID <project>:UPLOAD-<time>, so the
+        decision log shows that a letter was uploaded. The original letter is not saved; the
+        checkpoint keeps only its redacted text, as for all documents. Each letter gets its
+        own run, which is never replaced."""
+        started = self.now()
+        run_id = f"{project_id}:{letter['source_id']}"
+        if not letter["source_id"].startswith(UPLOAD_PREFIX):
+            raise WorkflowError("An uploaded letter needs an upload source ID")
+        with self._lock:
+            if self.get(run_id) or self.store.get(run_id):
+                raise ReviewError("This letter has already been checked")
+            return self._new_run(run_id, project_id, started, [letter])
+
+    def _new_run(self, run_id, project_id, started, uploaded=()):
+        try:
+            # "exit" saves only when the run stops, not after every step.
+            self.graph.invoke({"run": {"run_id": run_id, "run_at": timestamp(started)},
+                               "project": {"project_id": project_id}, "errors": [],
+                               "uploaded": list(uploaded)},
+                              self._thread(run_id), durability="exit")
+        except Exception:
+            self._checkpointer.delete_thread(run_id)
+            raise
+        return self.get(run_id)
 
     def _open_run(self, run_id):
         run = self.get(run_id)

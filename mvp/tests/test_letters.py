@@ -185,7 +185,8 @@ def test_decision_log_records_the_uploaded_letter(config):
         runs, decisions = workflow.runs(), workflow.store.all()
     assert record["source_id"] == "UPLOAD-20261202T103015250Z"
     assert (record["evidence_status"], record["decision"]) == ("RED", "approve")
-    assert "UPLOAD-20261202T103015250Z" in config.export_file.read_text(encoding="utf-8")
+    # The CSV export for Tableau leaves out upload runs; the database keeps them.
+    assert "UPLOAD-" not in config.export_file.read_text(encoding="utf-8-sig")
     # The letter is a separate check: it does not change the project's status.
     assert next(s for s in project_states(cases, runs, decisions)
                 if s["project"]["project_id"] == ASTER)["state"] == "not_assessed"

@@ -21,6 +21,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from mvp.letters import is_upload
+
 COLUMNS = ("run_id", "project_id", "run_at", "evidence_status", "expected_date", "buffer_days",
            "source_id", "quote", "quote_en", "rationale", "model", "ai_generated", "decision",
            "comment", "reviewer", "review_opened_at", "decided_at")
@@ -145,11 +147,12 @@ class DecisionStore:
                 raise DecisionExists(record["run_id"])
 
     def export_csv(self, path):
-        """Write all decisions to a CSV file. The old file is replaced only when the new one
-        is complete."""
+        """Write the decisions to the CSV file for Tableau. The old file is replaced only
+        when the new one is complete. Runs with an uploaded letter stay in the database but
+        are left out: the letter is not stored, and they are not project statuses."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        content = to_csv(self.all())
+        content = to_csv([row for row in self.all() if not is_upload(row["run_id"])])
         temporary = path.with_name(path.name + ".tmp")
         try:
             # utf-8-sig lets Excel read German characters correctly.

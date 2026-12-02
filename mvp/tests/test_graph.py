@@ -365,6 +365,19 @@ def test_export_has_the_required_columns_and_sections(workflow, config):
     assert report_section("RED", "reject") == ""
 
 
+def test_export_leaves_out_upload_runs_but_the_database_keeps_them(tmp_path, record):
+    store = DecisionStore(tmp_path / "log.sqlite")
+    upload = {**record, "run_id": "P:UPLOAD-20261202T103015250Z",
+              "source_id": "UPLOAD-20261202T103015250Z"}
+    store.record(record)
+    store.record(upload)
+    store.export_csv(tmp_path / "export.csv")
+    with (tmp_path / "export.csv").open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert [r["run_id"] for r in rows] == [record["run_id"]]
+    assert [r["run_id"] for r in store.all()] == [record["run_id"], upload["run_id"]]
+
+
 def test_failed_export_does_not_lose_the_decision(workflow, config, monkeypatch):
     def locked(path):
         raise PermissionError("file is open")

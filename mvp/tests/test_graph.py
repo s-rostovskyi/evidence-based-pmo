@@ -441,6 +441,7 @@ def project_file(tmp_path, **changes):
                        .read_text(encoding="utf-8"))
     case = {**next(c for c in cases if c["project_id"] == GREEN), **changes}
     case["documents"][0]["text"] += " RAW-MARKER-4711"
+    case["documents"][0]["author"] = "AUTHOR-MARKER-0815"
     path = tmp_path / "projects_synthetic.json"
     path.write_text(json.dumps([case]), encoding="utf-8")
     return path
@@ -457,28 +458,46 @@ def test_only_synthetic_data_is_accepted_and_nothing_is_saved(config, tmp_path):
         assert not files_contain(config.runtime_dir, "RAW-MARKER-4711")
 
 
-def test_original_documents_are_never_saved(config, tmp_path, monkeypatch):
-    """Replaces redact_pii with a simple version, because the real step does nothing yet."""
-    import mvp.graph as graph_module
-    add_node = graph_module.StateGraph.add_node
+def personal_values(project_id):
+    """The invented names, e-mail addresses and phone numbers of one project."""
+    cases = json.loads((ROOT / "data/project_documents_v2_synthetic.json")
+                       .read_text(encoding="utf-8"))
+    case = next(c for c in cases if c["project_id"] == project_id)
+    values = {d["author"] for d in case["documents"]}
+    for d in case["documents"]:
+        values.update(d["text"].rsplit("\n", 1)[-1].split(" | "))  # e-mail | phone
+    return values
 
-    def redact(state):
-        documents = [{**d, "text": d["text"].replace("RAW-MARKER-4711", "[REDACTED]")}
-                     for d in state["raw_documents"]]
-        return {"documents": documents, "pii_summary": {"applied": True}}
 
-    def add_test_node(self, name, step):
-        return add_node(self, name, redact if name == "redact_pii" else step)
-    monkeypatch.setattr(graph_module.StateGraph, "add_node", add_test_node)
+def test_llm_and_saved_files_never_see_personal_data(config):
+    extractor = CountingExtractor(EvidenceExtractor(config))
+    values = personal_values(GREEN)
+    with ReviewWorkflow(config, extractor) as workflow:
+        run = workflow.start(GREEN, DAY)
+        sent = json.dumps(extractor.documents, ensure_ascii=False)
+        assert "<PERSON_1>" in sent and "<EMAIL_ADDRESS_1>" in sent
+        assert run.values["pii_summary"]["applied"] is True
+        assert run.values["pii_summary"]["counts"]["PERSON"] >= 2
+        # The rules found the quote in the redacted text.
+        assert run.request["draft_status"]["evidence_status"] == "GREEN"
+        workflow.submit_review(run.run_id, "approve", "", REVIEWER)
+        for value in values:
+            assert value not in sent
+            assert not files_contain(config.runtime_dir, value), value
+
+
+def test_original_documents_are_never_saved(config, tmp_path):
     config = replace(config, data_file=project_file(tmp_path))
     extractor = CountingExtractor(EvidenceExtractor(config))
     with ReviewWorkflow(config, extractor) as workflow:
         run = workflow.start(GREEN, DAY)
-        assert "RAW-MARKER-4711" not in json.dumps(extractor.documents)
-        assert files_contain(config.runtime_dir, "[REDACTED]")
-        assert not files_contain(config.runtime_dir, "RAW-MARKER-4711")
+        # The marker is not personal data, so it reaches the LLM in the redacted text.
+        assert "RAW-MARKER-4711" in json.dumps(extractor.documents)
+        # The author field exists only in the original documents.
+        assert "author" not in extractor.documents[0]
+        assert not files_contain(config.runtime_dir, "AUTHOR-MARKER-0815")
         workflow.submit_review(run.run_id, "approve", "", REVIEWER)
-        assert not files_contain(config.runtime_dir, "RAW-MARKER-4711")
+        assert not files_contain(config.runtime_dir, "AUTHOR-MARKER-0815")
 
 
 def test_rules_get_all_documents_even_if_the_llm_gets_fewer(config, tmp_path, monkeypatch):

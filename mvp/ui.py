@@ -5,7 +5,8 @@ from html import escape
 import streamlit as st
 
 from mvp.config import settings
-from mvp.graph import ReviewWorkflow, load_cases
+from mvp.graph import ReviewWorkflow, load_cases, redact_case
+from mvp.pii import PLACEHOLDER_RE
 from mvp.views import (NO_TRANSLATION, TRANSLATION_NOTE, chip_html, friendly_error,
                        project_states)
 
@@ -28,6 +29,22 @@ def get_workflow():
 
 def get_cases():
     return load_cases(get_workflow().config)
+
+
+@st.cache_resource(show_spinner="Loading the original names...", max_entries=40)
+def get_pseudonymiser(project_id):
+    """The placeholder mapping of a project. It is built again from the source file and
+    kept only in memory."""
+    case = get_cases()[project_id]
+    return redact_case(get_workflow().config, case["project"], case["documents"])[1]
+
+
+def original_text(project_id, text):
+    """Put the original values back into a quote or rationale, for the reviewer only."""
+    if not text or not PLACEHOLDER_RE.search(text):
+        return text
+    pseudonymiser = get_pseudonymiser(project_id)
+    return pseudonymiser.restore(text) if pseudonymiser else text
 
 
 def get_states():

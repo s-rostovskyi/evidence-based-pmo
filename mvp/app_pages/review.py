@@ -3,8 +3,8 @@ import streamlit as st
 
 from mvp.graph import NO_MODEL
 from mvp.rules import TRUSTED_SOURCE_TYPES
-from mvp.ui import (get_cases, get_states, get_workflow, show_chip, show_error, show_text,
-                    show_translation)
+from mvp.ui import (get_cases, get_states, get_workflow, original_text, show_chip,
+                    show_error, show_text, show_translation)
 from mvp.views import (NEEDS_APPROVAL, REVIEW_LABELS, buffer_text, document_html,
                        friendly_error, missing_evidence, status_label, what_the_llm_saw)
 
@@ -85,18 +85,20 @@ st.subheader("Rationale")
 if draft["evidence_status"] == "NO_EVIDENCE":
     show_text(missing_evidence(draft["rationale"], item["model"]))
 else:
-    show_text(draft["rationale"])
+    show_text(original_text(project["project_id"], draft["rationale"]))
 
 # --- Evidence ---
 
+# The draft was made from redacted text. The reviewer sees the original names.
 documents = get_cases()[project["project_id"]]["documents"]
 source = next((d for d in documents if d["source_id"] == draft["source_id"]), None)
+quote = original_text(project["project_id"], draft["quote"])
 
-if draft["quote"]:
+if quote:
     st.subheader("Quote")
     st.caption("Original quote")
-    show_text(draft["quote"], source.get("language", "en") if source else "en")
-    show_translation(draft["quote_en"])
+    show_text(quote, source.get("language", "en") if source else "en")
+    show_translation(original_text(project["project_id"], draft["quote_en"]))
 
 
 def show_document(document, quote=None):
@@ -113,7 +115,7 @@ st.caption("Documents are shown with the original names from the source file. "
               if run else "What the LLM saw is no longer available for this run."))
 if source is None:
     st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
-elif not show_document(source, draft["quote"]):
+elif not show_document(source, quote):
     st.warning("The quote could not be found in this document, so it is not highlighted. "
                "The document may have changed.", icon=":material/warning:")
 

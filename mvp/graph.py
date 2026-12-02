@@ -7,14 +7,15 @@ The workflow stops at human_review until a project manager decides. The checkpoi
 saved in SQLite, so an open review survives a restart. Nothing is added to the decision
 log without a valid review.
 
-redact_pii and retrieve do nothing yet. Until personal data is redacted, only synthetic
-data is accepted.
+redact_pii replaces names, e-mail addresses, phone numbers and IBANs with placeholders
+(see mvp/pii.py). retrieve does nothing yet. The MVP accepts only synthetic data.
 
 Original documents are kept in raw_documents, which LangGraph never saves to disk. All
-later steps use the output of redact_pii.
+later steps use the output of redact_pii: the LLM sees only redacted text, and the rules
+check quotes against it. The placeholder mapping is not saved either.
 
-Keep LangSmith tracing off until redaction is in place. Traces contain the input and output
-of every step, including the original documents.
+Keep LangSmith tracing off. Traces contain the input and output of every step, and the
+output of load_project holds the original documents.
 """
 import json
 import logging
@@ -31,6 +32,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from mvp.llm import UNAVAILABLE, EvidenceExtractor
+from mvp.pii import directory_from_authors, redact_documents
 from mvp.rules import check_evidence
 from mvp.store import DecisionStore
 
@@ -107,6 +109,19 @@ def load_cases(config):
         if not config.project_split or case["split"] == config.project_split}
 
 
+def redact_case(config, project, documents):
+    """Return (documents for the later steps, pseudonymiser or None).
+
+    The deny-list is the demo stand-in for a contacts directory: all author names in the
+    synthetic data file. The same input always gives the same placeholders, so the app can
+    call this again to show the original text to the reviewer.
+    """
+    if not config.redact_pii:
+        return documents, None
+    cases = json.loads(config.data_file.read_text(encoding="utf-8"))
+    return redact_documents(project, documents, directory_from_authors(cases))
+
+
 def build_graph(config, extractor, store, checkpointer, now=utc_now):
     def load_project(state):
         project_id = state["project"]["project_id"]
@@ -116,11 +131,16 @@ def build_graph(config, extractor, store, checkpointer, now=utc_now):
             raise WorkflowError(f"Unknown project{shown}: {project_id}")
         return {"project": case["project"], "raw_documents": case["documents"]}
 
-    def redact_pii(state):  # passes documents through until step 7
+    def redact_pii(state):
         if state["project"]["data_label"] != "synthetic":
-            raise WorkflowError(
-                "Only synthetic data is accepted until personal data is redacted")
-        return {"documents": state["raw_documents"], "pii_summary": {"applied": False}}
+            raise WorkflowError("Only synthetic data is accepted in the MVP")
+        documents, pseudonymiser = redact_case(config, state["project"],
+                                               state["raw_documents"])
+        if pseudonymiser is None:
+            return {"documents": documents, "pii_summary": {"applied": False}}
+        # Only the counts are saved, never the mapping.
+        return {"documents": documents,
+                "pii_summary": {"applied": True, "counts": pseudonymiser.summary()}}
 
     def retrieve(state):  # passes documents through until step 8
         return {"llm_documents": state["documents"], "retrieval_trace": {"applied": False}}

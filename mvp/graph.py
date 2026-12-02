@@ -8,7 +8,8 @@ saved in SQLite, so an open review survives a restart. Nothing is added to the d
 log without a valid review.
 
 redact_pii replaces names, e-mail addresses, phone numbers and IBANs with placeholders
-(see mvp/pii.py). retrieve does nothing yet. The MVP accepts only synthetic data.
+(see mvp/pii.py). retrieve chooses the documents for the LLM (see mvp/retrieval.py), but
+the rules always check all documents. The MVP accepts only synthetic data.
 
 Original documents are kept in raw_documents, which LangGraph never saves to disk. All
 later steps use the output of redact_pii: the LLM sees only redacted text, and the rules
@@ -31,6 +32,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from mvp import retrieval
 from mvp.llm import UNAVAILABLE, EvidenceExtractor
 from mvp.pii import directory_from_authors, redact_documents
 from mvp.rules import check_evidence
@@ -142,8 +144,19 @@ def build_graph(config, extractor, store, checkpointer, now=utc_now):
         return {"documents": documents,
                 "pii_summary": {"applied": True, "counts": pseudonymiser.summary()}}
 
-    def retrieve(state):  # passes documents through until step 8
-        return {"llm_documents": state["documents"], "retrieval_trace": {"applied": False}}
+    def retrieve(state):
+        source_type = None if config.retrieval_filter == "none" else config.retrieval_filter
+        try:
+            chosen, trace = retrieval.retrieve(
+                state["project"]["project_id"], state["documents"], config.embedding,
+                config.reranker, source_type, config.retrieve_k, config.rerank_k)
+        except Exception as error:  # for example, the embedding model cannot load
+            # Sending all documents costs more tokens but loses no evidence.
+            log.warning("Retrieval failed, sending all documents: error=%s",
+                        type(error).__name__)
+            return {"llm_documents": state["documents"],
+                    "retrieval_trace": {"applied": False, "error": type(error).__name__}}
+        return {"llm_documents": chosen, "retrieval_trace": trace}
 
     def extract(state):
         result = extractor.extract(state["project"], state["llm_documents"])

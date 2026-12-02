@@ -39,7 +39,14 @@ class Settings:
         default_factory=lambda: _temperature("PMO_FALLBACK_TEMPERATURE", 0.0))
     llm_timeout_s: float = field(default_factory=lambda: float(
         os.getenv("PMO_LLM_TIMEOUT_S") or 60))
-    # Retrieval
+    # Retrieval. All models run locally (see mvp/retrieval.py).
+    # "multilingual" (default) or "english" (Chroma's default model, for comparison).
+    embedding: str = field(default_factory=lambda: os.getenv("PMO_EMBEDDING") or "multilingual")
+    # The document type the search is limited to, or "none" for all documents.
+    retrieval_filter: str = field(default_factory=lambda: os.getenv("PMO_RETRIEVAL_FILTER")
+                                  or "grid operator correspondence")
+    # "auto" (Cohere if COHERE_API_KEY is set, else the multilingual cross-encoder),
+    # "cohere", "cross-encoder", "cross-encoder-en" or "none".
     reranker: str = field(default_factory=lambda: os.getenv("PMO_RERANKER") or "auto")
     retrieve_k: int = field(default_factory=lambda: int(os.getenv("PMO_RETRIEVE_K") or 8))
     rerank_k: int = field(default_factory=lambda: int(os.getenv("PMO_RERANK_K") or 4))
@@ -74,6 +81,11 @@ class Settings:
     def __post_init__(self):
         if self.project_split not in ("", "dev", "test"):
             raise ValueError("PMO_PROJECT_SPLIT must be dev, test or empty")
+        if self.embedding not in ("multilingual", "english"):
+            raise ValueError("PMO_EMBEDDING must be multilingual or english")
+        if self.reranker not in ("auto", "cohere", "cross-encoder", "cross-encoder-en", "none"):
+            raise ValueError("PMO_RERANKER must be auto, cohere, cross-encoder, "
+                             "cross-encoder-en or none")
 
     def has_openai(self):
         return bool(os.getenv("OPENAI_API_KEY"))

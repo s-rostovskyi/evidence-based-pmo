@@ -23,6 +23,15 @@ GREEN, RED, FAILING, NO_EVIDENCE = "SYN2-01", "SYN2-02", "SYN2-03", "SYN2-06"
 PAGES = ("portfolio", "review", "ceo_report", "decision_log", "about")
 
 
+@pytest.fixture(scope="module", autouse=True)
+def local_models():
+    """Load the local models once, so the first app run stays within the AppTest timeout."""
+    from mvp import pii, retrieval
+    pii._analyzer()
+    retrieval.embedding_function("multilingual")
+    retrieval._cross_encoder("cross-encoder")
+
+
 @pytest.fixture
 def config(tmp_path, monkeypatch):
     cases = json.loads((ROOT / "data/project_documents_v2_synthetic.json")

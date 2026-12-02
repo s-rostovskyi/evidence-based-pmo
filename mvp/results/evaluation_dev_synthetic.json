@@ -65,22 +65,15 @@
       "candidate": "gpt-4o-mini",
       "experiment": "v2-dev-gpt-4o-mini-1a7f5a63",
       "projects": 10,
-      "errors": 0,
-      "llm_unavailable": 0,
-      "red_vs_true_status": {
-        "recall": 1.0,
-        "precision": 0.8,
+      "red_recall": 1.0,
+      "red_precision": 0.8,
+      "red_counts": {
         "true_red": 4,
         "flagged_red": 5,
         "hits": 4
       },
-      "red_vs_evidence_status": {
-        "recall": 1.0,
-        "precision": 1.0,
-        "true_red": 5,
-        "flagged_red": 5,
-        "hits": 5
-      },
+      "errors": 0,
+      "llm_unavailable": 0,
       "predicted_statuses": {
         "RED": 5,
         "AMBER": 2,
@@ -121,28 +114,31 @@
       "median_latency_s": 2.5,
       "input_tokens": 7522,
       "output_tokens": 941,
-      "cost_usd": 0.00169
+      "cost_usd": 0.00169,
+      "secondary_note": {
+        "red_by_document_status": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "true_red": 5,
+          "flagged_red": 5,
+          "hits": 5
+        },
+        "explanation": "Secondary figure only. By the status that the documents support, red recall and precision can be higher, because the off_channel_reply scenario is a false alarm by design: the e-mails show a delay, but a corrected date was given by phone, so the true status is GREEN. The headline numbers use the true status."
+      }
     },
     {
       "candidate": "gpt-5.4-mini",
       "experiment": "v2-dev-gpt-5.4-mini-eb442338",
       "projects": 10,
-      "errors": 0,
-      "llm_unavailable": 0,
-      "red_vs_true_status": {
-        "recall": 1.0,
-        "precision": 0.8,
+      "red_recall": 1.0,
+      "red_precision": 0.8,
+      "red_counts": {
         "true_red": 4,
         "flagged_red": 5,
         "hits": 4
       },
-      "red_vs_evidence_status": {
-        "recall": 1.0,
-        "precision": 1.0,
-        "true_red": 5,
-        "flagged_red": 5,
-        "hits": 5
-      },
+      "errors": 0,
+      "llm_unavailable": 0,
       "predicted_statuses": {
         "RED": 5,
         "AMBER": 2,
@@ -183,28 +179,31 @@
       "median_latency_s": 1.88,
       "input_tokens": 7492,
       "output_tokens": 1049,
-      "cost_usd": 0.01034
+      "cost_usd": 0.01034,
+      "secondary_note": {
+        "red_by_document_status": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "true_red": 5,
+          "flagged_red": 5,
+          "hits": 5
+        },
+        "explanation": "Secondary figure only. By the status that the documents support, red recall and precision can be higher, because the off_channel_reply scenario is a false alarm by design: the e-mails show a delay, but a corrected date was given by phone, so the true status is GREEN. The headline numbers use the true status."
+      }
     },
     {
       "candidate": "gpt-6-luna",
       "experiment": "v2-dev-gpt-6-luna-b681f608",
       "projects": 10,
-      "errors": 0,
-      "llm_unavailable": 0,
-      "red_vs_true_status": {
-        "recall": 1.0,
-        "precision": 0.8,
+      "red_recall": 1.0,
+      "red_precision": 0.8,
+      "red_counts": {
         "true_red": 4,
         "flagged_red": 5,
         "hits": 4
       },
-      "red_vs_evidence_status": {
-        "recall": 1.0,
-        "precision": 1.0,
-        "true_red": 5,
-        "flagged_red": 5,
-        "hits": 5
-      },
+      "errors": 0,
+      "llm_unavailable": 0,
       "predicted_statuses": {
         "RED": 5,
         "AMBER": 2,
@@ -245,28 +244,31 @@
       "median_latency_s": 1.98,
       "input_tokens": 7492,
       "output_tokens": 1039,
-      "cost_usd": 0.00127
+      "cost_usd": 0.00127,
+      "secondary_note": {
+        "red_by_document_status": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "true_red": 5,
+          "flagged_red": 5,
+          "hits": 5
+        },
+        "explanation": "Secondary figure only. By the status that the documents support, red recall and precision can be higher, because the off_channel_reply scenario is a false alarm by design: the e-mails show a delay, but a corrected date was given by phone, so the true status is GREEN. The headline numbers use the true status."
+      }
     },
     {
       "candidate": "gpt-6-luna-medium",
       "experiment": "v2-dev-gpt-6-luna-medium-73d12f39",
       "projects": 10,
-      "errors": 0,
-      "llm_unavailable": 0,
-      "red_vs_true_status": {
-        "recall": 1.0,
-        "precision": 0.8,
+      "red_recall": 1.0,
+      "red_precision": 0.8,
+      "red_counts": {
         "true_red": 4,
         "flagged_red": 5,
         "hits": 4
       },
-      "red_vs_evidence_status": {
-        "recall": 1.0,
-        "precision": 1.0,
-        "true_red": 5,
-        "flagged_red": 5,
-        "hits": 5
-      },
+      "errors": 0,
+      "llm_unavailable": 0,
       "predicted_statuses": {
         "RED": 5,
         "AMBER": 2,
@@ -307,7 +309,17 @@
       "median_latency_s": 2.38,
       "input_tokens": 7492,
       "output_tokens": 1412,
-      "cost_usd": 0.00146
+      "cost_usd": 0.00146,
+      "secondary_note": {
+        "red_by_document_status": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "true_red": 5,
+          "flagged_red": 5,
+          "hits": 5
+        },
+        "explanation": "Secondary figure only. By the status that the documents support, red recall and precision can be higher, because the off_channel_reply scenario is a false alarm by design: the e-mails show a delay, but a corrected date was given by phone, so the true status is GREEN. The headline numbers use the true status."
+      }
     }
   ]
 }

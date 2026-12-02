@@ -163,6 +163,11 @@ def test_successful_call_returns_evidence_tokens_and_cost():
 
 def test_temperature_is_set_in_config_and_can_be_left_out(monkeypatch):
     monkeypatch.delenv("PMO_TEMPERATURE", raising=False)
+    # The default primary model (gpt-6-luna) rejects temperature 0, so none is sent.
+    monkeypatch.delenv("PMO_PRIMARY_MODEL", raising=False)
+    assert Settings().temperature is None
+    # Another primary model gets temperature 0 unless PMO_TEMPERATURE says otherwise.
+    monkeypatch.setenv("PMO_PRIMARY_MODEL", PRIMARY)
     assert Settings().temperature == 0.0
     monkeypatch.setenv("PMO_TEMPERATURE", "")
     assert Settings().temperature == 0.0

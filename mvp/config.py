@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 
 
+DEFAULT_PRIMARY = "openai:gpt-6-luna"
+DEFAULT_FALLBACK = "openai:gpt-5.4-mini"
+
+
 def _bool(name, default):
     value = os.getenv(name)
     return default if value in (None, "") else value.strip().lower() in ("1", "true", "yes")
@@ -27,20 +31,23 @@ class Settings:
     # "live" calls the LLM. "offline" uses text patterns, only for tests and for running the
     # UI without a key. It must be set explicitly, so a missing key never turns it on.
     llm_backend: str = field(default_factory=lambda: os.getenv("PMO_LLM_BACKEND") or "live")
-    # Temporary default: OpenAI will shut down gpt-4o-mini on 2027-01-14. Replace it before
-    # the evaluation.
+    # Chosen on the dev split on 2026-12-02 (see docs/DECISIONS.md). gpt-6-luna rejects
+    # temperature 0, so by default no temperature is sent and the reasoning effort is
+    # "none". These two defaults apply only while PMO_PRIMARY_MODEL is not set, because
+    # other models, such as gpt-4o-mini, reject a reasoning effort.
     primary_model: str = field(default_factory=lambda: os.getenv("PMO_PRIMARY_MODEL")
-                               or "openai:gpt-4o-mini")
-    fallback_model: str = field(default_factory=lambda: os.getenv("PMO_FALLBACK_MODEL") or "")
+                               or DEFAULT_PRIMARY)
+    fallback_model: str = field(default_factory=lambda: os.getenv("PMO_FALLBACK_MODEL")
+                                or DEFAULT_FALLBACK)
     # Set to "none" for models that reject the temperature parameter.
-    temperature: float | None = field(
-        default_factory=lambda: _temperature("PMO_TEMPERATURE", 0.0))
+    temperature: float | None = field(default_factory=lambda: _temperature(
+        "PMO_TEMPERATURE", None if not os.getenv("PMO_PRIMARY_MODEL") else 0.0))
     fallback_temperature: float | None = field(
         default_factory=lambda: _temperature("PMO_FALLBACK_TEMPERATURE", 0.0))
-    # Reasoning effort for the primary model, for example "none" for gpt-6-luna. Empty means
-    # that the parameter is not sent.
+    # Reasoning effort for the primary model. Empty means that the parameter is not sent.
     reasoning_effort: str = field(default_factory=lambda: (
-        os.getenv("PMO_REASONING_EFFORT") or "").strip().lower())
+        os.getenv("PMO_REASONING_EFFORT")
+        or ("none" if not os.getenv("PMO_PRIMARY_MODEL") else "")).strip().lower())
     llm_timeout_s: float = field(default_factory=lambda: float(
         os.getenv("PMO_LLM_TIMEOUT_S") or 60))
     # Retrieval. All models run locally (see mvp/retrieval.py).

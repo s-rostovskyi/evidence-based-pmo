@@ -268,14 +268,23 @@ def count(rows, key):
             "rate": ratio(sum(1 for s in scored if s), len(scored))}
 
 
+OFF_CHANNEL_NOTE = (
+    "Secondary figure only. By the status that the documents support, red recall and "
+    "precision can be higher, because the off_channel_reply scenario is a false alarm by "
+    "design: the e-mails show a delay, but a corrected date was given by phone, so the true "
+    "status is GREEN. The headline numbers use the true status.")
+
+
 def summarise(name, rows, experiment):
     latencies = [r["latency_s"] for r in rows if r["latency_s"] is not None]
+    true = red_scores(rows, "true_status")
     return {
         "candidate": name, "experiment": experiment, "projects": len(rows),
+        # Headline: red flags against the true status of each project.
+        "red_recall": true["recall"], "red_precision": true["precision"],
+        "red_counts": {k: true[k] for k in ("true_red", "flagged_red", "hits")},
         "errors": sum(1 for r in rows if r["error"]),
         "llm_unavailable": sum(1 for r in rows if r["backend"] == "unavailable"),
-        "red_vs_true_status": red_scores(rows, "true_status"),
-        "red_vs_evidence_status": red_scores(rows, "reference_status"),
         "predicted_statuses": {s: sum(1 for r in rows if r["predicted_status"] == s)
                                for s in ("RED", "AMBER", "GREEN", "NO_EVIDENCE", "ERROR")},
         **{key: count(rows, key) for key in (
@@ -285,6 +294,8 @@ def summarise(name, rows, experiment):
         "input_tokens": sum(r["input_tokens"] or 0 for r in rows),
         "output_tokens": sum(r["output_tokens"] or 0 for r in rows),
         "cost_usd": round(sum(r["cost_usd"] or 0 for r in rows), 5),
+        "secondary_note": {"red_by_document_status": red_scores(rows, "reference_status"),
+                           "explanation": OFF_CHANNEL_NOTE},
     }
 
 
@@ -505,11 +516,21 @@ def main(argv=None):
         if args.split == "test" and not args.final:
             raise SystemExit("The test split is held out. Choose the model on dev first, "
                              "then run it once with --final.")
+        # The held-out run gets fixed names, so it cannot be repeated by accident.
+        stem = "evaluation_test" if args.split == "test" else f"evaluation_dev_{args.model}"
+        summary_file = RESULTS / f"{stem}_synthetic.json"
+        if args.split == "test" and summary_file.exists():
+            raise SystemExit(f"{summary_file.name} exists. The test split is run only once.")
         rows, summary = run_candidate(connect(), args.model, args.split)
-        write_rows(RESULTS / f"evaluation_{args.split}_{args.model}_runs_synthetic.csv", rows)
-        write_json(RESULTS / f"evaluation_{args.split}_{args.model}_synthetic.json",
-                   {"data_label": "synthetic", "models_checked": model_facts(),
-                    "summary": summary})
+        write_rows(RESULTS / f"{stem}_runs_synthetic.csv", rows)
+        write_json(summary_file, {
+            "data_label": "synthetic", "split": args.split, "dataset": DATASETS[args.split],
+            "judge": JUDGE_MODEL, "models_checked": {args.model: model_facts()[args.model]},
+            "deprecations_url": DEPRECATIONS_URL,
+            "note": ("Held-out synthetic test projects (20), run once after the model was "
+                     "chosen on dev. No prompt, rule or code was changed after this run."
+                     if args.split == "test" else "Synthetic dev projects."),
+            "summary": summary})
         print(json.dumps(summary, indent=2))
 
 

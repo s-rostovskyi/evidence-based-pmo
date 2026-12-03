@@ -18,7 +18,11 @@ st.set_page_config(page_title="Evidence-Based PMO",
 with st.spinner("Starting the app. The first start can take a minute..."):
     from mvp.config import settings
     from mvp.llm import OFFLINE_BANNER
-    from mvp.ui import show_error
+    from mvp.ui import inject_base_css, show_error
+
+# Runs on every page and every rerun. It cannot come before the imports above: mvp.ui loads
+# the whole workflow, and the startup message must show while that happens.
+inject_base_css()
 
 page = st.navigation([
     st.Page("app_pages/portfolio.py", title="Portfolio", icon=":material/table_chart:",

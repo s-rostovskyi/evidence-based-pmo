@@ -98,6 +98,7 @@ Round 1 target structure. [docs/STATUS.md](docs/STATUS.md) shows what exists so 
 - No more than one accent colour. RED, AMBER, GREEN, grey (NO_EVIDENCE) and blue (rejected draft) are reserved for statuses and never used for decoration.
 - Colour is never the only signal: every status has a text label.
 - No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). They change between versions. Use `config.toml` theming first, `st.html` only for our own components.
+  Exception: mvp/ui.py hides Streamlit's running-man status icon by its data-testid and draws a plain spinner. If a Streamlit upgrade breaks the selector, the default icon returns; nothing else depends on it.
 - No fonts loaded from Google's servers at runtime. Fonts are self-hosted in `mvp/static/fonts/` (GDPR, and offline mode must work).
 
 ### Tokens

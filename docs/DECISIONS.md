@@ -115,6 +115,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-03 | Self-host the app fonts in mvp/static/fonts instead of loading them from Google. | Loading Google Fonts sends visitors' IP addresses to Google (LG München I, 3 O 17493/20), and offline mode must work without internet. |
 | 2026-12-03 | Keep the upper-case status codes (RED, AMBER, GREEN, NO EVIDENCE) as chip labels; only the chip style changes. | The same codes are used in the API, the decision log, the CSV export and Tableau, so changing them would break consistency for a cosmetic gain. |
 | 2026-12-03 | Serve the tab icon and all fonts from mvp/static instead of Google's servers. | Requests to Google send visitors' IP addresses to Google, and offline mode must work without internet. |
+| 2026-12-03 | Replace Streamlit's running-man status icon with a plain spinner, using one CSS rule on its data-testid. | Streamlit 1.67 has no setting for it, ui.hideTopBar also hides the menu with the theme switch, and the default icon does not fit a calm B2B tool. |
 
 ## Alternatives considered
 

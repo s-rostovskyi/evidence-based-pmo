@@ -2,7 +2,7 @@
 
 **Product:** Evidence-Based PMO, an AI portfolio status assistant
 **Client (fictional):** a Berlin-based developer and EPC contractor for solar parks and battery storage, 50–250 employees
-**Document status:** working assessment for the planned Round 2 MVP, prepared 2026-11-30. The MVP has not been built yet, so its features and measures are planned unless stated otherwise. This is not legal advice. A qualified lawyer must review it before a pilot with real data.
+**Document status:** working assessment for the Round 2 MVP, prepared 2026-11-30 and updated 2026-12-03. The MVP was built and tested on synthetic data on 2026-12-02 ([MVP documentation](../mvp/mvp_documentation.md)); the classification is unchanged. Measures are marked as in place only where they exist in the MVP and were tested; all others are still planned. This is not legal advice. A qualified lawyer must review it before a pilot with real data.
 **Legal text used:** Regulation (EU) 2024/1689 (AI Act) as amended by Regulation (EU) 2026/1744 (Digital Omnibus on AI), read in the consolidated version as at 27 July 2026 on the [AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113). Checked on 2026-11-30.
 
 ## Summary
@@ -13,7 +13,7 @@
 | Is it a prohibited practice (Art. 5)? | No. |
 | Is it high-risk under Art. 6(1) / Annex I? | No. It is not a safety component of a regulated product. |
 | Is it high-risk under Art. 6(2) / Annex III? | No, for the documented intended purpose. Two borderline areas were checked: critical infrastructure (point 2) and workers' management (point 4). |
-| Transparency (Art. 50)? | Art. 50(1) most likely does not apply. Art. 50(2) may apply to the AI-drafted rationale text. We treat it as applicable and plan to mark AI output in a machine-readable way. |
+| Transparency (Art. 50)? | Art. 50(1) most likely does not apply. Art. 50(2) may apply to the AI-drafted rationale text. We treat it as applicable. The MVP marks AI output in a machine-readable way (in place, tested on synthetic data). |
 | AI literacy (Art. 4)? | Yes. It applies to every provider and deployer, whatever the risk class. |
 | **Working classification** | **Minimal risk (not high-risk), with Art. 4 AI literacy and precautionary Art. 50(2) transparency measures.** |
 | Conformity assessment required? | No. Art. 43 applies only to high-risk systems. Section 6 gives a voluntary self-assessment against the high-risk requirements, so that the client can see the gap if the intended purpose ever changes. |
@@ -23,7 +23,9 @@ The classification depends on the intended purpose. If the client uses the syste
 
 ## 1. System description and intended purpose
 
-**What the planned MVP will do.** Evidence-Based PMO will read weekly project reports, grid-operator and permit correspondence, and milestone plans for each project. An LLM will extract dated facts with an exact quote and the source document. Deterministic code will check that the quote exists in the source, calculate the time buffer to the EEG realisation deadline and set the RAG (red/amber/green) colour. If the evidence check fails, the result will be `NO_EVIDENCE`, never a colour. The LLM will also draft a short rationale with citations. A project manager will approve or reject each status. Rejections will need a comment and will be logged. Only approved statuses will reach the CEO dashboard.
+**Status on 2026-12-03.** The Round 2 MVP was built and tested on synthetic data on 2026-12-02. The classification in section 3 is unchanged.
+
+**What the MVP does.** Evidence-Based PMO reads weekly project reports, grid-operator and permit correspondence, and milestone plans for each project. An LLM extracts dated facts with an exact quote and the source document. Deterministic code checks that the quote exists in the source, calculates the time buffer to the EEG realisation deadline and sets the RAG (red/amber/green) colour. If the evidence check fails, the result is `NO_EVIDENCE`, never a colour. The LLM also drafts a short rationale with citations. A project manager approves or rejects each status. Rejections need a comment and are logged. Only approved statuses reach the CEO report. In the MVP, all documents are synthetic.
 
 **Intended purpose (Art. 3(12)).** To support the PMO in preparing an evidence-based portfolio status of solar and battery storage projects under development, and to give early warning of projects at risk of missing EEG realisation deadlines. The output is a draft for human approval.
 
@@ -35,7 +37,7 @@ The classification depends on the intended purpose. If the client uses the syste
 - Contacting grid operators or authorities, or publishing a status, without human approval
 - Giving legal advice or deciding which legal deadline applies
 
-**Planned MVP architecture (Round 2).** LangGraph workflow with a human-in-the-loop interrupt, retrieval over correspondence (RAG) with a reranker, Presidio masking of personal data before LLM calls, an OpenAI model through the API, LangSmith traces, a Streamlit interface and a SQLite decision log. All data in the repository is synthetic or public.
+**MVP architecture (Round 2, built).** LangGraph workflow with a human-in-the-loop interrupt, retrieval over correspondence (RAG) with a reranker, Presidio masking of personal data before LLM calls, OpenAI models through the API (`gpt-6-luna`, fallback `gpt-5.4-mini`), LangSmith traces for evaluation runs on synthetic data, a Streamlit interface, a local API and a SQLite decision log. All data in the repository is synthetic or public.
 
 ## 2. Roles in the AI value chain
 
@@ -43,7 +45,7 @@ The classification depends on the intended purpose. If the client uses the syste
 |---|---|---|
 | Client (the developer), if it builds the system itself or has it built and uses it under its own name | **Provider and deployer** | Art. 3(3) covers whoever develops a system or has it developed and "puts the AI system into service under its own name or trademark, whether for payment or free of charge". Art. 3(11) includes supply "for own use". |
 | Client, if it buys the product from a vendor | **Deployer** (Art. 3(4)) | It uses the system under its authority in a professional context. |
-| Evidence-Based PMO as a commercial product (to be covered in the planned strategic plan) | **Provider** | It would place the system on the market under its own name. |
+| Evidence-Based PMO as a commercial product (see the [strategic plan](strategic_plan.md)) | **Provider** | It would place the system on the market under its own name. |
 | OpenAI (or the replacement model provider) | **Provider of a general-purpose AI model** | Its duties sit in Chapter V (Art. 53 and following). It is not the provider of this AI system. |
 | Project managers, PMO, CEO | Users within the deployer | Not separate roles under the Act. AI literacy measures (Art. 4) cover them. |
 
@@ -99,7 +101,7 @@ This is the real borderline case. Each project has a responsible project manager
 Our answer is no, for the intended purpose:
 
 1. **The object of assessment is the project.** The decisive inputs are external events, such as a grid-operator date or a permit letter, not the behaviour or performance of a person.
-2. **The design excludes person-level outputs.** It has no scores, rankings or aggregations per project manager. The planned MVP views will group by project, phase and cause, not by person.
+2. **The design excludes person-level outputs.** It has no scores, rankings or aggregations per project manager. The MVP's views group by project, not by person: the decision log has no filter or count by reviewer, and its export for Tableau leaves out the reviewer (tested). Grouping by phase and cause is still planned.
 3. **A person decides.** The project manager will approve or reject every status. The system will not make or prepare decisions about work-related relationships.
 
 **Reasonably foreseeable misuse (Art. 3(13))** is that management uses red flags or rejection rates to judge individual project managers. This is why the exclusion is a design rule and not only a statement. The measures are listed in section 5.
@@ -129,7 +131,7 @@ As amended by the Omnibus, Art. 4(1) says providers and deployers "shall take me
 
 ### Result
 
-**Minimal risk.** The system is not prohibited and not high-risk. Art. 4 applies, and the planned measures for Art. 50(2) are a precaution. The classification holds only while the intended purpose and the exclusions in section 1 hold.
+**Minimal risk.** The system is not prohibited and not high-risk. Art. 4 applies, and the Art. 50(2) measures, now in place in the MVP, are a precaution. The classification holds only while the intended purpose and the exclusions in section 1 hold.
 
 ## 4. Application timeline
 
@@ -149,15 +151,15 @@ As amended by the Omnibus, Art. 4(1) says providers and deployers "shall take me
 
 ## 5. Obligations and measures
 
-The system is not high-risk, so the mandatory list is short. The voluntary measures follow from the product's design principles and are intended to keep the classification stable. They are planned for the MVP or the pilot. The Round 1 POC and its evaluation already check quotes and set colours in code. The evaluation also uses LangSmith traces and a held-out synthetic test set.
+The system is not high-risk, so the mandatory list is short. The voluntary measures follow from the product's design principles and are intended to keep the classification stable. In the MVP, tested on synthetic data on 2026-12-02: human approval with the comment rules, the quote check and colour in code, Presidio masking, the decision log, the held-out evaluation and the absence of person-level views. Still planned for the pilot: AI literacy training, the works agreement, root cause per flag, and a legal review. The Round 1 POC and its evaluation already check quotes and set colours in code. The evaluation also uses LangSmith traces and a held-out synthetic test set.
 
 ### Mandatory
 
 | Obligation | Who | Measure | Status |
 |---|---|---|---|
 | Art. 4 AI literacy | Client as deployer (and as provider, if built in-house) | Onboarding session of about 60–90 minutes (estimate) for project managers, PMO and CEO: what the system does and does not do, how to read a citation, typical LLM errors, why `NO_EVIDENCE` is not green, how to reject with a comment. One-page guide in the tool. Training record kept. | Planned for the pilot |
-| Art. 50(2) machine-readable marking (precautionary) | Provider | `ai_generated`, model and run ID on every decision-log record and export | Planned for the MVP |
-| Art. 50(1) disclosure (precautionary) | Provider | "AI-drafted, needs approval" label on every draft | Planned for the MVP |
+| Art. 50(2) machine-readable marking (precautionary) | Provider | `ai_generated`, model and run ID on every decision-log record and export | In place in the MVP, tested (`mvp/store.py`, `mvp/tests/test_graph.py`) |
+| Art. 50(1) disclosure (precautionary) | Provider | "AI-drafted, needs approval" label on every draft | In place in the MVP, tested (`mvp/views.py`, `mvp/tests/test_app.py`) |
 | Keep the classification valid | Provider and deployer | Documented intended purpose and exclusions. Reassessment when the purpose, user group or data sources change | This document |
 
 ### Voluntary (Art. 95 codes of conduct encourage this for non-high-risk systems)
@@ -170,7 +172,7 @@ The system is not high-risk, so the mandatory list is short. The voluntary measu
 | Human approval on every status; rejections need a comment | Automation bias, wrong statuses reaching the CEO |
 | "No evidence, no colour": quote checked word for word by code | Hallucinated facts |
 | RAG colour and deadlines calculated in tested code, not by the LLM | Non-reproducible results |
-| Personal data masked with Presidio before LLM calls | Data protection (to be covered in the planned GDPR documentation) |
+| Personal data masked with Presidio before LLM calls (in place, tested on synthetic data) | Data protection (see the [GDPR documentation](gdpr_documentation.md)) |
 | LangSmith traces and a decision log | Traceability and audit |
 | Held-out evaluation set with red-flag recall as the primary metric | Undetected drop in quality |
 
@@ -180,50 +182,57 @@ The system is not high-risk, so the mandatory list is short. The voluntary measu
 
 **Why this summary still exists.** The client's CEO asked for a system that is not a black box. A voluntary self-assessment against the high-risk requirements in Chapter III, Section 2 shows how far the planned design goes and what would be missing if the classification changed. It follows the logic of internal control (Annex VI), which is the procedure for most Annex III systems.
 
-| Requirement (high-risk) | Article | Planned MVP design and documentation | Gap if it became high-risk |
+| Requirement (high-risk) | Article | MVP design and documentation (built 2026-12-02, synthetic data) | Gap if it became high-risk |
 |---|---|---|---|
 | Risk management system | 9 | Risk matrix in the ROI and risk assessment; intended purpose and misuse documented here | Formal, lifecycle-wide risk management process with owners and review dates |
 | Data and data governance | 10 | Synthetic data labelled by origin; dev and held-out test split; injection and false-alarm scenarios | Bias examination and data quality criteria on real client data |
 | Technical documentation | 11, Annex IV | Outline in section 7; existing and planned files are intended to cover most headings | Complete Annex IV file (simplified form available to SMEs and small mid-caps after the Omnibus) |
-| Record-keeping (logs) | 12 | LangSmith traces; SQLite decision log with source, quote, model, decision, reviewer and time | Automatic logging over the full lifetime, retention period defined (deployers keep logs at least six months, Art. 26(6)) |
+| Record-keeping (logs) | 12 | SQLite decision log with source, quote, model, decision, reviewer and time (`mvp/store.py`); LangSmith traces of evaluation runs on synthetic data | Automatic logging over the full lifetime, retention period defined (deployers keep logs at least six months, Art. 26(6)) |
 | Transparency and instructions for use | 13 | About page in the UI; documentation of limits | Formal instructions for use with accuracy levels and known limitations |
 | Human oversight | 14 | LangGraph interrupt; approve or reject, rejection needs a comment; `NO_EVIDENCE` instead of a guess | Documented oversight roles and authority to stop the system |
 | Accuracy, robustness, cybersecurity | 15 | Red-flag recall and precision on held-out synthetic data; retries, circuit breaker, budget limit; deterministic defence against prompt injection | Accuracy declared in the instructions; robustness tested on real documents; security review |
 | Quality management system | 17 | Decision log, review of file lists before each commit, tests | Written QMS (proportionate form for SMEs and small mid-caps) |
 | Post-market monitoring | 72 | Pilot KPIs and rejection rate to be tracked | Monitoring plan, serious incident reporting (Art. 73) |
 
-**Conclusion.** Under this working classification, no conformity assessment is needed before deployment, but the planned Art. 4 and Art. 50 measures must be in place. The planned design addresses parts of Articles 12 to 15. This must be checked once the MVP is built. The main gaps for a high-risk scenario are formal processes (risk management, QMS, monitoring plan) and testing on real data. These are not required today and should not be presented as done.
+**Conclusion.** Under this working classification, no conformity assessment is needed before deployment, but the Art. 4 measure (planned for the pilot) and the Art. 50 measures (in place in the MVP) must be in place. The MVP addresses parts of Articles 12 to 15. Checked on synthetic data on 2026-12-02 and 2026-12-03:
 
-**Statement for the client:** once the planned measures are in place and checked, the system will be *prepared* for the obligations that apply to it. This document does not claim full compliance, and a lawyer should confirm the classification before the pilot.
+- Art. 12 record-keeping: every decision is stored with source, quote, model, run ID and `ai_generated`, and invalid decisions are refused by the database (`mvp/store.py`; tests in `mvp/tests/test_graph.py`).
+- Art. 13 transparency: About page and the "AI-drafted, needs approval" label (`mvp/app_pages/about.py`, `mvp/tests/test_app.py`); instructions and limits in [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md).
+- Art. 14 human oversight: the workflow stops for every draft; rejecting, or approving a RED status, needs a comment (`mvp/graph.py`, `mvp/tests/test_graph.py`, `mvp/tests/test_app.py`).
+- Art. 15 accuracy and robustness: held-out synthetic test split with red recall 1.0 (9 of 9) and red precision 0.9, injection cases resisted (`mvp/results/evaluation_test_synthetic.json`); retries, circuit breaker, fallback model and budget limit (`mvp/llm.py`, `mvp/tests/test_llm.py`).
+
+These checks use synthetic data only. Testing on real documents, a security review, and Art. 4 training are not done. The main gaps for a high-risk scenario are formal processes (risk management, QMS, monitoring plan) and testing on real data. These are not required today and should not be presented as done.
+
+**Statement for the client:** once the remaining planned measures (Art. 4 training, works agreement, legal review) are in place and checked, the system will be *prepared* for the obligations that apply to it. This document does not claim full compliance, and a lawyer should confirm the classification before the pilot.
 
 ## 7. Technical documentation outline
 
-This outline follows the nine headings of [Annex IV](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-4). For a minimal-risk system it is good practice, not a legal duty. It points to existing or planned files in this repository.
+This outline follows the nine headings of [Annex IV](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-4). For a minimal-risk system it is good practice, not a legal duty. It points to the files that exist in this repository. Headings without a file are marked "pilot".
 
 1. **General description of the AI system**
-   1.1 Intended purpose, provider, version and date (`use_case_definition.md`, planned; section 1 of this document)
-   1.2 Interaction with other software: OpenAI API, LangSmith, n8n POC, Tableau (`mvp/mvp_documentation.md`, planned)
-   1.3 Deployment forms and hardware requirements
-   1.4 User interface description (planned Streamlit screens)
-   1.5 Instructions for use (`mvp/mvp_documentation.md` and About page, both planned)
+   1.1 Intended purpose, provider, version and date: section 1 of this document; [`docs/strategic_plan.md`](strategic_plan.md). A separate `use_case_definition.md`: pilot
+   1.2 Interaction with other software: OpenAI API, LangSmith, local API, n8n POC, Tableau ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md))
+   1.3 Deployment forms and hardware requirements: local installation, Python version and model downloads ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md), "Install and run"). Hosted deployment: pilot
+   1.4 User interface description: [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md) and the Streamlit pages in `mvp/app_pages/`
+   1.5 Instructions for use: [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md) and the About page (`mvp/app_pages/about.py`)
 2. **Detailed description of the elements and the development process**
-   2.1 Planned architecture: LangGraph nodes, retrieval, Presidio, rules, human review
-   2.2 Design choices: rules in code, "no evidence, no colour", human approval (`docs/DECISIONS.md`)
-   2.3 Model choice and its rationale, including the replacement of `gpt-4o-mini`
-   2.4 Data: synthetic corpus v1 and planned corpus v2, MaStR extract, labelling and split (`data/README.md`)
-   2.5 Planned human oversight design (interrupt, rejection with comment)
-   2.6 Validation and testing: Round 1 LangSmith evaluation (`langsmith/`); unit tests for rules (`mvp/tests/`) and an MVP evaluation, both planned
-   2.7 Planned cybersecurity measures: prompt-injection defence, secrets handling, API key on the endpoint
+   2.1 Architecture: LangGraph nodes, retrieval, Presidio, rules, human review ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md), diagram; `mvp/graph.py`)
+   2.2 Design choices: rules in code, "no evidence, no colour", human approval ([`docs/DECISIONS.md`](DECISIONS.md))
+   2.3 Model choice and its rationale, including the replacement of `gpt-4o-mini` ([`docs/DECISIONS.md`](DECISIONS.md), 2026-12-02; `mvp/results/evaluation_dev_synthetic.json`)
+   2.4 Data: synthetic corpus v1 and v2, MaStR extract, labelling and split ([`data/README.md`](../data/README.md)); personal data ([`docs/gdpr_documentation.md`](gdpr_documentation.md))
+   2.5 Human oversight design: interrupt, comment rules and the decision log schema (`mvp/graph.py`, `mvp/store.py`)
+   2.6 Validation and testing: Round 1 LangSmith evaluation (`langsmith/`); MVP unit and interface tests (`mvp/tests/`); MVP evaluation, retrieval and redaction checks (`mvp/results/`)
+   2.7 Cybersecurity measures: prompt-injection defence and tests (`mvp/rules.py`, `mvp/tests/test_letters.py`), secrets handling (`.env.example`, `.gitignore`), API key on the endpoint (`mvp/api.py`). Security review: pilot
 3. **Monitoring, functioning and control**
-   3.1 Capabilities and limitations, including that results on synthetic data do not prove business value
-   3.2 Foreseeable unintended outcomes and misuse (person-level evaluation)
-   3.3 Human oversight measures and input data specifications
-4. **Appropriateness of performance metrics**: red-flag recall ≥ 0.9 and precision ≥ 0.6 as starting pilot targets (estimate), and why recall comes first
-5. **Risk management**: link to `roi_risk_assessment.md` and section 5 of this document
-6. **Changes over the lifecycle**: changelog, model changes, prompt changes (dev set only, never the held-out set)
+   3.1 Capabilities and limitations, including that results on synthetic data do not prove business value ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md), "Known limits")
+   3.2 Foreseeable unintended outcomes and misuse (person-level evaluation): step 5b in section 3 of this document; [`docs/gdpr_documentation.md`](gdpr_documentation.md), section 6
+   3.3 Human oversight measures and input data specifications: accepted letter formats and limits (`mvp/letters.py`; [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md), "Error handling")
+4. **Appropriateness of performance metrics**: red-flag recall ≥ 0.9 and precision ≥ 0.6 as starting pilot targets (estimate), and why recall comes first; measured results in `mvp/results/`
+5. **Risk management**: link to [`roi_risk_assessment.md`](roi_risk_assessment.md) and section 5 of this document
+6. **Changes over the lifecycle**: model and prompt changes in [`docs/DECISIONS.md`](DECISIONS.md) and the Git history; prompts tuned on the dev set only, never the held-out set. A formal changelog: pilot
 7. **Standards applied**: none harmonised yet; internal rules listed instead
 8. **EU declaration of conformity**: not applicable (not high-risk)
-9. **Post-market monitoring**: pilot KPIs, rejection rate per week, recall on newly labelled cases, trigger for reassessment
+9. **Post-market monitoring**: pilot (KPIs, rejection rate per week, recall on newly labelled cases, trigger for reassessment)
 
 ## 8. Limitations and open points
 

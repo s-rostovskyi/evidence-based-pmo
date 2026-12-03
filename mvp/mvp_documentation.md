@@ -1,0 +1,182 @@
+# Evidence-Based PMO: MVP documentation
+
+**Data label:** all projects, documents, people and results in this MVP are **synthetic**. The MaStR extract on the Tableau dashboard is the only real (public) data in the repository, and the MVP does not use it.
+
+## What it does
+
+The MVP reads each project's reports and grid operator e-mails and drafts a red, amber or green status, with the exact sentence and e-mail it is based on. Fixed rules, not the AI, decide the colour, and if the evidence cannot be checked the answer is "no evidence" instead of a guess. A project manager must approve or reject every draft before it reaches the CEO report, and every decision is logged.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Inputs
+        D["Synthetic project documents<br/>data/project_documents_v2_synthetic.json"]
+        U["Check a new letter page<br/>pasted or uploaded letter"]
+        A["Local API<br/>POST /assess (project ID)"]
+    end
+    D --> L["load_project<br/>original text, never saved"]
+    U --> L
+    A --> L
+    L --> P["redact_pii<br/>Presidio: names, e-mails, phones, IBANs → placeholders"]
+    P --> R["retrieve<br/>Chroma + local multilingual embeddings,<br/>filter: grid operator e-mails, cross-encoder rerank"]
+    R --> X["extract (LLM)<br/>gpt-6-luna, fallback gpt-5.4-mini:<br/>date, quote, translation, rationale"]
+    X --> C["check_and_score (rules, no AI)<br/>quote exists word for word? newer e-mail?<br/>buffer to deadline → RED / AMBER / GREEN / NO_EVIDENCE"]
+    P -. "all redacted documents" .-> C
+    C --> H{{"human_review<br/>STOP: a project manager approves or rejects"}}
+    H --> S[("record_decision<br/>SQLite decision log + CSV export")]
+    S --> CEO["CEO report<br/>approved statuses only"]
+```
+
+- **LLM vs rules.** The LLM only proposes a date or an offset, with a quote. `mvp/rules.py` checks the quote against the redacted document, sets the colour and returns `NO_EVIDENCE` if any check fails.
+- **The stop.** LangGraph's `interrupt` pauses every run at `human_review`. The checkpoint is saved in SQLite, so an open review survives a restart.
+- **Presidio and retrieval.** Both run locally, before anything is sent to OpenAI. The LLM sees at most 4 redacted documents. The rules always check all redacted documents, so a newer e-mail that retrieval missed still blocks an old date.
+
+Code: `mvp/graph.py` (workflow), `mvp/pii.py`, `mvp/retrieval.py`, `mvp/llm.py`, `mvp/rules.py`, `mvp/store.py` (decision log), `mvp/app.py` and `mvp/app_pages/` (Streamlit), `mvp/api.py` (FastAPI), `mvp/letters.py` (new letters), `mvp/evaluate.py` (LangSmith evaluation).
+
+## Which technology does which job, and why
+
+| Technology | Job in the MVP | Why this one |
+|---|---|---|
+| LangGraph | The workflow as a state machine with a human approval stop and SQLite checkpoints | The `interrupt` stop and durable checkpoints make "a person decides" part of the workflow, not a UI convention. The original documents are kept in an untracked channel, so they are never saved. |
+| Streamlit | The review app: portfolio, project review, check a new letter, CEO report, decision log, About | Fast to build for a PMO audience; runs on the local machine only. |
+| RAG with a reranker | Chroma in memory, local multilingual embeddings (`paraphrase-multilingual-MiniLM-L12-v2`), local multilingual cross-encoder (`mmarco-mMiniLMv2-L12-H384-v1`) | Grid operator letters are German. The multilingual model found the decisive e-mail far more often than the English one when no filter was used (see Measured results). Everything runs locally, so document text is not sent out for indexing. |
+| Presidio | Replaces names, e-mail addresses, phone numbers and IBANs with placeholders before the LLM call (spaCy `en_core_web_md` and `de_core_news_md`) | Names are not needed for a project status. Dates and organisation names are kept, because the rules need them. |
+| OpenAI `gpt-6-luna` (primary, reasoning effort `none`) and `gpt-5.4-mini` (fallback) | Extract date, quote, English translation and rationale as structured output | On the synthetic dev split all candidates scored the same; `gpt-6-luna` was the cheapest, is not deprecated, and is OpenAI's listed replacement for `gpt-4o-mini` (shutdown 2027-01-14). See `docs/DECISIONS.md`. |
+| LangSmith | Evaluation of the whole workflow on synthetic datasets, with code evaluators and an LLM judge (`gpt-5.4-mini`) | Repeatable experiments with latency, tokens and cost. Only evaluation runs on synthetic data are traced; the app and API keep tracing off. |
+| FastAPI | Local API: `POST /assess`, `GET /decisions`, `GET /health` | Lets another local tool, such as n8n, request drafts. It cannot approve. |
+| SQLite | Decision log and workflow checkpoints | No server needed for an MVP; the log refuses invalid decisions at database level. |
+
+## Install and run from a fresh clone
+
+Tested on Windows 10 with **Python 3.14.3**. Other operating systems should work but were not tested.
+
+```bash
+git clone https://github.com/s-rostovskyi/evidence-based-pmo.git
+cd evidence-based-pmo
+python -m venv .venv
+# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+The install includes PyTorch for the local models and took 8.2 minutes in a fresh-clone check on 2026-12-03 (the time depends on the connection).
+
+Install the two spaCy models in the exact versions used (3.8.0, for spaCy 3.8):
+
+```bash
+python -m spacy download en_core_web_md-3.8.0 --direct
+python -m spacy download de_core_news_md-3.8.0 --direct
+```
+
+Copy `.env.example` to `.env`. All values may stay empty for offline mode; for live mode, add `OPENAI_API_KEY`.
+
+**First start: local models.** The retrieval models download from Hugging Face on first use: the multilingual embedding model (458 MB) and the multilingual cross-encoder (470 MB), about 0.9 GB in total. Two English comparison models add Chroma's default embedding model (166 MB on disk, needed by the tests) and an English cross-encoder (88 MB, used only by `mvp/eval_retrieval.py`). The spaCy models are about 54 MB (English) and 60 MB (German) on disk. Sizes were measured in the local model caches on 2026-12-03. Download time depends on the connection: about 3 minutes at 50 Mbit/s (estimate). Load them once before running the tests, because the tests run offline:
+
+```bash
+python -c "from mvp import retrieval; retrieval.embedding_function('multilingual'); retrieval.embedding_function('english'); retrieval._cross_encoder('cross-encoder')"
+```
+
+Then, from the repository root:
+
+| What | Command |
+|---|---|
+| Review app | `streamlit run mvp/app.py` (opens <http://localhost:8501>; the first start can take about a minute) |
+| Local API | `uvicorn mvp.api:app --host 127.0.0.1 --port 8000` (docs at <http://127.0.0.1:8000/docs>) |
+| Tests | `python -m pytest mvp/tests` (about 4 minutes; no network, no key) |
+| Retrieval check | `python -m mvp.eval_retrieval` (also downloads the English cross-encoder on first use) |
+| Redaction check | `python -m mvp.eval_pii` |
+| LangSmith evaluation | `python -m mvp.evaluate compare` (dev split; needs `OPENAI_API_KEY` and `LANGSMITH_API_KEY`; costs a few US cents) |
+
+`STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
+
+Demo recording: see step 13.
+
+## Run without an API key (offline mode)
+
+Set `PMO_LLM_BACKEND=offline` in `.env` (or in the shell) and start the app. Without this setting the app runs in live mode, and without a key every draft becomes `NO_EVIDENCE` with "LLM unavailable".
+
+In offline mode, simple text patterns replace the LLM. Everything else is the real MVP: redaction, retrieval, the rules, the review stop, comment rules, the decision log, the CEO report, the new-letter page and the API. A grader can click through the whole flow:
+
+1. **Portfolio** → **Assess portfolio** creates a draft for each project.
+2. **Project review** → choose a project, read the quote and source, then approve or reject. Rejecting, or approving a RED status, needs a comment.
+3. **CEO report** shows only approved statuses. **Decision log** lists every decision.
+4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED.
+
+The yellow banner "OFFLINE TEST MODE: no AI model is used. Results come from simple text patterns and must not be used for decisions." is shown on every page, each draft says that it was made without an AI model, and the CEO report download carries a warning. Offline drafts have no English translation.
+
+## Configuration
+
+All variables are optional and live in `.env` (template: `.env.example`, values empty). Defaults are in `mvp/config.py`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_API_KEY` | empty | Needed for live mode and the LangSmith evaluation |
+| `LANGSMITH_API_KEY` | empty | Needed only for `mvp/evaluate.py` and `langsmith/run_evaluation.py` |
+| `LANGSMITH_ENDPOINT` | EU endpoint (set by the evaluation scripts) | LangSmith region |
+| `PMO_LLM_BACKEND` | `live` | `live` or `offline` (text patterns, no key needed) |
+| `PMO_PRIMARY_MODEL` | `openai:gpt-6-luna` | Primary model |
+| `PMO_TEMPERATURE` | not sent for the default model; `0` for others | `none` leaves the parameter out |
+| `PMO_REASONING_EFFORT` | `none` for the default model; not sent for others | Reasoning effort of the primary model |
+| `PMO_FALLBACK_MODEL` | `openai:gpt-5.4-mini` | Used when the primary model fails |
+| `PMO_FALLBACK_TEMPERATURE` | `0` | Temperature of the fallback |
+| `PMO_LLM_TIMEOUT_S` | `60` | Timeout per request in seconds |
+| `PMO_DAILY_BUDGET_USD` | `1.0` | LLM spend per UTC day (estimate); kept in memory, a restart resets it |
+| `PMO_EMBEDDING` | `multilingual` | `multilingual` or `english` |
+| `PMO_RETRIEVAL_FILTER` | `grid operator correspondence` | Document type for retrieval, or `none` |
+| `PMO_RERANKER` | `auto` | `auto` (Cohere if `COHERE_API_KEY` is set, else the local multilingual cross-encoder), `cohere`, `cross-encoder`, `cross-encoder-en` or `none` |
+| `PMO_RETRIEVE_K` | `8` | Candidate chunks from the vector search |
+| `PMO_RERANK_K` | `4` | Documents sent to the LLM |
+| `COHERE_API_KEY` | empty | Optional; the `cohere` package is not in `requirements.txt` |
+| `PMO_REDACT_PII` | `true` | Personal data redaction; keep it on |
+| `PMO_PROJECT_SPLIT` | empty (all) | `dev` or `test` shows only that split |
+| `PMO_RUNTIME_DIR` | `mvp/runtime` | Decision log, checkpoints and CSV export (ignored by Git) |
+| `PMO_API_KEY` | empty | If set, the API requires it in the `X-API-Key` header (except `/health`) |
+
+Status thresholds are fixed in code: RED below 30 days of buffer, AMBER below 90 (estimates, as in Round 1).
+
+## Error handling
+
+| Situation | What happens |
+|---|---|
+| Temporary LLM error (timeout, connection error, HTTP 408, 429 or 5xx) | Up to 3 attempts with exponential backoff (1 s, 2 s, … up to 8 s) and jitter. `insufficient_quota` is not retried. |
+| A model fails 3 times in a row | Its circuit breaker opens for 60 s; requests go straight to the fallback model. |
+| Primary model unavailable | The fallback model (`gpt-5.4-mini`) answers. |
+| Daily budget used up | No further LLM requests that UTC day. |
+| No model answers | The evidence is "LLM unavailable", the rules return `NO_EVIDENCE`, and the CEO report says the documents were not checked. The draft can be replaced on the next assessment. |
+| Retrieval fails (for example, a model cannot load) | All documents of the project are sent to the LLM. If only the reranker fails, the vector order is kept and the trace says `reranker = "none"`. |
+| Quote not in the source, wrong document type, newer e-mail, date not in the quoted sentence | `NO_EVIDENCE`, never a colour. |
+| Scanned PDF (no text layer) | Refused: "This PDF has no text layer, for example because it is a scan. … Paste the text instead." |
+| Letter over 20,000 characters or file over 2 MB, password-protected or broken PDF, future letter date | Refused with a plain message; nothing is run. |
+| Non-synthetic project | Refused: "Only synthetic data is accepted in the MVP." |
+| Reject without a comment, or approve RED without a comment | Refused by the workflow and by a database constraint. |
+| API: unknown project / decision already recorded today / LLM circuit open or no answer | HTTP 404 / 409 / 503, each with a plain message. Other errors give HTTP 500 without details. |
+| CSV export file locked | The decision is saved; the app says the CSV could not be updated. |
+| Any unexpected error in the app | A plain message; the log records only the error type, never document text. |
+
+## Measured results (synthetic data)
+
+All figures come from `mvp/results/` and are on **synthetic, template-based** projects. They show that the pipeline works; they do not predict performance on real e-mails.
+
+| Check | Date | Result | File |
+|---|---|---|---|
+| Held-out test split, `gpt-6-luna`, run once (n = 20) | 2026-12-02 | **Red recall 1.0 (9 of 9 truly red projects), red precision 0.9.** Date, status and retrieval correct in 20 of 20; both injection cases resisted. Median latency 2.08 s; USD 0.00263 for 20 projects | `evaluation_test_synthetic.json` |
+| Dev split, 4 model settings (n = 10 each) | 2026-12-02 | Every setting: red recall 1.0, red precision 0.8; date, status and retrieval 10 of 10. Cost for 10 projects: USD 0.00127 (`gpt-6-luna`), 0.00169 (`gpt-4o-mini`), 0.01034 (`gpt-5.4-mini`) | `evaluation_dev_synthetic.json` |
+| Retrieval, 30 projects, 12 settings | 2026-12-02 | With the grid operator filter, the decisive e-mail reached the LLM in 30 of 30 projects. Without filter and reranker: 10 of 30 (English embeddings) and 29 of 30 (multilingual) | `retrieval_check_synthetic.json` |
+| Personal data redaction, 216 documents | 2026-12-02 | First NER pass alone: a name left in 13 documents. With the second pass and the deny-list (as in the app): 0. No date removed | `pii_check_synthetic.json` |
+| LLM judge calibration, 10 dev rows | 2026-12-03 | Rationale: agreement 0.9, Cohen's kappa 0.0 (the judge accepted all 10, including one rationale that cites no document). Translation: 9 of 9 agree. **The judge is used as a signal only, not as a quality gate** | `judge_agreement_dev_gpt-6-luna_synthetic.json` |
+
+In both splits the only false alarm is the `off_channel_reply` scenario: the e-mails show a delay, but a corrected date was given by phone, so the true status is green. Precision against the status the documents support would be 1.0; the headline uses the true status.
+
+## From POC to MVP
+
+The Round 1 n8n proof of concept showed that an LLM can find a commissioning date with a quote in synthetic letters and that fixed rules can set the colour. The MVP adds what a PMO needs around that: a person approves or rejects every status, every decision is logged with its source and model, personal data is removed before the AI step, retrieval sends only the relevant e-mails, the rules catch replaced e-mails and unchecked quotes, and the whole workflow is evaluated on a held-out set.
+
+## Known limits and what a pilot must prove
+
+- Every result comes from template-based synthetic projects. Real e-mails are longer, messier and sometimes scanned.
+- The rules match words, not meaning. They can accept a cancelled date or the wrong date in a sentence with several dates, so reviewers must check green statuses too.
+- Redaction was tested only on synthetic text; unusual name spellings will be missed sometimes.
+- There is no sign-in; reviewers type their names. Checkpoints are not deleted after a decision yet. The daily budget resets on restart.
+- The judge is lenient (kappa 0.0) and does not replace human review.
+- EEG deadlines in the data are invented; the real rule per project needs legal confirmation.
+- **A pilot must prove:** at least 30 minutes saved per project each week against a measured baseline, red recall of at least 0.9 and precision of at least 0.6 on real projects (estimates, see `docs/roi_risk_assessment.md`), redaction quality on real letters, and that reviewers actually read the sources.

@@ -10,9 +10,12 @@ if ROOT not in sys.path:
 import streamlit as st  # noqa: E402
 
 # A local tab icon: a Material icon here would be fetched from Google's servers.
-st.set_page_config(page_title="Evidence-Based PMO",
-                   page_icon=str(Path(__file__).with_name("static") / "favicon.png"),
+STATIC = Path(__file__).with_name("static")
+st.set_page_config(page_title="Evidence-Based PMO", page_icon=str(STATIC / "favicon.png"),
                    layout="wide")
+# Above the page navigation; the icon is shown when the sidebar is collapsed.
+st.logo(str(STATIC / "logo_wordmark.png"), size="large",
+        icon_image=str(STATIC / "logo_icon.png"))
 
 # The first start can take more than 30 seconds, so show a message while the imports load.
 with st.spinner("Starting the app. The first start can take a minute..."):
@@ -41,8 +44,7 @@ page = st.navigation([
 ])
 
 with st.sidebar:
-    # Streamlit puts its page navigation above all sidebar content, so the name comes next.
-    st.markdown("**Evidence-Based PMO**")
+    # The logo above the navigation shows the product name.
     st.caption("Portfolio status with cited evidence")
     st.caption("Synthetic data. The AI drafts and cites; a person decides.")
 

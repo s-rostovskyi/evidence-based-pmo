@@ -9,7 +9,9 @@ if ROOT not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="Evidence-Based PMO", page_icon=":material/fact_check:",
+# A local tab icon: a Material icon here would be fetched from Google's servers.
+st.set_page_config(page_title="Evidence-Based PMO",
+                   page_icon=str(Path(__file__).with_name("static") / "favicon.png"),
                    layout="wide")
 
 # The first start can take more than 30 seconds, so show a message while the imports load.

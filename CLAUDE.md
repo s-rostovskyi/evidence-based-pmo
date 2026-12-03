@@ -79,3 +79,51 @@ Round 1 target structure. [docs/STATUS.md](docs/STATUS.md) shows what exists so 
 - At the start of each session, read `docs/STATUS.md` and `docs/DECISIONS.md`.
 - Add each new decision to `docs/DECISIONS.md` as `date | decision | why`.
 - At the end of each session, update `docs/STATUS.md`.
+
+## Design direction (review app, `mvp/app.py`)
+
+### Character
+- A strict B2B tool for a PMO: calm palette, closer to an analytics dashboard than to a marketing site.
+- Information-dense: tables, metrics, statuses. A tool a project manager uses every week, not a landing page.
+- Numbers, IDs and dates in the monospace font with tabular figures, so columns align.
+- Charts are quiet: hairline grid, direct labels instead of legends, colour only where it carries the point.
+- References for feel (not to copy): Linear, Stripe Dashboard, Attio.
+- Signature element: the gap between the reported status and the evidence status. Every screen makes it easy to see where a project says GREEN but the evidence says RED, and every colour leads to its source quote.
+
+### Hard rules (do NOT do)
+- No purple or blue gradients, glows, glassmorphism or neon accents.
+- No emoji in labels, headings or buttons. Material icons from Streamlit are allowed where they help.
+- No hero sections, slogans or "Welcome to ..." banners inside the app.
+- No lorem ipsum, "John Doe", "Acme Corp" or "Test 123". Demo data is the synthetic corpus v2 and is labelled synthetic on every page.
+- No more than one accent colour. RED, AMBER, GREEN, grey (NO_EVIDENCE) and blue (rejected draft) are reserved for statuses and never used for decoration.
+- Colour is never the only signal: every status has a text label.
+- No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). They change between versions. Use `config.toml` theming first, `st.html` only for our own components.
+- No fonts loaded from Google's servers at runtime. Fonts are self-hosted in `mvp/static/fonts/` (GDPR, and offline mode must work).
+
+### Tokens
+- Theme: the chosen option in `_handoff/design/theme_options.md`, copied into `mvp/.streamlit/config.toml` with `[theme.light]` and `[theme.dark]`. Both modes must work, because users switch in the app menu.
+- Accent: `primaryColor` only. Streamlit draws primary button labels in white, so the accent needs 4.5:1 against white and 3:1 against the background in both modes. Links use `linkColor`.
+- Status colours: the constants in `mvp/views.py` (`COLOURS`, `REJECTED`). Keep them in sync with `dashboard/build_dashboard.py`.
+- Type: one text family and one monospace family, set in `config.toml` (`font`, `codeFont`, `[[theme.fontFaces]]`).
+- Spacing: 4px base scale (4, 8, 12, 16, 24, 32, 48).
+- Radius: `baseRadius` in `config.toml`, the same value in our own HTML components. Prefer 1px borders over shadows.
+- Our own HTML (`st.html`): it cannot read the active theme reliably (`st.context.theme.type` can be wrong on first load and while switching). So text inherits the theme colour, borders use `color-mix(in srgb, currentColor 18%, transparent)`, chips set both their background and their text colour, and every pair is checked in both modes.
+
+### Copy
+- Sentence case everywhere. Buttons are verbs ("Assess portfolio", "Approve", "Download report").
+- The same action keeps the same name in buttons, messages and the decision log.
+- Errors say what happened and what to do next, without apologising and without technical details.
+- Empty states explain what will appear and name the first action.
+- Status labels are fixed codes: RED, AMBER, GREEN, NO EVIDENCE, and '(rejected)' for a rejected draft. They match the API, the decision log and Tableau. "AI-drafted, needs approval" until a person decides.
+
+### Accessibility
+- WCAG 2.1 AA in light and dark mode: 4.5:1 for text, 3:1 for input borders, focus rings and chart marks.
+- Check contrast with `contrast()` in `mvp/views.py`; the theme test in `mvp/tests/test_app.py` covers both modes.
+
+### Definition of done for any UI change
+1. Playwright screenshots at 1920 and 1366 px, in light and dark mode (emulate `color_scheme`), of every page on the demo path.
+2. Check the empty, loading, error and filled states.
+3. Run `/design:design-critique` and `/design:accessibility-review` on the screenshots and fix what they find.
+4. Run `/design:ux-copy` on all visible text.
+5. Re-take the screenshots and compare before and after.
+6. All MVP tests pass.

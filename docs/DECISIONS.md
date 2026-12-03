@@ -107,6 +107,15 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-02 | Cross-check the EU AI Act classification with the FLI Compliance Checker and record the result in section 9; keep the consolidated text as the primary basis. | The checker returned Art. 50(2) and Art. 4 only, which matches the working classification, but it uses the 2024 text without the Digital Omnibus. |
 | 2026-12-02 | Use Art. 6(1)(f) GDPR for third-party contacts and Art. 6(1)(b)/(f) for employee data, pseudonymise with Presidio before every LLM call, and prepare a short DPIA and a works agreement before the pilot. See [docs/gdpr_documentation.md](gdpr_documentation.md). | Names are not needed for a project status; § 26(1) BDSG is not relied on after CJEU C-34/21; the decision log stores reviewer names, so co-determination under § 87(1) no. 6 BetrVG is assumed. |
 
+## Design
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-03 | Use style option A (Navy ledger: navy accent, IBM Plex Sans and IBM Plex Mono, 6px radius) with tinted status chips that carry a coloured dot, in light and dark mode. | The navy continues the Tableau dashboard, and calm chips keep a table of 20 statuses readable while the text label still carries the meaning. |
+| 2026-12-03 | Self-host the app fonts in mvp/static/fonts instead of loading them from Google. | Loading Google Fonts sends visitors' IP addresses to Google (LG München I, 3 O 17493/20), and offline mode must work without internet. |
+| 2026-12-03 | Keep the upper-case status codes (RED, AMBER, GREEN, NO EVIDENCE) as chip labels; only the chip style changes. | The same codes are used in the API, the decision log, the CSV export and Tableau, so changing them would break consistency for a cosmetic gain. |
+| 2026-12-03 | Serve the tab icon and all fonts from mvp/static instead of Google's servers. | Requests to Google send visitors' IP addresses to Google, and offline mode must work without internet. |
+
 ## Alternatives considered
 
 All of these options were reviewed and not selected on 2026-11-29.

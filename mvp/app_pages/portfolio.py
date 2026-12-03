@@ -2,7 +2,7 @@
 import streamlit as st
 
 from mvp.ui import get_cases, get_states, get_workflow, show_error, show_text
-from mvp.views import NEEDS_APPROVAL, assess, portfolio_html, portfolio_rows
+from mvp.views import NEEDS_APPROVAL, assess, portfolio_html, portfolio_metrics, portfolio_rows
 
 workflow = get_workflow()
 cases = get_cases()
@@ -41,4 +41,24 @@ if result:
     else:
         st.success(message, icon=":material/check_circle:")
 
-st.html(portfolio_html(portfolio_rows(get_states())))
+states = get_states()
+metrics = portfolio_metrics(states)
+if metrics["assessed"]:
+    tiles = [
+        ("Reported green, evidence red", metrics["reported_green_evidence_red"],
+         "Projects reported as GREEN whose current evidence status is RED; rejected drafts "
+         "are not counted."),
+        ("At risk (red or amber)", metrics["at_risk"],
+         "Projects whose current evidence status is RED or AMBER; rejected drafts are not "
+         "counted."),
+        ("No evidence", metrics["no_evidence"],
+         "Projects whose current draft has no checked date, so they need a look at the "
+         "e-mails; rejected drafts are not counted."),
+        ("On track", metrics["on_track"],
+         "Projects whose current evidence status is GREEN; rejected drafts are not counted."),
+    ]
+    # The first label is the longest; st.metric shortens labels that do not fit on one line.
+    for column, (label, value, help_text) in zip(st.columns([1.4, 1, 1, 1]), tiles):
+        column.metric(label, value, help=help_text, border=True)
+
+st.html(portfolio_html(portfolio_rows(states)))

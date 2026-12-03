@@ -44,12 +44,31 @@ def contrast(colour, other):
     return (light + 0.05) / (dark + 0.05)
 
 
+# Our own HTML cannot read the active theme reliably, so it never sets a text colour of its
+# own: text inherits the theme, and tints and lines are mixed from the status colour or the
+# text colour with transparency. TINT and MUTED are the shares used below; the contrast
+# test in mvp/tests/test_views.py checks them against both theme backgrounds.
+TINT, LINE, MUTED = 16, 18, 70
+MONO = "font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
+
+
 def chip_html(status, rejected=False):
+    """A tinted chip with a status dot. The text label carries the meaning; the dot and the
+    tint repeat it in colour."""
     colour = REJECTED if rejected else COLOURS[status]
-    text = max("#FFFFFF", "#000000", key=lambda option: contrast(colour, option))
-    return (f'<span style="background:{colour};color:{text};padding:0.2rem 0.7rem;'
-            f'border-radius:1rem;font-weight:600;white-space:nowrap">'
+    return (f'<span style="display:inline-flex;align-items:center;gap:7px;'
+            f'background:color-mix(in srgb,{colour} {TINT}%,transparent);color:inherit;'
+            f'padding:2px 9px 2px 8px;border-radius:6px;font-weight:500;font-size:0.875rem;'
+            f'line-height:20px;white-space:nowrap">'
+            f'<span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;'
+            f'background:{colour};flex:none"></span>'
             f"{escape(status_label(status, rejected))}</span>")
+
+
+def differs_html():
+    """A quiet note after the evidence chip when it differs from the reported status."""
+    return (f' <span style="margin-left:8px;font-size:0.8125rem;font-style:italic;'
+            f'color:color-mix(in srgb,currentColor {MUTED}%,transparent)">differs</span>')
 
 
 # --- Documents ---
@@ -143,11 +162,15 @@ def portfolio_rows(states):
     rows = []
     for item in states:
         project, draft = item["project"], item["draft"]
+        evidence = ""
+        if draft:
+            evidence = chip_html(draft["evidence_status"], item["state"] == "rejected")
+            if draft["evidence_status"] != project["reported_status"]:
+                evidence += differs_html()
         rows.append({
             "Project": project["project_name"], "ID": project["project_id"],
             "Reported status": chip_html(project["reported_status"]),
-            "Evidence status": (chip_html(draft["evidence_status"], item["state"] == "rejected")
-                                if draft else ""),
+            "Evidence status": evidence,
             "Buffer (days)": ("" if draft is None else "Unknown"
                               if draft["buffer_days"] is None else str(draft["buffer_days"])),
             "Review": REVIEW_LABELS[item["state"]]})
@@ -155,17 +178,53 @@ def portfolio_rows(states):
 
 
 def portfolio_html(rows):
-    """The portfolio as an HTML table. Streamlit's own table uses white text on amber chips,
-    which is hard to read. Only the chips are HTML. All other values are escaped."""
-    cell = 'style="padding:0.35rem 0.6rem;border-bottom:1px solid #DDDDDD;text-align:left"'
+    """The portfolio as an HTML table. Only the chips are HTML; all other values are escaped.
+    Lines are mixed from the text colour, so the table works in light and dark mode. IDs and
+    buffer days use the code font with tabular figures; numbers are right-aligned."""
+    line = f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)"
     chips = ("Reported status", "Evidence status")
-    head = "".join(f'<th scope="col" {cell}>{escape(name)}</th>' for name in rows[0])
+    mono, numeric = ("ID", "Buffer (days)"), ("Buffer (days)",)
+
+    def style(name, head=False):
+        parts = [f"padding:7px 10px;border-bottom:{line}",
+                 "text-align:right" if name in numeric else "text-align:left"]
+        if head:
+            parts.append(f"font-weight:500;color:color-mix(in srgb,currentColor {MUTED}%,"
+                         f"transparent);font-size:0.8125rem")
+        elif name in mono or name in chips:
+            # Codes, numbers and chips stay on one line; names and review text may wrap.
+            parts.append("white-space:nowrap")
+            if name in mono:
+                parts.append(MONO)
+        return f'style="{";".join(parts)}"'
+
+    head = "".join(f'<th scope="col" {style(name, True)}>{escape(name)}</th>'
+                   for name in rows[0])
     body = "".join("<tr>" + "".join(
-        f"<td {cell}>{value if name in chips else escape(value)}</td>"
+        f"<td {style(name)}>{value if name in chips else escape(value)}</td>"
         for name, value in row.items()) + "</tr>" for row in rows)
-    return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">'
-            f"<caption>Reported and evidence status of all projects</caption>"
+    return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;'
+            f'font-size:0.875rem"><caption style="text-align:left;font-weight:600;'
+            f'padding:0 0 10px">Reported and evidence status of all projects</caption>'
             f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
+
+
+def portfolio_metrics(states):
+    """The counts for the tiles above the portfolio. They count projects, never people.
+    Only projects with a current draft count; rejected drafts are left out."""
+    current = [item for item in states if item["draft"] and item["state"] != "rejected"]
+
+    def count(test):
+        return sum(1 for item in current if test(item["draft"]["evidence_status"], item))
+    return {
+        "assessed": len(current), "total": len(states),
+        "reported_green_evidence_red": count(
+            lambda status, item: status == "RED"
+            and item["project"]["reported_status"] == "GREEN"),
+        "at_risk": count(lambda status, item: status in ("RED", "AMBER")),
+        "no_evidence": count(lambda status, item: status == "NO_EVIDENCE"),
+        "on_track": count(lambda status, item: status == "GREEN"),
+    }
 
 
 # --- CEO report ---

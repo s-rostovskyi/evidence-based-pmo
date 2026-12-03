@@ -137,7 +137,13 @@ def test_no_offline_banner_in_live_mode(config, monkeypatch):
 
 def test_assessment_continues_after_an_error(app):
     assert [row["Review"] for row in portfolio(app).values()] == ["Not assessed"] * 4
+    assert not app.metric  # no tiles before the first draft
     assess(app)
+    # The tiles count projects. SYN2-03 failed and has no draft.
+    assert [(m.label, m.value) for m in app.metric] == [
+        ("Reported green, evidence red", "1"), ("At risk (red or amber)", "1"),
+        ("No evidence", "1"), ("On track", "1")]
+    assert all(m.help and "rejected drafts are not counted" in m.help for m in app.metric)
     assert app.progress[0].value == 100
     assert "3 of 4 projects completed. 1 had a problem" in shown(app)
     assert f"{FAILING}: Only synthetic data is accepted" in shown(app)
@@ -145,9 +151,10 @@ def test_assessment_continues_after_an_error(app):
     assert [row["Review"] for row in table.values()].count(f"Pending: {NEEDS_APPROVAL}") == 3
     assert table[FAILING]["Review"] == "Not assessed"
     assert table[RED]["Reported status"] == "GREEN"
-    assert table[RED]["Evidence status"] == "RED"
+    assert table[RED]["Evidence status"] == "RED differs"  # reported GREEN, evidence RED
     assert table[RED]["Buffer (days)"] == "-20"
-    assert table[NO_EVIDENCE]["Evidence status"] == "NO EVIDENCE"
+    assert table[NO_EVIDENCE]["Evidence status"] == "NO EVIDENCE differs"
+    assert table[GREEN]["Evidence status"] == "GREEN"  # same as reported: no note
     assert table[NO_EVIDENCE]["Buffer (days)"] == "Unknown"
 
 
@@ -209,7 +216,7 @@ def test_approve_and_reject_with_all_comment_rules(app):
 
     open_page(app, "portfolio")
     table = portfolio(app)
-    assert table[RED]["Evidence status"] == "RED (rejected)"
+    assert table[RED]["Evidence status"] == "RED (rejected) differs"
     assert (table[RED]["Review"], table[GREEN]["Review"]) == ("Rejected", "Approved")
 
     open_page(app, "ceo_report")
@@ -379,21 +386,47 @@ def test_streamlit_settings_are_safe():
     assert settings["server"]["address"] == "localhost"
     assert settings["client"]["showErrorDetails"] == "none"
     assert settings["client"]["disableDataExport"] is True
-    assert settings["theme"]["primaryColor"] not in {*COLOURS.values(), REJECTED}
+    assert settings["server"]["enableStaticServing"] is True  # the self-hosted fonts
+    for mode in ("light", "dark"):
+        assert settings["theme"][mode]["primaryColor"] not in {*COLOURS.values(), REJECTED}
 
 
-def test_users_can_switch_between_light_and_dark():
+def test_fonts_are_self_hosted_and_licensed():
+    """No font is loaded from Google at runtime (GDPR, offline mode)."""
+    config = (ROOT / "mvp/.streamlit/config.toml").read_text(encoding="utf-8")
+    assert "googleapis" not in config and "gstatic" not in config
+    with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
+        faces = tomllib.load(file)["theme"]["fontFaces"]
+    assert {face["family"] for face in faces} == {"IBM Plex Sans", "IBM Plex Mono"}
+    for face in faces:
+        assert face["url"].startswith("app/static/fonts/"), face
+        file = ROOT / "mvp/static/fonts" / face["url"].removeprefix("app/static/fonts/")
+        assert file.read_bytes()[:4] == b"wOF2", file
+    for family in ("IBMPlexSans", "IBMPlexMono"):
+        licence = (ROOT / f"mvp/static/fonts/OFL-{family}.txt").read_text(encoding="utf-8")
+        assert "SIL Open Font License, Version 1.1" in licence
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_users_can_switch_between_light_and_dark(mode):
     """Both sections must exist, or Streamlit hides the light/dark choice in the menu. The
-    accent must not look like a status colour, and must be readable in each mode."""
+    accent must not look like a status colour, and every theme pair must be readable."""
     from mvp.views import contrast
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         theme = tomllib.load(file)["theme"]
     assert "base" not in theme  # a base locks the theme when no light/dark sections exist
-    for mode, background in (("light", "#FFFFFF"), ("dark", "#171614")):
-        accent = theme[mode]["primaryColor"]
-        assert accent not in {*COLOURS.values(), REJECTED}, mode
-        assert contrast(accent, background) >= 3, mode  # WCAG non-text contrast
-        assert contrast(accent, "#FFFFFF") >= 4.5, mode  # white text on primary buttons
+    colours = theme[mode]
+    background, accent = colours["backgroundColor"], colours["primaryColor"]
+    assert accent not in {*COLOURS.values(), REJECTED}
+    assert contrast(accent, background) >= 3  # WCAG non-text contrast
+    assert contrast(accent, "#FFFFFF") >= 4.5  # white text on primary buttons
+    for surface in (background, colours["secondaryBackgroundColor"]):
+        assert contrast(colours["textColor"], surface) >= 4.5
+        assert contrast(colours["linkColor"], surface) >= 4.5
+    # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own fill,
+    # which Streamlit draws in the secondary background colour.
+    for surface in (background, colours["secondaryBackgroundColor"]):
+        assert contrast(colours["borderColor"], surface) >= 3
 
 
 def test_offline_model_name_is_shown_in_the_log(app):

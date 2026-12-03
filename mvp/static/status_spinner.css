@@ -1,0 +1,8 @@
+/* Hide Streamlit's running-man status icon and draw a plain spinner instead. */
+[data-testid='stStatusWidgetRunningManIcon']{display:none}
+[data-testid='stStatusWidgetRunningIcon']::before{content:"";width:14px;height:14px;
+ box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;
+ border-radius:50%;animation:pmo-spin .8s linear infinite}
+@keyframes pmo-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){
+ [data-testid='stStatusWidgetRunningIcon']::before{animation:none}}

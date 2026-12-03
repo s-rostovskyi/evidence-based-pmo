@@ -1,6 +1,7 @@
 """Tests for what the screens show, without Streamlit. All data here is synthetic."""
 import re
 import sqlite3
+import tomllib
 from types import SimpleNamespace
 
 import pytest
@@ -8,10 +9,13 @@ import pytest
 from mvp.config import ROOT
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
 from mvp.rules import check_evidence
-from mvp.views import (COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED, assess, ceo_report,
-                       chip_html, contrast, document_html, footnote, friendly_error,
-                       markdown_text, missing_evidence, one_sentence, portfolio_html,
-                       portfolio_rows, project_states, report_markdown, what_the_llm_saw)
+from mvp.views import (COLOURS, LINE, MONO, MUTED, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
+                       TINT, assess, ceo_report, chip_html, contrast, differs_html,
+                       document_html, footnote, friendly_error, markdown_text,
+                       missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
+                       portfolio_rows, project_states, report_markdown, what_the_llm_saw,
+                       decision_rows, empty_text, facts_html, report_line_html,
+                       review_header_html, section_html)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -64,15 +68,46 @@ def test_grey_is_only_for_no_evidence_and_blue_only_for_rejected_drafts():
         assert REJECTED in rejected and COLOURS[status] not in rejected
 
 
+def theme_modes():
+    """{mode: (background, text colour)} from the app's config.toml."""
+    with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
+        theme = tomllib.load(file)["theme"]
+    return {mode: (theme[mode]["backgroundColor"], theme[mode]["textColor"])
+            for mode in ("light", "dark")}
+
+
+def mix(colour, share, background):
+    """What color-mix(in srgb, colour share%, transparent) looks like over a background."""
+    def channels(value):
+        return [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+    mixed = [round(c * share / 100 + b * (1 - share / 100))
+             for c, b in zip(channels(colour), channels(background))]
+    return "#" + "".join(f"{c:02X}" for c in mixed)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
 @pytest.mark.parametrize("rejected", [False, True])
 @pytest.mark.parametrize("status", COLOURS)
-def test_every_chip_has_readable_text(status, rejected):
+def test_every_chip_has_readable_text_in_both_modes(status, rejected, mode):
     html = chip_html(status, rejected)
-    assert status.replace("_", " ") in html
-    assert ("(rejected)" in html) is rejected
-    background, text = re.findall(r"#[0-9A-F]{6}", html)
-    assert background == (REJECTED if rejected else COLOURS[status])
-    assert contrast(background, text) >= 4.5
+    assert status.replace("_", " ") in html and ("(rejected)" in html) is rejected
+    colour = REJECTED if rejected else COLOURS[status]
+    assert f"color-mix(in srgb,{colour} {TINT}%,transparent)" in html  # the tint
+    assert f"background:{colour}" in html and 'aria-hidden="true"' in html  # the dot
+    assert "color:inherit" in html  # the label uses the theme's text colour
+    background, text = theme_modes()[mode]
+    assert contrast(text, mix(colour, TINT, background)) >= 4.5
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_muted_text_and_table_lines_work_in_both_modes(mode):
+    background, text = theme_modes()[mode]
+    assert contrast(mix(text, MUTED, background), background) >= 4.5  # "differs", headers
+    html = portfolio_html(portfolio_rows(states("A", [run("A")])))
+    assert "#DDDDDD" not in html
+    assert f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)" in html
+    assert re.findall(r"#[0-9A-Fa-f]{6}", html.replace(chip_html("GREEN"), "")
+                      .replace(chip_html("RED"), "")) == []  # no fixed colours outside chips
 
 
 # --- Documents ---
@@ -103,8 +138,8 @@ def test_documents_cannot_add_html():
 
 
 @pytest.mark.parametrize("summary, backend, expected", [
-    ({"applied": False}, "live", "0 placeholders. Personal data redaction is not active"),
-    ({"applied": False}, "offline", "No LLM was used"),
+    ({"applied": False}, "live", "no placeholders: redaction is off"),
+    ({"applied": False}, "offline", "No AI model was used"),
     ({"applied": False}, "unavailable", "did not return an answer"),
     ({"applied": True, "counts": {"PERSON": 3, "EMAIL": 2}}, "live", "2 EMAIL, 3 PERSON"),
     ({"applied": True, "counts": {}}, "live", "0 found"),
@@ -122,10 +157,12 @@ def test_each_review_state_is_shown():
         "not_assessed", "pending", "approved", "rejected"]
     rows = portfolio_rows(result)
     assert (rows[0]["Evidence status"], rows[0]["Buffer (days)"]) == ("", "")
-    assert rows[1]["Review"] == f"Pending: {NEEDS_APPROVAL}"
-    assert rows[1]["Evidence status"] == chip_html("RED")
-    assert NEEDS_APPROVAL not in rows[2]["Review"] + rows[3]["Review"]
-    assert rows[3]["Evidence status"] == chip_html("RED", rejected=True)
+    assert rows[1]["Approval"] == NEEDS_APPROVAL
+    # Reported GREEN, evidence RED: the chip is followed by the "differs" note.
+    assert rows[1]["Evidence status"] == chip_html("RED") + differs_html()
+    assert rows[2]["Evidence status"] == chip_html("GREEN")  # reported GREEN: no note
+    assert NEEDS_APPROVAL not in rows[2]["Approval"] + rows[3]["Approval"]
+    assert rows[3]["Evidence status"] == chip_html("RED", rejected=True) + differs_html()
 
 
 def test_portfolio_table_escapes_everything_except_the_chips():
@@ -135,6 +172,28 @@ def test_portfolio_table_escapes_everything_except_the_chips():
     assert "<script" not in html and "&lt;script&gt;" in html
     assert chip_html("RED") in html
     assert html.count('scope="col"') == 6
+
+
+def test_ids_and_buffer_days_use_the_code_font_and_numbers_align_right():
+    html = portfolio_html(portfolio_rows(states("A", [run("A")])))
+    cells = re.findall(r"<td style=\"([^\"]*)\">([^<]*)</td>", html)
+    styles = {value: style for style, value in cells}
+    assert MONO in styles["A"] and MONO in styles["-5"]  # the ID and the buffer days
+    assert "text-align:right" in styles["-5"] and "text-align:left" in styles["A"]
+    assert MONO not in styles["Project A"]
+
+
+def test_tiles_count_projects_and_leave_out_rejected_drafts():
+    cases = {"A": case("A"), "B": case("B", "AMBER"), "C": case("C"), "D": case("D"),
+             "E": case("E"), "F": case("F")}
+    result = project_states(cases, [run("A", "RED"), run("B", "RED"), run("C", "NO_EVIDENCE")],
+                            [decision("D", "GREEN", 95), decision("E", "RED", -5, "reject"),
+                             decision("F", "AMBER", 40)])
+    assert portfolio_metrics(result) == {
+        "assessed": 5, "total": 6,  # E is rejected
+        "reported_green_evidence_red": 1,  # A; B was reported AMBER; E is rejected
+        "at_risk": 3, "no_evidence": 1, "on_track": 1}
+    assert portfolio_metrics(states("AB"))["assessed"] == 0  # no tiles before a draft
 
 
 @pytest.mark.parametrize("newer, expected", [
@@ -183,7 +242,8 @@ def test_report_sections_and_their_order():
 def test_report_lines_have_the_required_content():
     sections = example_report()["sections"]
     assert sections[2]["lines"][0] == {
-        "project": "Project A (A)", "status": "GREEN", "buffer_days": 120,
+        "project": "Project A (A)", "project_name": "Project A", "project_id": "A",
+        "status": "GREEN", "buffer_days": 120,
         "rationale": "The operator gives a date.", "source_id": "MAIL-1",
         "quote_en": "Commissioning is on 4 October 2027.", "run_id": "A:2026-12-01",
         "model": MODEL}
@@ -253,7 +313,8 @@ def test_one_sentence(text, expected):
 # --- Errors ---
 
 @pytest.mark.parametrize("error, expected", [
-    (ReviewError("A reviewer is required"), "A reviewer is required."),
+    (ReviewError("Enter your name to record the decision"),
+     "Enter your name to record the decision."),
     (WorkflowError("Unknown project: X"), "Unknown project: X."),
     (sqlite3.OperationalError("secret path"), "database"),
     (PermissionError("secret path"), "file"),
@@ -279,3 +340,46 @@ def test_one_failed_project_does_not_stop_the_others():
     assert "secret" not in problems[0][1]
     assert "unavailable" in problems[1][1]
     assert progress == [(0, 4, "A"), (1, 4, "B"), (2, 4, "C"), (3, 4, "D"), (4, 4, None)]
+
+
+def test_review_and_report_html_escape_text_and_use_the_code_font_for_values():
+    evil = "<b>x</b>"
+    project = {"project_name": evil, "project_id": "SYN2-01", "reported_status": "GREEN"}
+    header = review_header_html(project, "RED", False, NEEDS_APPROVAL)
+    assert evil not in header and "&lt;b&gt;" in header
+    assert "RED" in header and "GREEN" in header and NEEDS_APPROVAL in header
+    facts = facts_html({"Buffer": "-30 days", "Deadline (synthetic)": evil})
+    assert evil not in facts and f'<div style="{MONO}">-30 days</div>' in facts
+    line = report_line_html({"status": "AMBER", "project_name": evil, "project_id": "SYN2-02",
+                             "buffer_days": 5})
+    assert evil not in line and f'<span style="{MONO}">5 days</span>' in line
+
+
+def test_empty_report_section_is_one_line():
+    assert empty_text(("RED", "AMBER")) == "No approved RED or AMBER projects."
+    assert empty_text(("NO_EVIDENCE",)) == "No approved NO EVIDENCE projects."
+
+
+def test_report_sections_share_one_head_with_a_count_in_the_code_font():
+    empty = {"title": "At risk", "lines": [], "empty": "No approved RED or AMBER projects."}
+    full = {"title": "On track", "lines": [{}], "empty": "No approved GREEN projects."}
+    assert '<span style="font-weight:600">At risk</span>' in section_html(empty)
+    assert f'<span style="{MONO}">0</span>' in section_html(empty)
+    assert "No approved RED or AMBER projects." in section_html(empty)
+    assert f'<span style="{MONO}">1</span>' in section_html(full)
+    assert "No approved" not in section_html(full)
+    assert "&lt;b&gt;" in section_html({**empty, "title": "<b>"})
+
+
+def test_decision_log_rows_are_short_and_newest_first():
+    base = {"evidence_status": "RED", "reviewer": "Invented Reviewer", "comment": None}
+    records = [{**base, "project_id": "A", "decision": "reject",
+                "decided_at": "2026-12-03T18:05:41.123+00:00"},
+               {**base, "project_id": "B", "decision": "approve",
+                "decided_at": "2026-12-03T18:07:02.500+00:00"}]
+    rows = decision_rows(records, {"A": "Project A"})
+    assert list(rows[0]) == ["Decided (UTC)", "Project", "ID", "Evidence status", "Decision",
+                             "Reviewer", "Comment"]
+    assert [(r["Decided (UTC)"], r["Project"], r["Decision"]) for r in rows] == [
+        ("2026-12-03 18:07", "B", "Approved"), ("2026-12-03 18:05", "Project A", "Rejected")]
+    assert "RED (rejected)" in rows[1]["Evidence status"] and rows[1]["Comment"] == ""

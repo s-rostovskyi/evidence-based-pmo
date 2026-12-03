@@ -454,7 +454,7 @@ def test_offline_backend_is_labelled_and_never_builds_a_model():
     assert client.offline is True
     assert (result.backend, result.model, result.cost_usd) == ("offline", None, 0.0)
     assert result.evidence.rationale.startswith("Offline test mode")
-    assert llm.OFFLINE_BANNER.startswith("OFFLINE TEST MODE")
+    assert llm.OFFLINE_BANNER.startswith("Offline test mode")
     status = check_evidence(PROJECT, DOCUMENTS, result.evidence.model_dump())
     assert status["expected_date"] == "2027-10-04"
 

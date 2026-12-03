@@ -107,6 +107,20 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-02 | Cross-check the EU AI Act classification with the FLI Compliance Checker and record the result in section 9; keep the consolidated text as the primary basis. | The checker returned Art. 50(2) and Art. 4 only, which matches the working classification, but it uses the 2024 text without the Digital Omnibus. |
 | 2026-12-02 | Use Art. 6(1)(f) GDPR for third-party contacts and Art. 6(1)(b)/(f) for employee data, pseudonymise with Presidio before every LLM call, and prepare a short DPIA and a works agreement before the pilot. See [docs/gdpr_documentation.md](gdpr_documentation.md). | Names are not needed for a project status; § 26(1) BDSG is not relied on after CJEU C-34/21; the decision log stores reviewer names, so co-determination under § 87(1) no. 6 BetrVG is assumed. |
 
+## Design
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-03 | Use style option A (Navy ledger: navy accent, IBM Plex Sans and IBM Plex Mono, 6px radius) with tinted status chips that carry a coloured dot, in light and dark mode. | The navy continues the Tableau dashboard, and calm chips keep a table of 20 statuses readable while the text label still carries the meaning. |
+| 2026-12-03 | Self-host the app fonts in mvp/static/fonts instead of loading them from Google. | Loading Google Fonts sends visitors' IP addresses to Google (LG München I, 3 O 17493/20), and offline mode must work without internet. |
+| 2026-12-03 | Keep the upper-case status codes (RED, AMBER, GREEN, NO EVIDENCE) as chip labels; only the chip style changes. | The same codes are used in the API, the decision log, the CSV export and Tableau, so changing them would break consistency for a cosmetic gain. |
+| 2026-12-03 | Serve the tab icon and all fonts from mvp/static instead of Google's servers. | Requests to Google send visitors' IP addresses to Google, and offline mode must work without internet. |
+| 2026-12-03 | Replace Streamlit's running-man status icon with a plain spinner, using one CSS rule on its data-testid. | Streamlit 1.67 has no setting for it, ui.hideTopBar also hides the menu with the theme switch, and the default icon does not fit a calm B2B tool. |
+| 2026-12-03 | Set the light-mode text colour to #0D151D. | Streamlit draws captions at 60% opacity; with #17212B they had 4.34:1 on the page and 4.21:1 in the sidebar, below WCAG AA. #0D151D gives 4.79:1 and 4.65:1. |
+| 2026-12-03 | Show a review error inside the decision form, under the Approve and Reject buttons; the success message stays at the top. | The error appeared about 1,450 px above the buttons, so a reviewer saw no reaction to the click. |
+| 2026-12-03 | The Decision log page shows seven columns (time, project, ID, status, decision, reviewer, comment); the CSV download keeps every field, including the run ID. | The full table needed horizontal scrolling and hid the decision. The CSV stays the audit record and is unchanged. |
+| 2026-12-03 | Treat the 50% focus ring and the 28 px navigation targets as known Streamlit limits, documented in mvp/mvp_documentation.md, instead of adding CSS on Streamlit's elements. | Both pass WCAG 2.1 AA; a fix would need a second exception to the rule against CSS on Streamlit's internals. |
+
 ## Alternatives considered
 
 All of these options were reviewed and not selected on 2026-11-29.

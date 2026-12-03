@@ -36,8 +36,8 @@ from mvp.rules import (MONTHS_DE, MONTHS_EN, TRUSTED_SOURCE_TYPES, commissioning
 log = logging.getLogger(__name__)
 
 UNAVAILABLE = "LLM unavailable"
-OFFLINE_BANNER = ("OFFLINE TEST MODE: no AI model is used. Results come from simple text "
-                  "patterns and must not be used for decisions.")
+OFFLINE_BANNER = ("Offline test mode: no AI model. Statuses come from text patterns; do not "
+                  "use them for decisions.")
 
 # USD per 1 million tokens (input, output). Cached input tokens are counted at the full
 # input price, so the tracked cost can be higher than the real cost. gpt-6-luna also

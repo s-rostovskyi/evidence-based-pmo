@@ -74,6 +74,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-01 | Create a separate synthetic corpus (v2) for the MVP and keep the v1 files unchanged. Use 10 dev and 20 held-out test projects, with different wording in the decisive sentences. Include documents in German and English. See the [data documentation](../data/README.md). | The n8n POC and the Round 1 LangSmith results depend on v1. The MVP needs harder tests, but template text is still easier than real correspondence. |
 | 2026-12-01 | Show five charts on the CEO dashboard and move market size to the documentation. Limit the state chart to Brandenburg, Mecklenburg-Vorpommern, Sachsen-Anhalt and Sachsen (assumption). | Fewer charts keep the dashboard focused on decisions. The state chart covers the fictional client's assumed regions, but it shows market data, not the client's portfolio. |
 | 2026-12-01 | Reserve grey on the dashboard for NO_EVIDENCE only; show false alarms in chart 4 in blue (#2B95FF) and add a status legend in bar order below chart 3. | Grey meant two different things in charts 3 and 4, and status was readable only by colour, which fails for red-green colour blindness. Status labels were tested, but "NO EVIDENCE 2" did not fit its bar. |
+| 2026-12-03 | LLM judge is a signal, not a quality gate | Human calibration on 10 dev rows: agreement 0.9 but kappa 0.0; the judge accepted a rationale that cites no document |
 
 ## Business case and pilot
 

@@ -16,7 +16,16 @@ disableDataExport = true
 gatherUsageStats = false
 
 [theme]
-# The status colours were checked on a white background.
-base = "light"
+# Light and dark are both defined below, so users can switch in the app menu
+# (⋮ → Settings). The first visit follows the system setting.
 # Navy, as on the Tableau dashboard. The default is red, which here means a RED status.
 primaryColor = "#1F5A7A"
+
+[theme.light]
+primaryColor = "#1F5A7A"
+
+[theme.dark]
+# The navy has only 2.4:1 contrast on the dark background (#171614). This lighter tint of
+# the same blue has 3.9:1 there, and white button text on it has 4.6:1. Status chips set
+# their own background and text colours, so they read the same in both modes.
+primaryColor = "#2D7BAD"

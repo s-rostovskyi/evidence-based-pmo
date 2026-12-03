@@ -382,6 +382,20 @@ def test_streamlit_settings_are_safe():
     assert settings["theme"]["primaryColor"] not in {*COLOURS.values(), REJECTED}
 
 
+def test_users_can_switch_between_light_and_dark():
+    """Both sections must exist, or Streamlit hides the light/dark choice in the menu. The
+    accent must not look like a status colour, and must be readable in each mode."""
+    from mvp.views import contrast
+    with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
+        theme = tomllib.load(file)["theme"]
+    assert "base" not in theme  # a base locks the theme when no light/dark sections exist
+    for mode, background in (("light", "#FFFFFF"), ("dark", "#171614")):
+        accent = theme[mode]["primaryColor"]
+        assert accent not in {*COLOURS.values(), REJECTED}, mode
+        assert contrast(accent, background) >= 3, mode  # WCAG non-text contrast
+        assert contrast(accent, "#FFFFFF") >= 4.5, mode  # white text on primary buttons
+
+
 def test_offline_model_name_is_shown_in_the_log(app):
     assess(app)
     choose(app, GREEN)

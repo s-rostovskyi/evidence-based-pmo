@@ -87,7 +87,7 @@ Then, from the repository root:
 | Redaction check | `python -m mvp.eval_pii` |
 | LangSmith evaluation | `python -m mvp.evaluate compare` (dev split; needs `OPENAI_API_KEY` and `LANGSMITH_API_KEY`; costs a few US cents) |
 
-`STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
+Light or dark mode: open the app menu (⋮) and choose System, Light or Dark. `STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
 
 Demo recording: see step 13.
 

@@ -42,11 +42,12 @@ The MVP runs every step. The workflow stops at the review, and only approved sta
 
 | Part | Files |
 |---|---|
+| Use case | [Use case definition](use_case_definition.md) |
 | Research | [Sector research](research/sector_research.md), [opportunities and risks](research/opportunities_risks.md), [use cases](research/use_cases.md) |
 | Data | [Data sources, labels and limits](data/README.md) |
 | Dashboard | [Tableau Public](https://public.tableau.com/views/Evidence-BasedPMO/Evidence-BasedPMO), [Tableau workbook](dashboard/dashboard.twbx), [documentation](dashboard/dashboard_documentation.md) |
 | MVP (Round 2) | [MVP documentation](mvp/mvp_documentation.md), [code](mvp/), [results](mvp/results/), [GDPR documentation](docs/gdpr_documentation.md), [EU AI Act assessment](docs/eu_ai_act_compliance.md) |
-| n8n POC (Round 1) | [Workflow](n8n/workflow.json), [documentation](n8n/workflow_documentation.md), [sample output](n8n/sample_output_synthetic.json) |
+| n8n POC (Round 1) | [POC documentation](n8n/poc_documentation.md), [workflow](n8n/workflow.json), [documentation](n8n/workflow_documentation.md), [sample output](n8n/sample_output_synthetic.json) |
 | LangSmith (Round 1) | [Evaluation, results and limits](langsmith/README.md) |
 | Costs, ROI and timeline | [ROI and risk assessment](docs/roi_risk_assessment.md) (current), [Round 1 cost estimate](cost_estimation/cost_analysis.md), [timeline](cost_estimation/timeline_estimate.md), [strategic plan](docs/strategic_plan.md) |
 | Project management | [Status](docs/STATUS.md), [decision log](docs/DECISIONS.md), [project rules](CLAUDE.md) |

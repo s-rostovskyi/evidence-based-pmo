@@ -210,7 +210,7 @@ These checks use synthetic data only. Testing on real documents, a security revi
 This outline follows the nine headings of [Annex IV](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-4). For a minimal-risk system it is good practice, not a legal duty. It points to the files that exist in this repository. Headings without a file are marked "pilot".
 
 1. **General description of the AI system**
-   1.1 Intended purpose, provider, version and date: section 1 of this document; [`docs/strategic_plan.md`](strategic_plan.md). A separate `use_case_definition.md`: pilot
+   1.1 Intended purpose, provider, version and date: section 1 of this document; [`use_case_definition.md`](../use_case_definition.md); [`docs/strategic_plan.md`](strategic_plan.md)
    1.2 Interaction with other software: OpenAI API, LangSmith, local API, n8n POC, Tableau ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md))
    1.3 Deployment forms and hardware requirements: local installation, Python version and model downloads ([`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md), "Install and run"). Hosted deployment: pilot
    1.4 User interface description: [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md) and the Streamlit pages in `mvp/app_pages/`

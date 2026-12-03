@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. Still open: the demo recording, the presentation, `poc_documentation.md` and `use_case_definition.md`.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. The use case definition and the POC documentation are written. Still open: the demo recording and the presentation.
 
 ## Done
 
@@ -75,13 +75,13 @@
 - [x] Add the n8n screenshot files.
 - [x] Replace the n8n workflow with a cleaned version that uses an n8n credential. The workflow steps and status rules are unchanged.
 - [x] Import the published `n8n/workflow.json` into n8n, select a credential and run it once.
-- [ ] Write `poc_documentation.md`.
+- [x] Write [`n8n/poc_documentation.md`](../n8n/poc_documentation.md).
 
 ### Documents
 
 - [x] Write `gdpr_documentation.md`.
 - [x] Write `strategic_plan.md`.
-- [ ] Write `use_case_definition.md`.
+- [x] Write [`use_case_definition.md`](../use_case_definition.md).
 - [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
 - [ ] Prepare the presentation.
 

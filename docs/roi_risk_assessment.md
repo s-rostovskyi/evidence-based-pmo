@@ -54,7 +54,7 @@ The investment the CEO is asked to approve now is the **pilot**, not the full ro
 | A10 | Extra time per false alarm | 20 min | estimate | |
 | A11 | People trained (AI literacy, Art. 4 EU AI Act) | 15 people × 3 h | estimate | About 12 project managers, 2 PMO staff and the CEO (**assumption** about the client's structure) |
 | A12 | External legal and data protection review | EUR 3,000 | estimate | DPIA review and works agreement support. Not priced from a source. |
-| A13 | LLM API budget | EUR 25 per month | estimate | Synthetic test run: about USD 0.015 per month with `gpt-4o-mini` (Round 1). The replacement model is not chosen yet; [`gpt-5-mini`](https://developers.openai.com/api/docs/models/gpt-5-mini) lists USD 0.25 / 2.00 per million input / output tokens. The budget allows for much longer real documents and RAG context. |
+| A13 | LLM API budget | EUR 25 per month | estimate | Synthetic test run: about USD 0.015 per month with `gpt-4o-mini` (Round 1). The primary model is now [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna): USD 0.10 / 0.50 per million input / output tokens, plus USD 0.125 per million cache-write tokens (checked 2026-12-02). The fallback [`gpt-5.4-mini`](https://developers.openai.com/api/docs/models/gpt-5.4-mini) costs USD 0.75 / 4.50 (checked 2026-12-02). Measured on synthetic data in the Round 2 evaluation: USD 0.0026 for 20 project checks with `gpt-6-luna`, about USD 0.00013 per check, so about USD 0.02 per month for 32 projects checked weekly (cache writes not counted). The budget allows for much longer real documents and RAG context. |
 | A14 | Exchange rate | USD 1 = EUR 1 | estimate | Kept from Round 1 for simple planning; not a market rate |
 | A15 | Pilot size | 6 projects | estimate | Middle of the planned 5–8 |
 
@@ -240,7 +240,7 @@ Likelihood (L) and impact (I) on a 1–5 scale (1 = very low, 5 = very high). Sc
 | O2 | Operational | Alert fatigue: too many false alarms, so users stop trusting the tool | 3 | 3 | 9 | Precision target ≥ 0.6. Rejection reasons are logged and reviewed monthly to adjust thresholds in code. | PMO lead |
 | R3 | Regulatory | Works council co-determination (§ 87(1) no. 6 BetrVG) delays or blocks the pilot | 3 | 3 | 9 | Involve the works council during pilot preparation. Draft a works agreement that excludes performance evaluation of individuals. Allow 2–4 weeks in the plan. | HR |
 | E2 | Ethical | The tool is later used to score individual project managers, which would move it towards [Annex III point 4](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3) of the EU AI Act | 2 | 4 | 8 | No person-level metrics in the product or dashboard. Purpose limitation written into the works agreement and the AI policy. Re-check the AI Act classification before any change of purpose. | CEO / DPO |
-| T3 | Technical | The LLM model is deprecated or the provider has an outage (`gpt-4o-mini` is already [deprecated](https://developers.openai.com/api/docs/models/gpt-4o-mini)) | 4 | 2 | 8 | Fallback model in configuration. Any model change must pass the evaluation set before release. Retries and a daily budget limit. | Tech lead |
+| T3 | Technical | The LLM model is deprecated or the provider has an outage. Any model can be deprecated: the [deprecated](https://developers.openai.com/api/docs/models/gpt-4o-mini) `gpt-4o-mini` has already been replaced. Current primary: `gpt-6-luna`; fallback: `gpt-5.4-mini` | 4 | 2 | 8 | Fallback model in configuration. Any model change must pass the evaluation set before release. Retries and a daily budget limit. | Tech lead |
 | T4 | Technical | Prompt injection through inbound letters or emails changes the AI's output | 2 | 3 | 6 | The LLM only extracts facts; code sets the colour and checks that each quote exists in the source. PM approval. | Tech lead |
 | O3 | Operational | Low adoption: documents are not filed where the tool reads them, or PMs keep the old process | 3 | 2 | 6 | Pilot with volunteer PMs. Train users (Art. 4). Track the share of projects with complete documents. | PMO lead |
 
@@ -263,7 +263,7 @@ The highest scores are E1 (automation bias) and T1 (missed red project). Both ar
 | Tableau licences | Not included | EUR 120 per month | Price now checked on the Tableau pricing page |
 | Legal and data protection review | Not included | EUR 3,000 (estimate) | Needed before the pilot (DPIA, works agreement) |
 | AI literacy training | Not included | EUR 2,025 | Art. 4 EU AI Act |
-| LLM API budget | EUR 1.50 per month | EUR 25 per month | Replacement model not chosen yet; RAG adds context |
+| LLM API budget | EUR 1.50 per month | EUR 25 per month | Primary `gpt-6-luna`, fallback `gpt-5.4-mini`. The measured cost on synthetic data is far below the budget, which allows for longer real documents and RAG context |
 | Clock | From end of roll-out | From contract signature | That is when the client starts paying |
 | Time saved (A7) | 30 min, estimate only | 20 min base, tied to current effort (A6: author's estimate based on own project management experience; to be validated by the pilot baseline) and cross-checked against public benchmarks; 30 min becomes the pilot target | Round 1 feedback on the evidence for reporting time |
 | Avoided penalties | Separate section | Shown next to break-even as insurance value, still outside ROI | Round 1 feedback suggestion |

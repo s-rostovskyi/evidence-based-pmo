@@ -37,7 +37,7 @@
 ### MVP
 
 - [x] Replace `gpt-4o-mini` (shutdown 2027-01-14): primary `gpt-6-luna` with reasoning effort `none`, fallback `gpt-5.4-mini`. These are now the defaults in `mvp/config.py`, and the held-out test split was run once.
-- [ ] Correct assumption A13 in the ROI document, which still names `gpt-5-mini` (shutdown 2026-12-11). `gpt-6-luna` costs USD 0.10 / 0.50 per 1M input / output tokens, plus USD 0.125 per 1M cache-write tokens.
+- [x] Align the ROI and GDPR documents with the model change (A13, T3, residency, tracing). The EU AI Act document names no current model, so it needed no change. The EUR 25 LLM budget stays, because the measured cost (about USD 0.02 per month on synthetic data) is far below it.
 - [x] Hand-label the 10 dev rationales and translations and calculate the judge's agreement. Result: the judge is lenient and is used as a signal only.
 - [x] Build and test the LLM module.
 - [x] Show the offline mode banner in the UI.

@@ -14,28 +14,28 @@ workflow = get_workflow()
 cases = get_cases()
 LANGUAGE_NAMES = {"de": "German", "en": "English"}
 
-st.write("Check how the system handles a grid operator letter that is not in the prepared "
-         "data. The letter is added to one project for this check only. It is not saved, and "
-         "the result does not change the portfolio or the CEO report.")
-st.caption("Use synthetic letters only. Two samples are in `mvp/samples/`. A pilot would read "
-           "the real mailbox instead of an upload.")
+st.write("Check one project against a new grid operator letter. The letter is used for this "
+         "check only: it is not saved, and the result does not change the portfolio or the "
+         "CEO report.")
+st.caption("Use synthetic letters only; two samples are in `mvp/samples/`. In a pilot, letters "
+           "would come from the project mailbox.")
 
 project_id = st.selectbox(
     "Project", sorted(cases), index=None, key="letter_project",
     format_func=lambda p: f"{cases[p]['project']['project_name']} ({p})",
-    placeholder="Choose a project")
+    placeholder="Choose a project to check")
 
-source = st.radio("Letter", ["Paste text", "Upload a file"], horizontal=True,
+source = st.radio("How to add the letter", ["Paste text", "Upload a file"], horizontal=True,
                   key="letter_source")
 text, found_date, file_key = "", None, "paste"
 if source == "Paste text":
-    text = st.text_area("Text of the letter", height=240, key="letter_text",
-                        help=f"Up to {MAX_CHARS:,} characters. Paste plain text.")
+    text = st.text_area("Letter text", height=240, key="letter_text",
+                        help=f"Plain text, up to {MAX_CHARS:,} characters.")
 else:
     file = st.file_uploader(
         "File (.txt, .eml or a PDF with a text layer)", type=list(FILE_TYPES),
         key="letter_file", max_upload_size=MAX_BYTES // 1_000_000,
-        help="Scanned PDFs have no text layer and cannot be read.")
+        help="Scanned PDFs cannot be read. Paste the text instead.")
     if file is not None:
         file_key = file.file_id
         try:
@@ -58,15 +58,16 @@ with st.container(horizontal=True):
 organisation = st.text_input(
     "Sender (grid operator)", key=f"letter_org_{project_id}",
     value=grid_mails[-1].get("organisation", "") if grid_mails else "",
-    help="Kept as written. Names of organisations are not replaced with placeholders.")
+    help="Kept as written: organisation names are not replaced, only people's names and "
+         "contact details.")
 synthetic = st.checkbox("This letter is synthetic and contains no real personal data.",
                         key="letter_synthetic")
 
 if st.button("Check the letter", type="primary", icon=":material/fact_check:",
              key="check_letter", disabled=project_id is None):
     if not synthetic:
-        st.error("The MVP accepts only synthetic data. Confirm that the letter is synthetic.",
-                 icon=":material/error:")
+        st.error("Only synthetic letters can be checked. Tick the box to confirm that the "
+                 "letter is synthetic.", icon=":material/error:")
         st.stop()
     try:
         letter = make_letter(text, letter_date, language, organisation, workflow.now())

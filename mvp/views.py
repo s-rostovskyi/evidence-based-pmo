@@ -377,8 +377,8 @@ def buffer_text(days):
 
 
 def footnote(report):
-    return (f"{report['not_shown']} of {report['total']} projects have no approved current "
-            "status and are not shown.")
+    return (f"{report['not_shown']} of {report['total']} projects are not shown because they "
+            "have no approved current status.")
 
 
 def markdown_text(text):

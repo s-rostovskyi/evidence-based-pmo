@@ -1,7 +1,7 @@
 """About: what the system does, what it does not do, and who decides."""
 import streamlit as st
 
-st.info("**A person decides. The AI drafts and cites.**", icon=":material/person_check:")
+st.info("**The AI drafts and cites; a person decides.**", icon=":material/person_check:")
 st.markdown("**Data label: synthetic.** All projects, people and documents are invented. Do "
             "not use this prototype with real data.")
 
@@ -12,15 +12,15 @@ st.markdown("""
 - **Synthetic:** all projects, deadlines, reports, e-mails, people and contact details in
   this app, and the sample letters in `mvp/samples/`.
 - **Check a new letter** adds a letter that you paste or upload to one project for one
-  check. Use synthetic letters only. A pilot would connect the real mailbox instead of an
-  upload, after the data protection checks.
+  check. Use synthetic letters only. In a pilot, letters would come from the project
+  mailbox, after the data protection checks.
 """)
 
 st.header("What the system does")
 st.markdown("""
-- The AI looks for a commissioning date in grid operator e-mails and quotes its source.
+- The AI model looks for a commissioning date in grid operator e-mails and quotes its source.
 - Fixed rules in code check the quote, calculate the buffer to the deadline and set the
-  status. The AI never sets the status.
+  status. The AI model never sets the status.
 - If the evidence does not pass these checks, the status is NO EVIDENCE, never a colour
   such as green. NO EVIDENCE is shown in grey.
 - A person approves or rejects each draft. Only approved statuses reach the CEO report.
@@ -34,14 +34,14 @@ st.markdown("""
 - It does not contact grid operators or authorities, or make them act faster.
 - It does not understand everything it reads. It can miss a cancelled date or a newer
   e-mail, so check the source of every draft, including green ones.
-- It replaces names and contact details with placeholders before the AI step, but this was
-  tested only on synthetic text. There is no sign-in. Run it only on your own computer.
-- Text in a letter cannot change the rules. The AI has no tools, and code checks every
+- It replaces names and contact details with placeholders before the AI model sees the
+  text, but this was tested only on synthetic text. There is no sign-in. Run it only on your own computer.
+- Text in a letter cannot change the rules. The AI model has no tools, and code checks every
   quote and date, so a letter with hidden instructions can at most lead to a wrong draft,
   which a person must still check and approve.
 """)
 
-st.header("AI Act and human oversight")
+st.header("EU AI Act and human oversight")
 st.markdown("""
 - The working classification is minimal risk with AI literacy (Art. 4). This is not legal
   advice, and a lawyer must check it before a pilot with real data.

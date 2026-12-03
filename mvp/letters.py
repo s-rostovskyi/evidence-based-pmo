@@ -29,8 +29,8 @@ LANGUAGES = ("de", "en")
 FILE_TYPES = ("txt", "eml", "pdf")
 UPLOAD_PREFIX = "UPLOAD-"
 
-NO_TEXT_LAYER = ("This PDF has no text layer, for example because it is a scan. The app "
-                 "cannot read scanned letters. Paste the text instead.")
+NO_TEXT_LAYER = ("This PDF is a scan or has no text layer, so it cannot be read. Paste the "
+                 "text instead.")
 
 
 class LetterError(ValueError):
@@ -130,7 +130,8 @@ def read_pdf(data):
 def read_upload(name, data):
     """Return (text, date found in the file or None) for an uploaded file."""
     if len(data) > MAX_BYTES:
-        raise LetterError(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
+        raise LetterError(f"The file is larger than {MAX_BYTES // 1_000_000} MB. Upload a smaller "
+                          "file or paste the text")
     kind = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if kind == "txt":
         return read_txt(data), None
@@ -149,16 +150,16 @@ def make_letter(text, letter_date, language, organisation, now):
     """
     text = clean_text(text or "")
     if not text:
-        raise LetterError("The letter is empty")
+        raise LetterError("The letter is empty. Paste the text or upload a file")
     if len(text) > MAX_CHARS:
         raise LetterError(f"The letter has {len(text):,} characters. The limit is "
                           f"{MAX_CHARS:,}. Paste only the letter")
     if language not in LANGUAGES:
-        raise LetterError("The language must be de or en")
+        raise LetterError("Choose German or English as the language")
     if not isinstance(letter_date, date):
-        raise LetterError("The letter date is missing")
+        raise LetterError("Enter the letter date")
     if letter_date > now.date():
-        raise LetterError("The letter date is in the future")
+        raise LetterError("The letter date is in the future. Enter the date shown on the letter")
     stamp = now.strftime("%Y%m%dT%H%M%S") + f"{now.microsecond // 1000:03d}Z"
     return {"source_id": f"{UPLOAD_PREFIX}{stamp}", "date": letter_date.isoformat(),
             "type": GRID, "language": language,

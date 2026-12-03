@@ -236,7 +236,7 @@ def test_approve_and_reject_with_all_comment_rules(app):
         ("At risk", "0"), ("No evidence: we don't know yet", "0"), ("On track", "1")]
     text = shown(app)
     assert f">{GREEN}</span>" in text and f">{RED}</span>" not in text
-    assert "3 of 4 projects have no approved current status" in text
+    assert "3 of 4 projects are not shown because they have no approved current status" in text
     assert "Do not use this report for decisions" in text
     assert "Invented Reviewer" not in text
 
@@ -309,12 +309,12 @@ def test_unexpected_errors_have_no_details(app, monkeypatch):
 def test_about_page(app):
     open_page(app, "about")
     text = shown(app)
-    assert "A person decides. The AI drafts and cites." in text
+    assert "The AI drafts and cites; a person decides." in text
     assert "synthetic" in text
     assert "does not score, rank or monitor people" in text
-    assert "AI Act" in text
+    assert "EU AI Act" in text
     assert "Marktstammdatenregister" in text and "Tableau dashboard" in text
-    assert "connect the real mailbox instead of an" in text
+    assert "letters would come from the project" in text
 
 
 # --- Check a new letter ---
@@ -357,7 +357,7 @@ def test_pasted_letter_opens_on_the_review_page_and_reaches_the_log(app):
 
 def test_letter_needs_the_synthetic_confirmation(app):
     paste_letter(app, DELAY_LETTER, synthetic=False)
-    assert "accepts only synthetic data" in app.error[0].value
+    assert "Only synthetic letters can be checked" in app.error[0].value
     assert ui.get_workflow().runs() == []
 
 

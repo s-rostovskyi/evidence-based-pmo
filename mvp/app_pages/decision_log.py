@@ -12,7 +12,8 @@ from mvp.views import COLOURS, DECISION_LABELS, decision_log_html, decision_rows
 
 records = get_workflow().store.all()
 if not records:
-    st.info("No decisions have been recorded yet.")
+    st.info("No decisions yet. Approve or reject a draft on the Project review page, and it "
+            "appears here.")
     st.stop()
 
 with st.container(horizontal=True, vertical_alignment="bottom"):
@@ -28,11 +29,11 @@ shown = [r for r in records
          and (not statuses or r["evidence_status"] in statuses)
          and (not decisions or r["decision"] in decisions)]
 
-st.caption(f"{len(shown)} of {len(records)} decisions. The CSV has all fields; ai_generated "
-           "marks the draft fields. A person provides the decision, comment and reviewer. "
-           "Before sharing the file, remove the reviewer and comment columns and check the "
-           "rest for personal data.")
-st.download_button("Download CSV", to_csv(shown).encode("utf-8-sig"),
+st.caption(f"Showing {len(shown)} of {len(records)} decisions. The CSV has every field. Its "
+           "ai_generated column marks the drafted fields; the decision, comment and reviewer "
+           "come from a person. Before sharing it, remove the reviewer and comment columns and "
+           "check the rest for personal data.")
+st.download_button("Download decisions (CSV)", to_csv(shown).encode("utf-8-sig"),
                    file_name="decisions_synthetic.csv", mime="text/csv",
                    icon=":material/download:", on_click="ignore", key="download_log")
 
@@ -41,4 +42,4 @@ if shown:
              for project_id, case in get_cases().items()}
     st.html(decision_log_html(decision_rows(shown, names)))
 else:
-    st.info("No decisions match these filters.")
+    st.info("No decisions match these filters. Clear a filter to see more.")

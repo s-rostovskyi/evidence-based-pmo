@@ -338,7 +338,8 @@ class ReviewWorkflow:
             raise WorkflowError("An uploaded letter needs an upload source ID")
         with self._lock:
             if self.get(run_id) or self.store.get(run_id):
-                raise ReviewError("This letter has already been checked")
+                raise ReviewError("This letter was already checked. Open its draft on the Project "
+                                  "review page")
             return self._new_run(run_id, project_id, started, [letter])
 
     def _new_run(self, run_id, project_id, started, uploaded=()):

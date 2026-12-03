@@ -47,8 +47,8 @@ def test_pasted_text_becomes_one_grid_operator_document():
 @pytest.mark.parametrize("text, day, language, message", [
     ("   ", date(2026, 12, 2), "de", "empty"),
     ("Text", date(2026, 12, 3), "de", "in the future"),
-    ("Text", date(2026, 12, 2), "fr", "de or en"),
-    ("Text", None, "de", "date is missing"),
+    ("Text", date(2026, 12, 2), "fr", "German or English"),
+    ("Text", None, "de", "Enter the letter date"),
 ])
 def test_invalid_letters_are_refused_with_a_plain_message(text, day, language, message):
     with pytest.raises(LetterError, match=message):
@@ -178,7 +178,7 @@ def test_decision_log_records_the_uploaded_letter(config):
         workflow.submit_review(run.run_id, "approve", "Checked with the grid operator",
                                "Invented Reviewer", run.values["run"]["run_at"])
         record = workflow.store.get(run.run_id)
-        with pytest.raises(ReviewError, match="already been checked"):
+        with pytest.raises(ReviewError, match="already checked"):
             workflow.check_letter(ASTER, letter())
         cases = {c["project_id"]: {"project": c} for c in json.loads(
             config.data_file.read_text(encoding="utf-8"))}

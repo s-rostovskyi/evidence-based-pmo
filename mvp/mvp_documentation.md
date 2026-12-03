@@ -145,7 +145,7 @@ Status thresholds are fixed in code: RED below 30 days of buffer, AMBER below 90
 | No model answers | The evidence is "LLM unavailable", the rules return `NO_EVIDENCE`, and the CEO report says the documents were not checked. The draft can be replaced on the next assessment. |
 | Retrieval fails (for example, a model cannot load) | All documents of the project are sent to the LLM. If only the reranker fails, the vector order is kept and the trace says `reranker = "none"`. |
 | Quote not in the source, wrong document type, newer e-mail, date not in the quoted sentence | `NO_EVIDENCE`, never a colour. |
-| Scanned PDF (no text layer) | Refused: "This PDF has no text layer, for example because it is a scan. … Paste the text instead." |
+| Scanned PDF (no text layer) | Refused: "This PDF is a scan or has no text layer, so it cannot be read. Paste the text instead." |
 | Letter over 20,000 characters or file over 2 MB, password-protected or broken PDF, future letter date | Refused with a plain message; nothing is run. |
 | Non-synthetic project | Refused: "Only synthetic data is accepted in the MVP." |
 | Reject without a comment, or approve RED without a comment | Refused by the workflow and by a database constraint. |

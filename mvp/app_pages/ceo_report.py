@@ -31,4 +31,6 @@ for section in report["sections"]:
             st.html(source_html(line["source_id"]))
             show_translation(line["quote_en"])
 
-st.caption(footnote(report))
+# The next step is only for the page; the downloaded report keeps the plain footnote.
+st.caption(footnote(report) + (" Approve drafts on the Project review page."
+                               if report["not_shown"] else ""))

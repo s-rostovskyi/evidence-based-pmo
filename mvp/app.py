@@ -41,6 +41,9 @@ page = st.navigation([
 ])
 
 with st.sidebar:
+    # Streamlit puts its page navigation above all sidebar content, so the name comes next.
+    st.markdown("**Evidence-Based PMO**")
+    st.caption("Portfolio status with cited evidence")
     st.caption("Synthetic data. The AI drafts and cites; a person decides.")
 
 try:

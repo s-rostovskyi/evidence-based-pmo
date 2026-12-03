@@ -340,6 +340,18 @@ def empty_text(statuses):
     return f"No approved {' or '.join(status_label(s) for s in statuses)} projects."
 
 
+def section_html(section):
+    """The head of a CEO report section: the same bold label and a count in the code font
+    for every section. An empty section adds one muted line under it. All text is
+    escaped."""
+    head = (f'<div style="display:flex;align-items:baseline;gap:12px">'
+            f'<span style="font-weight:600">{escape(section["title"])}</span>'
+            f'<span style="{MONO}">{len(section["lines"])}</span></div>')
+    if section["lines"]:
+        return head
+    return f'{head}<div style="margin-top:4px;{muted()}">{escape(section["empty"])}</div>'
+
+
 def report_line_html(line):
     """The head of one CEO report line: chip, project, ID and buffer. IDs and the buffer use
     the code font with tabular figures. All text is escaped."""

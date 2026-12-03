@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from mvp.ui import get_states, show_text, show_translation
-from mvp.views import ceo_report, footnote, report_line_html, report_markdown, source_html
+from mvp.views import (ceo_report, footnote, report_line_html, report_markdown,
+                       section_html, source_html)
 
 report = ceo_report(get_states())
 
@@ -20,12 +21,9 @@ st.download_button("Download report (Markdown)", report_markdown(report, created
                    file_name="ceo_report_synthetic.md", mime="text/markdown",
                    icon=":material/download:", on_click="ignore", key="download_report")
 
+# Every section has the same head, empty or not, so the report reads as one list.
 for section in report["sections"]:
-    if not section["lines"]:
-        # An empty section is one line, not a heading over nothing.
-        st.markdown(f"**{section['title']}.** {section['empty']}")
-        continue
-    st.header(section["title"])
+    st.html(section_html(section))
     for line in section["lines"]:
         with st.container(border=True):
             st.html(report_line_html(line))

@@ -15,7 +15,7 @@ from mvp.views import (COLOURS, LINE, MONO, MUTED, NEEDS_APPROVAL, NO_TRANSLATIO
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
                        decision_rows, empty_text, facts_html, report_line_html,
-                       review_header_html)
+                       review_header_html, section_html)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -358,6 +358,17 @@ def test_review_and_report_html_escape_text_and_use_the_code_font_for_values():
 def test_empty_report_section_is_one_line():
     assert empty_text(("RED", "AMBER")) == "No approved RED or AMBER projects."
     assert empty_text(("NO_EVIDENCE",)) == "No approved NO EVIDENCE projects."
+
+
+def test_report_sections_share_one_head_with_a_count_in_the_code_font():
+    empty = {"title": "At risk", "lines": [], "empty": "No approved RED or AMBER projects."}
+    full = {"title": "On track", "lines": [{}], "empty": "No approved GREEN projects."}
+    assert '<span style="font-weight:600">At risk</span>' in section_html(empty)
+    assert f'<span style="{MONO}">0</span>' in section_html(empty)
+    assert "No approved RED or AMBER projects." in section_html(empty)
+    assert f'<span style="{MONO}">1</span>' in section_html(full)
+    assert "No approved" not in section_html(full)
+    assert "&lt;b&gt;" in section_html({**empty, "title": "<b>"})
 
 
 def test_decision_log_rows_are_short_and_newest_first():

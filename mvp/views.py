@@ -6,6 +6,7 @@ people, so nothing here groups or counts by reviewer.
 """
 import re
 import sqlite3
+from datetime import datetime
 from html import escape
 
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
@@ -20,7 +21,7 @@ NEEDS_APPROVAL = "AI-drafted, needs approval"
 TRANSLATION_NOTE = ("Machine translation, not checked. The status is based on the original "
                     "quote.")
 NO_TRANSLATION = "No English translation available"
-REVIEW_LABELS = {"not_assessed": "Not assessed", "pending": f"Pending: {NEEDS_APPROVAL}",
+REVIEW_LABELS = {"not_assessed": "Not assessed", "pending": NEEDS_APPROVAL,
                  "approved": "Approved", "rejected": "Rejected"}
 SECTIONS = (("At risk", ("RED", "AMBER")),
             ("No evidence: we don't know yet", ("NO_EVIDENCE",)),
@@ -52,23 +53,54 @@ TINT, LINE, MUTED = 16, 18, 70
 MONO = "font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
 
 
-def chip_html(status, rejected=False):
+def chip_html(status, rejected=False, large=False):
     """A tinted chip with a status dot. The text label carries the meaning; the dot and the
-    tint repeat it in colour."""
+    tint repeat it in colour. The large chip heads the Project review page."""
     colour = REJECTED if rejected else COLOURS[status]
+    size, padding, dot = (("1rem;line-height:24px", "4px 12px 4px 10px", 10) if large
+                          else ("0.875rem;line-height:20px", "2px 9px 2px 8px", 8))
     return (f'<span style="display:inline-flex;align-items:center;gap:7px;'
             f'background:color-mix(in srgb,{colour} {TINT}%,transparent);color:inherit;'
-            f'padding:2px 9px 2px 8px;border-radius:6px;font-weight:500;font-size:0.875rem;'
-            f'line-height:20px;white-space:nowrap">'
-            f'<span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;'
+            f'padding:{padding};border-radius:6px;font-weight:500;font-size:{size};'
+            f'white-space:nowrap">'
+            f'<span aria-hidden="true" style="width:{dot}px;height:{dot}px;border-radius:50%;'
             f'background:{colour};flex:none"></span>'
             f"{escape(status_label(status, rejected))}</span>")
 
 
+def muted(share=MUTED):
+    """A text colour mixed from the theme's text colour, for labels."""
+    return f"color:color-mix(in srgb,currentColor {share}%,transparent)"
+
+
+def review_header_html(project, status, rejected, label):
+    """The head of the Project review page: project name and ID, the evidence status as a
+    large chip, the reported status next to it, and the approval label. All text is
+    escaped."""
+    small = f"font-size:0.8125rem;{muted()}"
+    return (f'<div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">'
+            f'<span style="font-size:1.25rem;font-weight:600">'
+            f'{escape(project["project_name"])}</span>'
+            f'<span style="{MONO};{small}">{escape(project["project_id"])}</span></div>'
+            f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;'
+            f'margin-top:8px">{chip_html(status, rejected, large=True)}'
+            f'<span style="{small}">Reported</span>{chip_html(project["reported_status"])}'
+            f'<span style="font-weight:500">{escape(label)}</span></div></div>')
+
+
+def facts_html(facts):
+    """Name and value pairs in one row. Values use the code font with tabular figures."""
+    cells = "".join(
+        f'<div style="min-width:120px"><div style="font-size:0.8125rem;{muted()}">'
+        f'{escape(name)}</div><div style="{MONO}">{escape(str(value))}</div></div>'
+        for name, value in facts.items())
+    return f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap">{cells}</div>'
+
+
 def differs_html():
-    """A quiet note after the evidence chip when it differs from the reported status."""
-    return (f' <span style="margin-left:8px;font-size:0.8125rem;font-style:italic;'
-            f'color:color-mix(in srgb,currentColor {MUTED}%,transparent)">differs</span>')
+    """A note after the evidence chip when it differs from the reported status. It is the
+    point of the portfolio view, so it uses the normal text colour."""
+    return ' <span style="margin-left:8px;font-size:0.8125rem;font-weight:500">differs</span>'
 
 
 # --- Documents ---
@@ -92,15 +124,15 @@ def document_html(text, quote=None):
 def what_the_llm_saw(pii_summary, backend):
     """Explain which personal data the LLM could see."""
     if backend == "offline":
-        return "No LLM was used for this draft (offline test mode)."
+        return "No AI model was used for this draft (offline test mode)."
     if backend == "unavailable":
-        return "The LLM did not return an answer for this draft."
+        return "The AI service did not return an answer for this draft."
     if not pii_summary.get("applied"):
-        return ("The LLM saw 0 placeholders. Personal data redaction is not active yet, so it "
-                "saw the invented names and contact details in these synthetic documents.")
+        return ("The AI model saw no placeholders: redaction is off, so it saw the invented "
+                "names in these synthetic documents.")
     counts = pii_summary.get("counts") or {}
     found = ", ".join(f"{count} {name}" for name, count in sorted(counts.items()))
-    return f"The LLM saw placeholders instead of personal data: {found or '0 found'}."
+    return f"The AI model saw placeholders instead of personal data: {found or '0 found'}."
 
 
 # --- Projects ---
@@ -173,26 +205,31 @@ def portfolio_rows(states):
             "Evidence status": evidence,
             "Buffer (days)": ("" if draft is None else "Unknown"
                               if draft["buffer_days"] is None else str(draft["buffer_days"])),
-            "Review": REVIEW_LABELS[item["state"]]})
+            "Approval": REVIEW_LABELS[item["state"]]})
     return rows
 
 
 def portfolio_html(rows):
-    """The portfolio as an HTML table. Only the chips are HTML; all other values are escaped.
-    Lines are mixed from the text colour, so the table works in light and dark mode. IDs and
-    buffer days use the code font with tabular figures; numbers are right-aligned."""
+    """The portfolio as an HTML table. IDs and buffer days use the code font with tabular
+    figures; numbers are right-aligned."""
+    return table_html(rows, "Reported and evidence status of all projects",
+                      chips=("Reported status", "Evidence status"),
+                      mono=("ID", "Buffer (days)"), numeric=("Buffer (days)",))
+
+
+def table_html(rows, caption, chips=(), mono=(), numeric=()):
+    """A table in our own HTML. Only the chip columns hold HTML; all other values are
+    escaped. Lines are mixed from the text colour, so the table works in light and dark
+    mode."""
     line = f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)"
-    chips = ("Reported status", "Evidence status")
-    mono, numeric = ("ID", "Buffer (days)"), ("Buffer (days)",)
 
     def style(name, head=False):
         parts = [f"padding:7px 10px;border-bottom:{line}",
                  "text-align:right" if name in numeric else "text-align:left"]
         if head:
-            parts.append(f"font-weight:500;color:color-mix(in srgb,currentColor {MUTED}%,"
-                         f"transparent);font-size:0.8125rem")
+            parts.append(f"font-weight:500;{muted()};font-size:0.8125rem")
         elif name in mono or name in chips:
-            # Codes, numbers and chips stay on one line; names and review text may wrap.
+            # Codes, numbers and chips stay on one line; names and free text may wrap.
             parts.append("white-space:nowrap")
             if name in mono:
                 parts.append(MONO)
@@ -205,8 +242,32 @@ def portfolio_html(rows):
         for name, value in row.items()) + "</tr>" for row in rows)
     return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;'
             f'font-size:0.875rem"><caption style="text-align:left;font-weight:600;'
-            f'padding:0 0 10px">Reported and evidence status of all projects</caption>'
+            f'padding:0 0 10px">{escape(caption)}</caption>'
             f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
+
+
+DECISION_LABELS = {"approve": "Approved", "reject": "Rejected"}
+
+
+def minute_text(timestamp):
+    """An ISO time as "2026-12-03 18:05" (the stored time zone, UTC)."""
+    return datetime.fromisoformat(timestamp).strftime("%Y-%m-%d %H:%M")
+
+
+def decision_rows(records, names):
+    """The rows the Decision log page shows, newest decision first. The CSV download keeps
+    all fields; names maps project IDs to project names."""
+    return [{"Decided (UTC)": minute_text(r["decided_at"]),
+             "Project": names.get(r["project_id"], r["project_id"]), "ID": r["project_id"],
+             "Evidence status": chip_html(r["evidence_status"], r["decision"] == "reject"),
+             "Decision": DECISION_LABELS[r["decision"]], "Reviewer": r["reviewer"],
+             "Comment": r["comment"] or ""}
+            for r in sorted(records, key=lambda r: r["decided_at"], reverse=True)]
+
+
+def decision_log_html(rows):
+    return table_html(rows, "Recorded decisions, newest first", chips=("Evidence status",),
+                      mono=("Decided (UTC)", "ID"))
 
 
 def portfolio_metrics(states):
@@ -262,14 +323,39 @@ def ceo_report(states):
                 lines.append({
                     "project": (f"{item['project']['project_name']} "
                                 f"({item['project']['project_id']})"),
+                    "project_name": item["project"]["project_name"],
+                    "project_id": item["project"]["project_id"],
                     "status": status, "buffer_days": draft["buffer_days"],
                     "rationale": rationale, "source_id": draft["source_id"] or "None",
                     "quote_en": draft["quote_en"] or NO_TRANSLATION,
                     "run_id": item["run_id"], "model": item["model"]})
-        sections.append({"title": title, "lines": lines})
+        sections.append({"title": title, "lines": lines, "empty": empty_text(statuses)})
     return {"sections": sections, "not_shown": len(states) - len(approved),
             "total": len(states),
             "offline": any(item["model"] == NO_MODEL["offline"] for item in approved)}
+
+
+def empty_text(statuses):
+    """The one line shown for a report section without projects."""
+    return f"No approved {' or '.join(status_label(s) for s in statuses)} projects."
+
+
+def report_line_html(line):
+    """The head of one CEO report line: chip, project, ID and buffer. IDs and the buffer use
+    the code font with tabular figures. All text is escaped."""
+    small = f"font-size:0.8125rem;{muted()}"
+    return (f'<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">'
+            f'{chip_html(line["status"])}'
+            f'<span style="font-weight:500">{escape(line["project_name"])}</span>'
+            f'<span style="{MONO};{small}">{escape(line["project_id"])}</span>'
+            f'<span style="{small}">Buffer</span>'
+            f'<span style="{MONO}">{escape(buffer_text(line["buffer_days"]))}</span></div>')
+
+
+def source_html(source_id):
+    """The source line of a CEO report entry, with the source ID in the code font."""
+    return (f'<div><span style="font-size:0.8125rem;{muted()}">Source</span> '
+            f'<span style="{MONO}">{escape(source_id)}</span></div>')
 
 
 def buffer_text(days):
@@ -303,7 +389,7 @@ def report_markdown(report, created_at):
     for section in report["sections"]:
         lines += ["", f"## {section['title']}", ""]
         if not section["lines"]:
-            lines.append("No projects.")
+            lines.append(section["empty"])
         for line in section["lines"]:
             lines += [
                 f"- **{markdown_text(line['project'])}: {status_label(line['status'])}**, "

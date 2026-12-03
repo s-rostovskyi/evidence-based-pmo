@@ -3,7 +3,10 @@
 A temporary data file contains only synthetic dev projects. One of them, SYN2-03, is
 labelled "real" to test what happens when a project fails.
 """
+import csv
+import io
 import json
+import re
 import tomllib
 from html.parser import HTMLParser
 from dataclasses import replace
@@ -15,6 +18,7 @@ from streamlit.testing.v1 import AppTest
 from mvp import graph, ui
 from mvp.config import ROOT, Settings
 from mvp.graph import NO_MODEL
+from mvp.store import to_csv
 from mvp.llm import OFFLINE_BANNER, EvidenceExtractor, Extraction, no_evidence
 from mvp.views import (COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
                        TRANSLATION_NOTE)
@@ -105,6 +109,13 @@ def portfolio(app):
     return {row[1]: dict(zip(head, row)) for row in rows}
 
 
+def decision_log(app):
+    """The Decision log table as a list of {column: text}, newest first."""
+    html = next(element.value for element in app.html if "Recorded decisions" in element.value)
+    head, *rows = TableParser(html).rows
+    return [dict(zip(head, row)) for row in rows]
+
+
 def choose(app, project_id):
     open_page(app, "review")
     run_id = next(run.run_id for run in ui.get_workflow().runs()
@@ -136,20 +147,20 @@ def test_no_offline_banner_in_live_mode(config, monkeypatch):
 
 
 def test_assessment_continues_after_an_error(app):
-    assert [row["Review"] for row in portfolio(app).values()] == ["Not assessed"] * 4
+    assert [row["Approval"] for row in portfolio(app).values()] == ["Not assessed"] * 4
     assert not app.metric  # no tiles before the first draft
     assess(app)
     # The tiles count projects. SYN2-03 failed and has no draft.
     assert [(m.label, m.value) for m in app.metric] == [
-        ("Reported green, evidence red", "1"), ("At risk (red or amber)", "1"),
+        ("Reported GREEN, evidence RED", "1"), ("At risk (RED or AMBER)", "1"),
         ("No evidence", "1"), ("On track", "1")]
-    assert all(m.help and "rejected drafts are not counted" in m.help for m in app.metric)
+    assert all(m.help and "rejected drafts are not counted" in m.help.lower() for m in app.metric)
     assert app.progress[0].value == 100
-    assert "3 of 4 projects completed. 1 had a problem" in shown(app)
+    assert "3 of 4 projects assessed. 1 could not be assessed" in shown(app)
     assert f"{FAILING}: Only synthetic data is accepted" in shown(app)
     table = portfolio(app)
-    assert [row["Review"] for row in table.values()].count(f"Pending: {NEEDS_APPROVAL}") == 3
-    assert table[FAILING]["Review"] == "Not assessed"
+    assert [row["Approval"] for row in table.values()].count(NEEDS_APPROVAL) == 3
+    assert table[FAILING]["Approval"] == "Not assessed"
     assert table[RED]["Reported status"] == "GREEN"
     assert table[RED]["Evidence status"] == "RED differs"  # reported GREEN, evidence RED
     assert table[RED]["Buffer (days)"] == "-20"
@@ -178,7 +189,7 @@ def test_review_page_shows_the_evidence(app):
     # Offline mode has no translation, so there is no translation note either.
     assert NO_TRANSLATION in text and TRANSLATION_NOTE not in text
     assert "@grid" in text  # the original contact details
-    assert "No LLM was used for this draft" in text
+    assert "No AI model was used for this draft" in text
     assert "without an AI model" in text
 
 
@@ -195,8 +206,8 @@ def test_approve_and_reject_with_all_comment_rules(app):
     assess(app)
     store = ui.get_workflow().store
     red = choose(app, RED)
-    for decision, message in (("approve", "required to approve a RED"),
-                              ("reject", "required to reject")):
+    for decision, message in (("approve", "Add a comment to approve a RED status"),
+                              ("reject", "Add a comment to reject this status")):
         submit(app, decision, "  ")
         assert message in app.error[0].value
         assert store.get(red) is None
@@ -204,7 +215,7 @@ def test_approve_and_reject_with_all_comment_rules(app):
     assert "Project Bramble (SYN2-02)" in options  # no status, because it would go stale
     submit(app, "reject", "A new date was given by phone")
     assert app.selectbox(key="review_project").options == options
-    assert "was rejected" in app.success[0].value
+    assert app.success[0].value == "Project Bramble: draft rejected. The comment is in the decision log."
     assert store.get(red)["comment"] == "A new date was given by phone"
     assert "RED (rejected)" in shown(app)
     assert not app.text_area  # a decision cannot be changed
@@ -213,26 +224,30 @@ def test_approve_and_reject_with_all_comment_rules(app):
     assert app.text_input[0].value == "Invented Reviewer"  # kept for this session
     submit(app, "approve", "")
     assert store.get(green)["decision"] == "approve"
+    assert app.success[0].value.endswith(": status approved and added to the CEO report.")
 
     open_page(app, "portfolio")
     table = portfolio(app)
     assert table[RED]["Evidence status"] == "RED (rejected) differs"
-    assert (table[RED]["Review"], table[GREEN]["Review"]) == ("Rejected", "Approved")
+    assert (table[RED]["Approval"], table[GREEN]["Approval"]) == ("Rejected", "Approved")
 
     open_page(app, "ceo_report")
     assert [(m.label, m.value) for m in app.metric] == [
         ("At risk", "0"), ("No evidence: we don't know yet", "0"), ("On track", "1")]
     text = shown(app)
-    assert f"({GREEN})" in text and f"({RED})" not in text
+    assert f">{GREEN}</span>" in text and f">{RED}</span>" not in text
     assert "3 of 4 projects have no approved current status" in text
     assert "Do not use this report for decisions" in text
     assert "Invented Reviewer" not in text
 
     open_page(app, "decision_log")
-    assert len(app.dataframe[0].value) == 2
-    assert set(app.dataframe[0].value["ai_generated"]) == {True}
+    rows = decision_log(app)
+    assert list(rows[0]) == ["Decided (UTC)", "Project", "ID", "Evidence status", "Decision",
+                             "Reviewer", "Comment"]
+    assert [(r["ID"], r["Decision"]) for r in rows] == [(GREEN, "Approved"), (RED, "Rejected")]
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", rows[0]["Decided (UTC)"])
     app.multiselect(key="log_projects").set_value([RED]).run()
-    assert list(app.dataframe[0].value["project_id"]) == [RED]
+    assert [r["ID"] for r in decision_log(app)] == [RED]
     labels = [w.label for kind in (app.multiselect, app.selectbox, app.text_input)
               for w in kind] + [w.label for w in app.get("pills")]
     assert labels == ["Project", "Evidence status", "Decision"]  # no reviewer filter
@@ -252,7 +267,7 @@ def test_reviewer_name_is_required(app):
     assess(app)
     run_id = choose(app, GREEN)
     submit(app, "approve", "", reviewer=" ")
-    assert "A reviewer is required" in app.error[0].value
+    assert "Enter your name to record the decision" in app.error[0].value
     assert ui.get_workflow().store.get(run_id) is None
 
 
@@ -326,13 +341,18 @@ def test_pasted_letter_opens_on_the_review_page_and_reaches_the_log(app):
     assert "mira.brandt@grid1.example.org" in text  # original names, from this session only
     assert text.count("<mark") == 1
     submit(app, "approve", "Checked the letter")
+    # AppTest runs the page that switch_page left from, so read the message the review page
+    # shows next.
+    assert "drafts from an uploaded letter do not change the CEO report" in (
+        app.session_state["review_message"][1])
     record = workflow.store.get(run_id)
     assert record["source_id"] == run_id.split(":", 1)[1] and record["evidence_status"] == "RED"
 
     open_page(app, "portfolio")
-    assert portfolio(app)[GREEN]["Review"] == "Not assessed"  # a separate check
+    assert portfolio(app)[GREEN]["Approval"] == "Not assessed"  # a separate check
     open_page(app, "decision_log")
-    assert list(app.dataframe[0].value["run_id"]) == [run_id]
+    assert [(r["ID"], r["Decision"]) for r in decision_log(app)] == [(GREEN, "Approved")]
+    assert run_id in to_csv(workflow.store.all())  # the run ID stays in the download
 
 
 def test_letter_needs_the_synthetic_confirmation(app):
@@ -368,7 +388,7 @@ def test_app_shows_only_the_chosen_split(tmp_path, monkeypatch):
         shown = portfolio(app)
         assert len(shown) == 10
         assert "SYN2-11" not in shown and "SYN2-01" in shown
-        assert "Showing only the dev projects" in "\n".join(c.value for c in app.caption)
+        assert "Showing the development projects only" in "\n".join(c.value for c in app.caption)
     finally:
         st.cache_resource.clear()
 
@@ -407,6 +427,14 @@ def test_fonts_are_self_hosted_and_licensed():
         assert "SIL Open Font License, Version 1.1" in licence
 
 
+def blend(colour, opacity, background):
+    """A colour drawn with an opacity over a background, as a hex value."""
+    def channels(value):
+        return [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * opacity + b * (1 - opacity)):02X}"
+                         for c, b in zip(channels(colour), channels(background)))
+
+
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_users_can_switch_between_light_and_dark(mode):
     """Both sections must exist, or Streamlit hides the light/dark choice in the menu. The
@@ -423,15 +451,19 @@ def test_users_can_switch_between_light_and_dark(mode):
     for surface in (background, colours["secondaryBackgroundColor"]):
         assert contrast(colours["textColor"], surface) >= 4.5
         assert contrast(colours["linkColor"], surface) >= 4.5
+        # Streamlit draws st.caption in the text colour at 60% opacity.
+        assert contrast(blend(colours["textColor"], 0.6, surface), surface) >= 4.5
     # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own fill,
     # which Streamlit draws in the secondary background colour.
     for surface in (background, colours["secondaryBackgroundColor"]):
         assert contrast(colours["borderColor"], surface) >= 3
 
 
-def test_offline_model_name_is_shown_in_the_log(app):
+def test_offline_model_name_is_in_the_log_download(app):
     assess(app)
     choose(app, GREEN)
     submit(app, "approve", "")
     open_page(app, "decision_log")
-    assert list(app.dataframe[0].value["model"]) == [NO_MODEL["offline"]]
+    assert not app.dataframe  # the page shows a short table; the CSV keeps every field
+    rows = list(csv.DictReader(io.StringIO(to_csv(ui.get_workflow().store.all()))))
+    assert [row["model"] for row in rows] == [NO_MODEL["offline"]]

@@ -9,8 +9,8 @@ from mvp.config import settings
 from mvp.graph import ReviewWorkflow, load_cases, redact_case
 from mvp.letters import is_upload
 from mvp.pii import PLACEHOLDER_RE
-from mvp.views import (NO_TRANSLATION, TRANSLATION_NOTE, chip_html, friendly_error,
-                       project_states, upload_states)
+from mvp.views import (NO_TRANSLATION, TRANSLATION_NOTE, friendly_error, project_states,
+                       upload_states)
 
 log = logging.getLogger(__name__)
 
@@ -100,10 +100,6 @@ def show_error(error):
     """Show a plain message and log only the type of error, not its text."""
     log.error("UI error: error=%s", type(error).__name__)
     st.error(friendly_error(error), icon=":material/error:")
-
-
-def show_chip(status, rejected=False):
-    st.html(chip_html(status, rejected))
 
 
 def show_text(text, language="en", width="stretch"):

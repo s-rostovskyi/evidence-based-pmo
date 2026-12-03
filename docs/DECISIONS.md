@@ -116,6 +116,10 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-03 | Keep the upper-case status codes (RED, AMBER, GREEN, NO EVIDENCE) as chip labels; only the chip style changes. | The same codes are used in the API, the decision log, the CSV export and Tableau, so changing them would break consistency for a cosmetic gain. |
 | 2026-12-03 | Serve the tab icon and all fonts from mvp/static instead of Google's servers. | Requests to Google send visitors' IP addresses to Google, and offline mode must work without internet. |
 | 2026-12-03 | Replace Streamlit's running-man status icon with a plain spinner, using one CSS rule on its data-testid. | Streamlit 1.67 has no setting for it, ui.hideTopBar also hides the menu with the theme switch, and the default icon does not fit a calm B2B tool. |
+| 2026-12-03 | Set the light-mode text colour to #0D151D. | Streamlit draws captions at 60% opacity; with #17212B they had 4.34:1 on the page and 4.21:1 in the sidebar, below WCAG AA. #0D151D gives 4.79:1 and 4.65:1. |
+| 2026-12-03 | Show a review error inside the decision form, under the Approve and Reject buttons; the success message stays at the top. | The error appeared about 1,450 px above the buttons, so a reviewer saw no reaction to the click. |
+| 2026-12-03 | The Decision log page shows seven columns (time, project, ID, status, decision, reviewer, comment); the CSV download keeps every field, including the run ID. | The full table needed horizontal scrolling and hid the decision. The CSV stays the audit record and is unchanged. |
+| 2026-12-03 | Treat the 50% focus ring and the 28 px navigation targets as known Streamlit limits, documented in mvp/mvp_documentation.md, instead of adding CSS on Streamlit's elements. | Both pass WCAG 2.1 AA; a fix would need a second exception to the rule against CSS on Streamlit's internals. |
 
 ## Alternatives considered
 

@@ -154,11 +154,11 @@ def test_reject_with_a_comment(workflow, config):
 
 
 @pytest.mark.parametrize("project_id, decision, comment, message", [
-    (GREEN, "reject", "", "required to reject"),
-    (RED, "reject", "  \n", "required to reject"),
-    (RED, "approve", "", "required to approve a RED"),
-    (RED, "approve", " \t ", "required to approve a RED"),
-    (RED, "approve", None, "required to approve a RED"),
+    (GREEN, "reject", "", "comment to reject this status"),
+    (RED, "reject", "  \n", "comment to reject this status"),
+    (RED, "approve", "", "comment to approve a RED status"),
+    (RED, "approve", " \t ", "comment to approve a RED status"),
+    (RED, "approve", None, "comment to approve a RED status"),
 ])
 def test_missing_comment_is_refused(workflow, project_id, decision, comment, message):
     run = workflow.start(project_id)
@@ -175,9 +175,9 @@ def test_missing_comment_is_refused(workflow, project_id, decision, comment, mes
     (None, "'approve' or 'reject'"),
     ("approve", "'approve' or 'reject'"),
     ({"decision": "Approve", "reviewer": "R"}, "'approve' or 'reject'"),
-    ({"decision": "approve"}, "reviewer is required"),
-    ({"decision": "approve", "reviewer": "  "}, "reviewer is required"),
-    ({"decision": "approve", "reviewer": 7}, "reviewer is required"),
+    ({"decision": "approve"}, "Enter your name"),
+    ({"decision": "approve", "reviewer": "  "}, "Enter your name"),
+    ({"decision": "approve", "reviewer": 7}, "Enter your name"),
 ])
 def test_other_invalid_reviews_are_refused(answer, message):
     assert message in review_problem(answer, "GREEN")

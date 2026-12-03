@@ -96,12 +96,12 @@ def review_problem(answer, evidence_status):
     if not isinstance(answer, dict) or answer.get("decision") not in ("approve", "reject"):
         return "The decision must be 'approve' or 'reject'"
     if not text(answer.get("reviewer")):
-        return "A reviewer is required"
+        return "Enter your name to record the decision"
     if not text(answer.get("comment")):
         if answer["decision"] == "reject":
-            return "A comment is required to reject a status"
+            return "Add a comment to reject this status"
         if evidence_status == "RED":
-            return "A comment is required to approve a RED status"
+            return "Add a comment to approve a RED status"
     return None
 
 

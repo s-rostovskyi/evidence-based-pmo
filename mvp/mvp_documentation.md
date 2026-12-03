@@ -178,5 +178,6 @@ The Round 1 n8n proof of concept showed that an LLM can find a commissioning dat
 - Redaction was tested only on synthetic text; unusual name spellings will be missed sometimes.
 - There is no sign-in; reviewers type their names. Checkpoints are not deleted after a decision yet. The daily budget resets on restart.
 - The judge is lenient (kappa 0.0) and does not replace human review.
+- Two accessibility limits come from Streamlit and cannot be changed through the theme. The keyboard focus ring is the accent colour at 50% opacity: 2.39:1 against the page in light mode and 1.88:1 in dark mode (measured 2026-12-03). It is visible, which WCAG 2.1 AA requires, but below the 3:1 that WCAG 2.2 asks for at level AAA. Navigation links and the app menu are 28 px high and buttons 40 px: above the 24 px of WCAG 2.2 (2.5.8, AA), below the 44 px of WCAG 2.1 (2.5.5, AAA). Fixing either would need CSS on Streamlit's own elements, which the project avoids (CLAUDE.md).
 - EEG deadlines in the data are invented; the real rule per project needs legal confirmation.
 - **A pilot must prove:** at least 30 minutes saved per project each week against a measured baseline, red recall of at least 0.9 and precision of at least 0.6 on real projects (estimates, see `docs/roi_risk_assessment.md`), redaction quality on real letters, and that reviewers actually read the sources.

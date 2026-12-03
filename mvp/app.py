@@ -41,12 +41,13 @@ page = st.navigation([
 ])
 
 with st.sidebar:
-    st.caption("SYNTHETIC data. A person decides. The AI drafts and cites.")
+    st.caption("Synthetic data. The AI drafts and cites; a person decides.")
 
 try:
     if settings().project_split:
-        st.sidebar.caption(f"Showing only the {settings().project_split} projects "
-                           "(PMO_PROJECT_SPLIT).")
+        split = {"dev": "development"}.get(settings().project_split,
+                                          settings().project_split)
+        st.sidebar.caption(f"Showing the {split} projects only.")
     if settings().llm_backend == "offline":
         st.warning(OFFLINE_BANNER, icon=":material/warning:")
     st.title(page.title)

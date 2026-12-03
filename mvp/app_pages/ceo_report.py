@@ -1,11 +1,9 @@
 """CEO report: approved current statuses only."""
 from datetime import datetime, timezone
-from html import escape
-
 import streamlit as st
 
 from mvp.ui import get_states, show_text, show_translation
-from mvp.views import buffer_text, ceo_report, chip_html, footnote, report_markdown
+from mvp.views import ceo_report, footnote, report_line_html, report_markdown, source_html
 
 report = ceo_report(get_states())
 
@@ -23,17 +21,16 @@ st.download_button("Download report (Markdown)", report_markdown(report, created
                    icon=":material/download:", on_click="ignore", key="download_report")
 
 for section in report["sections"]:
-    st.header(section["title"])
     if not section["lines"]:
-        st.write("No projects.")
+        # An empty section is one line, not a heading over nothing.
+        st.markdown(f"**{section['title']}.** {section['empty']}")
+        continue
+    st.header(section["title"])
     for line in section["lines"]:
         with st.container(border=True):
-            # One HTML block keeps the chip next to the project name.
-            title = f"{line['project']} | Buffer: {buffer_text(line['buffer_days'])}"
-            st.html(f"<p style=\"margin:0\">{chip_html(line['status'])}&nbsp; "
-                    f"{escape(title)}</p>")
+            st.html(report_line_html(line))
             show_text(line["rationale"])
-            show_text(f"Source: {line['source_id']}")
+            st.html(source_html(line["source_id"]))
             show_translation(line["quote_en"])
 
 st.caption(footnote(report))

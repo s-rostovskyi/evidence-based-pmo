@@ -60,7 +60,8 @@ weight = "500"
 primaryColor = "#1F5A7A"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F3F5F8"
-textColor = "#17212B"
+# Dark enough that st.caption, which Streamlit draws at 60% opacity, still has 4.5:1.
+textColor = "#0D151D"
 linkColor = "#1F5A7A"
 # Input and button borders need 3:1 (WCAG 1.4.11). This also darkens container borders.
 borderColor = "#808D9A"

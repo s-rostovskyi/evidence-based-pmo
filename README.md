@@ -6,6 +6,22 @@ An AI assistant that helps the project management office (PMO) of a solar and ba
 
 > **Status:** working MVP (Round 2), built and tested on **synthetic** data. A project manager approves or rejects every status in the review app, and every decision is logged. The client is fictional, and all project documents are **synthetic**. Market data comes from a **real** public registry. Round 1 delivered the proof of concept (n8n and LangSmith).
 
+## Round 2 submission
+
+| Deliverable | File | Status |
+|---|---|---|
+| Use case definition | [use_case_definition.md](use_case_definition.md) | Done |
+| POC export, documentation and screenshots | [n8n/workflow.json](n8n/workflow.json), [n8n/poc_documentation.md](n8n/poc_documentation.md), [n8n/screenshots/](n8n/screenshots/) | Done (Round 1 POC) |
+| ROI and risk assessment | [docs/roi_risk_assessment.md](docs/roi_risk_assessment.md) | Done (figures are estimates unless sourced) |
+| EU AI Act assessment | [docs/eu_ai_act_compliance.md](docs/eu_ai_act_compliance.md) | Done (working assessment; legal review needed before a pilot) |
+| GDPR documentation | [docs/gdpr_documentation.md](docs/gdpr_documentation.md) | Done (working assessment; DPO review needed before a pilot) |
+| Strategic plan | [docs/strategic_plan.md](docs/strategic_plan.md) | Done |
+| Presentation | presentation.pdf | Added before the presentation on 2026-12-04 |
+| Working MVP and documentation | [mvp/](mvp/), [mvp/mvp_documentation.md](mvp/mvp_documentation.md) | Done (tested on synthetic data) |
+| MVP demo recording | Not yet in the repository | Added before the presentation on 2026-12-04 |
+| Round 1 decision | [feedback/round1_decision.md](feedback/round1_decision.md) | Done |
+| Round 1 materials | [research/](research/), [dashboard/](dashboard/), [n8n/](n8n/), [langsmith/](langsmith/), [cost_estimation/](cost_estimation/) | Done (Round 1) |
+
 ![Dashboard with real market data and synthetic project data](dashboard/dashboard_screenshot.png)
 
 ## The problem

@@ -4,7 +4,7 @@
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. The use case definition and the POC documentation are written. The demo video is recorded. Still open: the presentation.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. The use case definition and the POC documentation are written. The demo video is recorded. The presentation is added as presentation.pdf.
 
 ## Done
 
@@ -34,6 +34,7 @@
 - **MVP documentation:** [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md) covers what the MVP does, the architecture, the technologies, installation, offline mode, configuration, error handling, measured results, limits and what a pilot must prove.
 - **Review app design (merged into `round2-mvp` on 2026-12-03):** theme option A (Navy ledger) in light and dark mode, which users switch in the app menu. The product logo (wordmark, `st.logo`) sits above the page navigation and shrinks to the icon when the sidebar is collapsed; the line "Portfolio status with cited evidence" is shown under the navigation. Page titles are set to 2rem (all six heading sizes in `config.toml`), so they no longer dominate the page. Fonts (IBM Plex Sans and Mono) and the tab icon are self-hosted in `mvp/static/`, so nothing is loaded from Google. Statuses are tinted evidence chips with a dot and a text label, and four tiles above the portfolio count reported GREEN with evidence RED, at risk, no evidence and on track. Project review has a header with both statuses, the facts in the code font, and review errors directly under the Approve and Reject buttons. In the CEO report all sections look the same: a label with a count, then the project cards, or one line saying that there is no approved project. The Decision log page shows seven columns (time, project, ID, status, decision, reviewer, comment); the CSV download keeps every field. Error messages and page texts were reworded in plain English with the same terms everywhere ("AI model", "Approved"/"Rejected"). WCAG 2.1 AA contrast was checked with `contrast()` in `mvp/views.py` in both modes and is covered by tests; the light text colour was darkened so captions reach 4.5:1. Two known Streamlit limits (focus ring, target size) are listed in `mvp/mvp_documentation.md`. Screenshots at 1920, 1366 and 1280 px in both modes show nothing cut off and no horizontal scrolling.
 - **MVP demo video (2026-12-04):** [`mvp/demo/mvp_demo_synthetic.mp4`](../mvp/demo/mvp_demo_synthetic.mp4), 3:53, 1600x900, dark mode, with English captions and a [scene list](../mvp/demo/README.md). It was recorded with the live AI model on all 30 synthetic projects; the drafts of all 30 matched the reference statuses before recording. Six statuses were approved by "Demo reviewer" in advance. The browser steps were scripted with Playwright. The narration is AI-generated with ElevenLabs (voice Daniel), which the video's README and the MVP documentation state. A frame every 5 seconds was checked: the video shows only the app with synthetic data, with no browser interface, file paths or real personal data.
+- **Presentation:** presentation.pdf, 11 talk slides and 3 backup slides, in the Navy ledger colours of the review app with the product logo (icon on the title slide and in the footer). It plays the recorded demo video on slide 5. All figures come from the ROI and risk assessment, the MVP results and the compliance documents, and synthetic data is labelled on the slides.
 
 ## Next
 
@@ -85,7 +86,7 @@
 - [x] Write `strategic_plan.md`.
 - [x] Write [`use_case_definition.md`](../use_case_definition.md).
 - [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
-- [ ] Prepare the presentation.
+- [x] Prepare the presentation: [presentation.pdf](../presentation.pdf).
 
 ## Blockers
 

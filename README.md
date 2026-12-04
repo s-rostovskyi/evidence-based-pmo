@@ -16,7 +16,7 @@ An AI assistant that helps the project management office (PMO) of a solar and ba
 | EU AI Act assessment | [docs/eu_ai_act_compliance.md](docs/eu_ai_act_compliance.md) | Done (working assessment; legal review needed before a pilot) |
 | GDPR documentation | [docs/gdpr_documentation.md](docs/gdpr_documentation.md) | Done (working assessment; DPO review needed before a pilot) |
 | Strategic plan | [docs/strategic_plan.md](docs/strategic_plan.md) | Done |
-| Presentation | presentation.pdf | Added before the presentation on 2026-12-04 |
+| Presentation | [presentation.pdf](presentation.pdf) | Done (11 slides + 3 backup slides; the demo video is played on slide 5) |
 | Working MVP and documentation | [mvp/](mvp/), [mvp/mvp_documentation.md](mvp/mvp_documentation.md) | Done (tested on synthetic data) |
 | MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (3:53, English captions), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). Narration voice: AI-generated with ElevenLabs (free plan, non-commercial use with attribution), model eleven_multilingual_v2, voice Daniel. |
 | Round 1 decision | [feedback/round1_decision.md](feedback/round1_decision.md) | Done |

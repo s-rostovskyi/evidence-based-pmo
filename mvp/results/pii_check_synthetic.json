@@ -1,0 +1,83 @@
+{
+  "data_label": "synthetic",
+  "data_file": "data/project_documents_v2_synthetic.json",
+  "projects": 30,
+  "documents": 216,
+  "documents_by_language": {"en": 123, "de": 93},
+  "known_values": {"name": 83, "email": 90, "phone": 87},
+  "deny_list": "all author names in the synthetic data (production: contacts directory)",
+  "leak_definition": "a redacted document still contains a known full name, e-mail address or phone number",
+  "settings": {
+    "ner_first_pass_only": "NER per document, no second pass, no deny-list",
+    "ner_only": "NER plus the second pass over the project, no deny-list",
+    "with_deny_list": "NER, the second pass and the deny-list (used by the app)"
+  },
+  "ner_first_pass_only": {
+    "documents_with_leak": 13,
+    "by_language": {"en": 13, "de": 0},
+    "leaked_documents": [
+      "SYN2-03-MINUTES-1 (en): name",
+      "SYN2-03-REPORT-1 (en): name",
+      "SYN2-03-REPORT-2 (en): name",
+      "SYN2-03-REPORT-3 (en): name",
+      "SYN2-07-MINUTES-1 (en): name",
+      "SYN2-07-REPORT-1 (en): name",
+      "SYN2-07-REPORT-2 (en): name",
+      "SYN2-07-REPORT-3 (en): name",
+      "SYN2-15-MINUTES-1 (en): name",
+      "SYN2-15-REPORT-1 (en): name",
+      "SYN2-15-REPORT-2 (en): name",
+      "SYN2-15-REPORT-3 (en): name",
+      "SYN2-23-MINUTES-1 (en): name"
+    ],
+    "dates_removed": {"en": 0, "de": 0},
+    "non_names_redacted_as_person": {"en": [], "de": []},
+    "dropped_by_safety_net": {
+      "en": [],
+      "de": [
+        "PHONE_NUMBER: 04.07.2027 (x1)",
+        "PHONE_NUMBER: 04.12.2027 (x1)",
+        "PHONE_NUMBER: 06.07.2027 (x1)",
+        "PHONE_NUMBER: 08.07.2027 (x1)",
+        "PHONE_NUMBER: 08.09.2027 (x1)",
+        "PHONE_NUMBER: 09.09.2027 (x1)"
+      ]
+    }
+  },
+  "ner_only": {
+    "documents_with_leak": 0,
+    "by_language": {"en": 0, "de": 0},
+    "leaked_documents": [],
+    "dates_removed": {"en": 0, "de": 0},
+    "non_names_redacted_as_person": {"en": [], "de": []},
+    "dropped_by_safety_net": {
+      "en": [],
+      "de": [
+        "PHONE_NUMBER: 04.07.2027 (x1)",
+        "PHONE_NUMBER: 04.12.2027 (x1)",
+        "PHONE_NUMBER: 06.07.2027 (x1)",
+        "PHONE_NUMBER: 08.07.2027 (x1)",
+        "PHONE_NUMBER: 08.09.2027 (x1)",
+        "PHONE_NUMBER: 09.09.2027 (x1)"
+      ]
+    }
+  },
+  "with_deny_list": {
+    "documents_with_leak": 0,
+    "by_language": {"en": 0, "de": 0},
+    "leaked_documents": [],
+    "dates_removed": {"en": 0, "de": 0},
+    "non_names_redacted_as_person": {"en": [], "de": []},
+    "dropped_by_safety_net": {
+      "en": [],
+      "de": [
+        "PHONE_NUMBER: 04.07.2027 (x1)",
+        "PHONE_NUMBER: 04.12.2027 (x1)",
+        "PHONE_NUMBER: 06.07.2027 (x1)",
+        "PHONE_NUMBER: 08.07.2027 (x1)",
+        "PHONE_NUMBER: 08.09.2027 (x1)",
+        "PHONE_NUMBER: 09.09.2027 (x1)"
+      ]
+    }
+  }
+}

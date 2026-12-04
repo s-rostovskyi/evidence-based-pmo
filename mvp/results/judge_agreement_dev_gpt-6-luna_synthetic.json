@@ -1,0 +1,23 @@
+{
+  "data_label": "synthetic",
+  "candidate": "gpt-6-luna",
+  "judge": "openai:gpt-5.4-mini",
+  "rationale_supported": {
+    "pairs": 10,
+    "agreement": 0.9,
+    "cohens_kappa": 0.0,
+    "both_true": 9,
+    "both_false": 0,
+    "human_true_judge_false": 0,
+    "human_false_judge_true": 1
+  },
+  "translation_faithful": {
+    "pairs": 9,
+    "agreement": 1.0,
+    "cohens_kappa": null,
+    "both_true": 9,
+    "both_false": 0,
+    "human_true_judge_false": 0,
+    "human_false_judge_true": 0
+  }
+}

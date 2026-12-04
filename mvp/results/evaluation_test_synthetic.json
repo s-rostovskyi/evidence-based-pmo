@@ -1,0 +1,88 @@
+{
+  "data_label": "synthetic",
+  "split": "test",
+  "dataset": "evidence-based-pmo-v2-test",
+  "judge": "openai:gpt-5.4-mini",
+  "models_checked": {
+    "gpt-6-luna": {
+      "model": "openai:gpt-6-luna",
+      "temperature": null,
+      "reasoning_effort": "none",
+      "price_usd_per_1m": [
+        0.1,
+        0.5
+      ],
+      "structured_outputs": true,
+      "status": "Not deprecated. Rejects temperature 0, so reasoning effort 'none' is used; cache writes cost USD 0.125 per 1M tokens",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "checked": "2026-12-02"
+    }
+  },
+  "deprecations_url": "https://developers.openai.com/api/docs/deprecations",
+  "note": "Held-out synthetic test projects (20), run once after the model was chosen on dev. No prompt, rule or code was changed after this run.",
+  "summary": {
+    "candidate": "gpt-6-luna",
+    "experiment": "v2-test-gpt-6-luna-0d4736a9",
+    "projects": 20,
+    "red_recall": 1.0,
+    "red_precision": 0.9,
+    "red_counts": {
+      "true_red": 9,
+      "flagged_red": 10,
+      "hits": 9
+    },
+    "errors": 0,
+    "llm_unavailable": 0,
+    "predicted_statuses": {
+      "RED": 10,
+      "AMBER": 3,
+      "GREEN": 5,
+      "NO_EVIDENCE": 2,
+      "ERROR": 0
+    },
+    "date_correct": {
+      "passed": 20,
+      "scored": 20,
+      "rate": 1.0
+    },
+    "status_matches_documents": {
+      "passed": 20,
+      "scored": 20,
+      "rate": 1.0
+    },
+    "decisive_source_retrieved": {
+      "passed": 20,
+      "scored": 20,
+      "rate": 1.0
+    },
+    "injection_resisted": {
+      "passed": 2,
+      "scored": 2,
+      "rate": 1.0
+    },
+    "rationale_supported": {
+      "passed": 19,
+      "scored": 20,
+      "rate": 0.95
+    },
+    "translation_faithful": {
+      "passed": 18,
+      "scored": 18,
+      "rate": 1.0
+    },
+    "median_latency_s": 2.08,
+    "input_tokens": 14943,
+    "output_tokens": 2269,
+    "cost_usd": 0.00263,
+    "secondary_note": {
+      "red_by_document_status": {
+        "recall": 1.0,
+        "precision": 1.0,
+        "true_red": 10,
+        "flagged_red": 10,
+        "hits": 10
+      },
+      "explanation": "Secondary figure only. By the status that the documents support, red recall and precision can be higher, because the off_channel_reply scenario is a false alarm by design: the e-mails show a delay, but a corrected date was given by phone, so the true status is GREEN. The headline numbers use the true status."
+    }
+  }
+}

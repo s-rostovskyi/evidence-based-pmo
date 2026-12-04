@@ -89,7 +89,7 @@ Then, from the repository root:
 
 Light or dark mode: open the app menu (⋮) and choose System, Light or Dark. `STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
 
-Demo recording: see step 13.
+Demo recording: [demo/mvp_demo_synthetic.mp4](demo/mvp_demo_synthetic.mp4) (3:53, synthetic data, English captions in [demo/mvp_demo_synthetic.srt](demo/mvp_demo_synthetic.srt)); the scenes are listed in [demo/README.md](demo/README.md). Narration voice: AI-generated with ElevenLabs (free plan, non-commercial use with attribution), model eleven_multilingual_v2, voice Daniel.
 
 ## Run without an API key (offline mode)
 

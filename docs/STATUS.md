@@ -1,10 +1,10 @@
 # Project status
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 **Current milestone:** Round 2, working MVP and supporting documents
 
-**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. The use case definition and the POC documentation are written. Still open: the demo recording and the presentation.
+**Summary:** Round 1 is complete, and the sector, client profile and use case stay the same. The Round 1 decision is ready, along with drafts of the ROI and risk assessment, the EU AI Act assessment and the GDPR documentation. The Round 2 MVP is built and documented ([MVP documentation](../mvp/mvp_documentation.md)): evidence rules, LLM module, personal data redaction, retrieval, review workflow, decision log, review app, new-letter check, local API and a LangSmith evaluation, all tested on synthetic data. Dependencies are pinned. The use case definition and the POC documentation are written. The demo video is recorded. Still open: the presentation.
 
 ## Done
 
@@ -33,6 +33,7 @@
 - **Local setup:** `requirements.txt` pins the direct dependencies of the MVP and the Round 1 scripts to the tested versions (Python 3.14.3). The Round 1 evaluation script imports and starts with them (dry run without API calls). A fresh-clone check on 2026-12-03 followed `mvp/mvp_documentation.md` in a new folder and venv: the install took 8.2 minutes, the versioned spaCy commands worked, the app started in offline mode with an empty `.env` (offline banner, 30 of 30 projects assessed), and all 401 tests passed. The Hugging Face models were already in the user-wide cache on this machine, so their first download was not part of the check. `tableauhyperapi` installed from its Round 1 pin, but the dashboard build script was not run.
 - **MVP documentation:** [`mvp/mvp_documentation.md`](../mvp/mvp_documentation.md) covers what the MVP does, the architecture, the technologies, installation, offline mode, configuration, error handling, measured results, limits and what a pilot must prove.
 - **Review app design (merged into `round2-mvp` on 2026-12-03):** theme option A (Navy ledger) in light and dark mode, which users switch in the app menu. The product logo (wordmark, `st.logo`) sits above the page navigation and shrinks to the icon when the sidebar is collapsed; the line "Portfolio status with cited evidence" is shown under the navigation. Page titles are set to 2rem (all six heading sizes in `config.toml`), so they no longer dominate the page. Fonts (IBM Plex Sans and Mono) and the tab icon are self-hosted in `mvp/static/`, so nothing is loaded from Google. Statuses are tinted evidence chips with a dot and a text label, and four tiles above the portfolio count reported GREEN with evidence RED, at risk, no evidence and on track. Project review has a header with both statuses, the facts in the code font, and review errors directly under the Approve and Reject buttons. In the CEO report all sections look the same: a label with a count, then the project cards, or one line saying that there is no approved project. The Decision log page shows seven columns (time, project, ID, status, decision, reviewer, comment); the CSV download keeps every field. Error messages and page texts were reworded in plain English with the same terms everywhere ("AI model", "Approved"/"Rejected"). WCAG 2.1 AA contrast was checked with `contrast()` in `mvp/views.py` in both modes and is covered by tests; the light text colour was darkened so captions reach 4.5:1. Two known Streamlit limits (focus ring, target size) are listed in `mvp/mvp_documentation.md`. Screenshots at 1920, 1366 and 1280 px in both modes show nothing cut off and no horizontal scrolling.
+- **MVP demo video (2026-12-04):** [`mvp/demo/mvp_demo_synthetic.mp4`](../mvp/demo/mvp_demo_synthetic.mp4), 3:53, 1600x900, dark mode, with English captions and a [scene list](../mvp/demo/README.md). It was recorded with the live AI model on all 30 synthetic projects; the drafts of all 30 matched the reference statuses before recording. Six statuses were approved by "Demo reviewer" in advance. The browser steps were scripted with Playwright. The narration is AI-generated with ElevenLabs (voice Daniel), which the video's README and the MVP documentation state. A frame every 5 seconds was checked: the video shows only the app with synthetic data, with no browser interface, file paths or real personal data.
 
 ## Next
 
@@ -67,7 +68,7 @@
 - [x] Run the retrieval test and add the results to the ROI and risk assessment (risk T2).
 - [x] Check the Round 1 evaluation script with the new package versions (it imports and starts; dry run without API calls), then pin the versions in `requirements.txt`.
 - [x] Write `mvp/mvp_documentation.md`.
-- [ ] Record a demo (step 13).
+- [x] Record a demo (step 13).
 
 ### Dashboard and POC
 

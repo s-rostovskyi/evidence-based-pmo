@@ -87,7 +87,7 @@
 - [x] Write `strategic_plan.md`.
 - [x] Write [`use_case_definition.md`](../use_case_definition.md).
 - [x] Update the business case in `README.md` and the 30-minute saving described as the base case in `timeline_estimate.md`.
-- [x] Prepare the presentation: [presentation.pdf](../presentation.pdf).
+- [x] Prepare the presentation: [presentation.pdf](../presentation.pdf) (v3, visual redesign, 4 Dec).
 
 ## Blockers
 

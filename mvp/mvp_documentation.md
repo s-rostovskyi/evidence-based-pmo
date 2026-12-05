@@ -32,7 +32,7 @@ flowchart TD
 - **The stop.** LangGraph's `interrupt` pauses every run at `human_review`. The checkpoint is saved in SQLite, so an open review survives a restart.
 - **Presidio and retrieval.** Both run locally, before anything is sent to OpenAI. The LLM sees at most 4 redacted documents. The rules always check all redacted documents, so a newer e-mail that retrieval missed still blocks an old date.
 
-Code: `mvp/graph.py` (workflow), `mvp/pii.py`, `mvp/retrieval.py`, `mvp/llm.py`, `mvp/rules.py`, `mvp/store.py` (decision log), `mvp/app.py` and `mvp/app_pages/` (Streamlit), `mvp/api.py` (FastAPI), `mvp/letters.py` (new letters), `mvp/evaluate.py` (LangSmith evaluation).
+Code: `mvp/graph.py` (workflow), `mvp/pii.py`, `mvp/retrieval.py`, `mvp/llm.py`, `mvp/rules.py`, `mvp/store.py` (decision log), `mvp/app.py` and `mvp/app_pages/` (Streamlit), `mvp/api.py` (FastAPI), `mvp/mcp_server.py` (read-only MCP server), `mvp/letters.py` (new letters), `mvp/evaluate.py` (LangSmith evaluation).
 
 ## Which technology does which job, and why
 
@@ -45,6 +45,7 @@ Code: `mvp/graph.py` (workflow), `mvp/pii.py`, `mvp/retrieval.py`, `mvp/llm.py`,
 | OpenAI `gpt-6-luna` (primary, reasoning effort `none`) and `gpt-5.4-mini` (fallback) | Extract date, quote, English translation and rationale as structured output | On the synthetic dev split all candidates scored the same; `gpt-6-luna` was the cheapest, is not deprecated, and is OpenAI's listed replacement for `gpt-4o-mini` (shutdown 2027-01-14). See `docs/DECISIONS.md`. |
 | LangSmith | Evaluation of the whole workflow on synthetic datasets, with code evaluators and an LLM judge (`gpt-5.4-mini`) | Repeatable experiments with latency, tokens and cost. Only evaluation runs on synthetic data are traced; the app and API keep tracing off. |
 | FastAPI | Local API: `POST /assess`, `GET /decisions`, `GET /health` | Lets another local tool, such as n8n, request drafts. It cannot approve. |
+| MCP Python SDK (`mcp` 2.3.0, `MCPServer`, formerly FastMCP) | Read-only MCP server with two tools: `get_portfolio_status` and `get_project_evidence` | Lets an MCP client such as Claude Desktop answer questions about approved statuses, with their sources. It has no tool that can change, approve or reject a status. |
 | SQLite | Decision log and workflow checkpoints | No server needed for an MVP; the log refuses invalid decisions at database level. |
 
 ## Install and run from a fresh clone
@@ -82,6 +83,7 @@ Then, from the repository root:
 |---|---|
 | Review app | `streamlit run mvp/app.py` (opens <http://localhost:8501>; the first start can take about a minute) |
 | Local API | `uvicorn mvp.api:app --host 127.0.0.1 --port 8000` (docs at <http://127.0.0.1:8000/docs>) |
+| MCP server | `python -m mvp.mcp_server` (stdio; normally started by an MCP client, see [MCP server](#mcp-server-read-only)) |
 | Tests | `python -m pytest mvp/tests` (about 4 minutes; no network, no key) |
 | Retrieval check | `python -m mvp.eval_retrieval` (also downloads the English cross-encoder on first use) |
 | Redaction check | `python -m mvp.eval_pii` |
@@ -103,6 +105,41 @@ In offline mode, simple text patterns replace the LLM. Everything else is the re
 4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED.
 
 The yellow banner "OFFLINE TEST MODE: no AI model is used. Results come from simple text patterns and must not be used for decisions." is shown on every page, each draft says that it was made without an AI model, and the CEO report download carries a warning. Offline drafts have no English translation.
+
+## MCP server (read-only)
+
+`mvp/mcp_server.py` gives an MCP client read access to the decision log. It has exactly two tools:
+
+| Tool | Returns |
+|---|---|
+| `get_portfolio_status()` | Each project with its reported status, its latest approved evidence status (date, buffer, source ID, model), `superseded_by_newer_run` and a `status_note`; projects without an approved status are listed separately |
+| `get_project_evidence(project_id)` | The approved statuses of one project, newest first, each with source ID, quote (original language and unchecked English translation) and rationale, plus `superseded_by_newer_run` and `status_note` for the newest one |
+
+Rules, the same as for the API and the Tableau export:
+
+- Only **approved** decisions are read. Rejected drafts, open drafts and runs with an uploaded letter (run IDs with `:UPLOAD-`) are left out.
+- No tool can change, approve or reject a status. The server uses only the read functions of `mvp/store.py`, opens the checkpoint database read-only to list run IDs (not the checkpoints themselves), does not call the LLM and does not create missing files. Both tools are marked read-only for the client.
+- The output has no reviewer, comment or review times. Quotes and rationales come from the decision log, which stores them with placeholders such as `<PERSON_1>`.
+- Every response carries `data_label: "synthetic"`, `ai_generated: true` and `model` (EU AI Act Art. 50(2)).
+- "Latest approved" is not always the CEO report's current status: the CEO report hides an approved status once a newer run is pending or rejected. `superseded_by_newer_run` is then `true`, and `status_note` names the newer run. Rejected runs come from the decision log; pending runs are not in the decision log, so they are read as runs in the checkpoint database without a recorded decision, as in the review app. Uploaded letters do not count.
+
+**Add it to Claude Desktop.** Open Settings → Developer → Edit config and add the server to `claude_desktop_config.json`. Replace `path/to/evidence-based-pmo` with the absolute path of your clone (Claude Desktop does not resolve relative paths). On macOS or Linux, the Python path is `.venv/bin/python`.
+
+```json
+{
+  "mcpServers": {
+    "evidence-based-pmo": {
+      "command": "path/to/evidence-based-pmo/.venv/Scripts/python.exe",
+      "args": ["-m", "mvp.mcp_server"],
+      "env": {
+        "PYTHONPATH": "path/to/evidence-based-pmo"
+      }
+    }
+  }
+}
+```
+
+Restart Claude Desktop. The server reads the decision log in `mvp/runtime/` by default; to read another runtime folder, add `"PMO_RUNTIME_DIR"` to `env`. It needs no API key. Tool answers are sent to the model provider of the MCP client, so use the server with synthetic data only; real project data would need a new data protection check first.
 
 ## Configuration
 

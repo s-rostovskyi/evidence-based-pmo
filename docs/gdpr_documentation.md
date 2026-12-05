@@ -2,11 +2,13 @@
 
 **Status:** draft for Round 2, 2026-12-02. This is a concept project. Everything here is a working assessment prepared for a pilot, not legal advice. A data protection officer (DPO) or lawyer must review it before any real data is processed.
 
+Updated 2026-12-05: flow F11 (read-only MCP server).
+
 **Scope:** the Evidence-Based PMO MVP (`mvp/`) and the pilot that would follow it at the fictional client, a Berlin solar and battery storage developer. The Round 1 n8n POC is covered where it differs.
 
 **Data used today:** synthetic and public only. The MVP refuses any project whose `data_label` is not `synthetic` (`redact_pii` step in `mvp/graph.py`). This guard stays in place now that redaction is built, until redaction has been checked on pilot data. The synthetic documents contain invented names, e-mail addresses and phone numbers on purpose, so that the personal data controls can be tested.
 
-**Labels used in this document:** "verified" means the point was checked against the linked source on 2026-12-02. "Assumption" means it is reasoned but not checked. "Open" means it must be answered before the pilot.
+**Labels used in this document:** "verified" means the point was checked against the linked source on 2026-12-02, unless another date is given. "Assumption" means it is reasoned but not checked. "Open" means it must be answered before the pilot.
 
 Related documents: [EU AI Act assessment](eu_ai_act_compliance.md), [ROI and risk assessment](roi_risk_assessment.md) (risk R2), [decision log](DECISIONS.md).
 
@@ -23,7 +25,7 @@ Related documents: [EU AI Act assessment](eu_ai_act_compliance.md), [ROI and ris
 | Automated decisions (Art. 22)? | No. A project manager approves or rejects every status, and the status concerns a project, not a person. |
 | Main transfer | Up to four pseudonymised documents per project (the grid operator e-mails chosen by retrieval) to OpenAI through the API. OpenAI Ireland Ltd is the contracting party for EEA customers; onward transfers rely on SCCs or an adequacy decision. |
 | Main control | Presidio pseudonymisation before every LLM call, retrieval that sends only the relevant documents, and no LangSmith tracing of raw documents. |
-| Biggest open points | EU data residency for the chosen OpenAI model, a transfer impact assessment, LangSmith's product-improvement opt-out, and a works agreement. |
+| Biggest open points | EU data residency for the chosen OpenAI model, a transfer impact assessment, LangSmith's product-improvement opt-out, a works agreement, and whether an MCP client may be used with real data (F11). |
 
 ---
 
@@ -36,6 +38,7 @@ Related documents: [EU AI Act assessment](eu_ai_act_compliance.md), [ROI and ris
 | OpenAI Ireland Ltd | Processor | [OpenAI DPA](https://openai.com/policies/data-processing-addendum/) (verified: updated 1 Dec 2025, effective 1 Jan 2026; OpenAI Ireland Ltd is the party for EEA and Swiss customers) | Receives pseudonymised excerpts and returns extracted evidence. Sub-processors are listed at platform.openai.com/subprocessors. |
 | LangChain (LangSmith) | Processor | [LangChain standard DPA](https://www.langchain.com/standard-dpa) (verified: SCCs Module 2, Irish law) | Stores traces and evaluation datasets. LangChain has no EU contracting entity ([regions FAQ](https://docs.langchain.com/langsmith/regions-faq), verified). |
 | Tableau (Salesforce) | Processor, pilot only | Salesforce DPA (open) | The dashboard reads the decision log export. Tableau **Public** is used only for synthetic data and must never receive real data, because it is public. |
+| Model provider of the MCP client (for example Anthropic for Claude Desktop) | Processor, only if the client uses a business plan; out of scope for the pilot until assessed (open) | For Anthropic business plans (Team, Enterprise, API): Commercial Terms, which incorporate the Anthropic DPA by reference; contracting party for EEA customers is Anthropic Ireland, Limited (verified 2026-12-05, [see section 8](#8-third-party-and-cross-border-transfers)) | Receives every tool answer of the MCP server as part of the chat. A consumer plan (Free, Pro, Max) is not a processor relationship and must not be used with client data. |
 | GitHub | Not a processor of client data | n/a | The repository is public and holds only synthetic and public data. |
 | Grid operators, authorities, landowners | Data subjects, not recipients | n/a | Their staff appear in correspondence. The system does not send anything to them. |
 
@@ -76,11 +79,13 @@ flowchart LR
         F --> G --> H --> I
         F -- "draft with placeholders, PENDING_PM_APPROVAL" --> API
         H -- "GET /decisions: no reviewer, comment or review times" --> API
+        H -- "approved statuses only, no reviewer data" --> MCP["mvp/mcp_server.py (MCP, stdio)<br/>read-only, started by the MCP client"]
     end
     D -- "pseudonymised excerpts (HTTPS)" --> E["OpenAI API<br/>OpenAI Ireland Ltd, processor"]
     E -- "date, quote, rationale" --> F
     C -. "traces of redacted LLM calls only" .-> L["LangSmith EU region<br/>GCP europe-west4"]
     I --> T["Tableau dashboard (pilot)<br/>CEO view"]
+    MCP -- "F11: tool answers with placeholders" --> M["MCP client and its model provider<br/>e.g. Claude Desktop, Anthropic"]
 ```
 
 | # | From | To | Data | Personal data after controls | Location |
@@ -95,8 +100,9 @@ flowchart LR
 | F8 | LLM calls | LangSmith | Inputs and outputs of the LLM call, latency, cost. Evaluation runs (`mvp/evaluate.py`, synthetic data only): the top-level run with the draft and the pseudonymised documents the LLM saw, plus the judge calls (`gpt-5.4-mini`) on the same text; the graph's steps are not traced. | Placeholders only, if tracing is limited to the LLM call | LangSmith EU (GCP europe-west4, verified) |
 | F9 | PM ("Check a new letter" page) | `load_project`, then F3–F6 | One pasted or uploaded letter (.txt, .eml or a PDF with a text layer, parsed locally; up to 20,000 characters and 2 MB), added to one project for one run as grid operator correspondence | The original letter is held in server memory for that browser session only (Streamlit session state and the file uploader) and is never written to disk. The workflow passes it in an `UntrackedValue` channel; the checkpoint holds only its redacted text. Run ID `<project>:UPLOAD-<timestamp>`, source ID `UPLOAD-<timestamp>`. The decision is recorded in the decision log (database), but is left out of the CSV export used by Tableau (`DecisionStore.export_csv`) and does not change the portfolio or the CEO report. | Client server |
 | F10 | Local client such as n8n | `POST /assess` on `mvp/api.py`, then F2–F5 | Request: a project ID only. The API does not accept documents; it reads them from the server's own data. Response: the draft status, source ID, quote, translation and rationale, always marked `PENDING_PM_APPROVAL`. The API has no way to approve or reject. `GET /decisions` returns decisions without reviewer, comment or review times; `GET /health` returns only the backend, the circuit state and the data label. | Placeholders such as `<PERSON_1>` in quote and rationale; no reviewer data | Client server (127.0.0.1) |
+| F11 | `mvp/mcp_server.py`, started by an MCP client such as Claude Desktop over stdio on the user's computer | The MCP client, and from there the client's model provider | `get_portfolio_status`: project ID, name, technology, capacity, deadline, planned commissioning date, reported status, and the latest approved evidence status with run ID, run and decision dates, expected date, buffer, source ID, model and report section, plus `superseded_by_newer_run` and `status_note` (which can name the run ID of a newer pending or rejected run). `get_project_evidence`: the same project fields and the approved statuses of one project with source ID, quote (original and English) and rationale. Only approved statuses; no rejected or open drafts, no uploaded-letter runs (`:UPLOAD-`). The server reads the decision log and, read-only, the run IDs in the checkpoint database. Every answer carries `data_label`, `ai_generated` and `model`. | No reviewer, comment or review-opening time; the decision time (`decided_at`) is included, without the reviewer. Quotes and rationales keep their placeholders such as `<PERSON_1>`. Organisation names, project names, dates and project context remain. | User's computer (server, stdio, no network port), then the model provider of the MCP client (outside the client environment) |
 
-**Design rule:** raw text never leaves the client environment. Only F4 and F8 cross to a processor, and both carry pseudonymised text.
+**Design rule:** raw text never leaves the client environment. Only F4, F8 and F11 cross to a recipient outside it, and all three carry pseudonymised text. F4 and F8 go to processors. F11 goes to the model provider of whichever MCP client the user runs, so it is allowed only with synthetic data until the checks in sections 8 and 12 are done.
 
 ---
 
@@ -109,6 +115,7 @@ flowchart LR
 | P3 | Monitoring and evaluation (LangSmith) | Check quality, latency and cost of AI calls; run evaluations | Pseudonymised excerpts in traces. The evaluation judge (`gpt-5.4-mini`) runs only on synthetic data. The Round 2 evaluation datasets (`mvp/evaluate.py`) hold only the project ID, project name, reported status and reference answers; the Round 1 datasets (`langsmith/run_evaluation.py`) hold the full synthetic v1 documents, with invented names. | Art. 6(1)(f): interest in a reliable, controlled AI system | LangChain (processor) | 14 days (base tier) for routine traces ([LangSmith usage and billing](https://docs.langchain.com/langsmith/usage-and-billing), verified). Evaluation datasets: synthetic only, so no limit is needed |
 | P4 | CEO report and dashboard | Portfolio overview for management | Project data only; no reviewer names | Not personal data if the export is aggregated | Tableau (processor, pilot) | Same as the status history |
 | P5 | Contact directory for redaction | Catch names the NER model misses (deny-list) | Names of known contacts at grid operators and authorities | Art. 6(1)(f): interest in removing personal data before the LLM call. This is processing in order to protect data subjects | None, local only | Updated when the source contacts list changes; no copies |
+| P6 | Read access to approved statuses through an MCP client | Answer portfolio questions with cited sources | As F11: project data and approved statuses with pseudonymised quotes and rationales; no reviewer data | Art. 6(1)(f), same interest as P1 and P4 (assumption, to be confirmed by the DPO) | Model provider of the MCP client (processor, open) | Set by the provider, see section 9 |
 
 **Why not § 26(1) BDSG for employee data.** In C-34/21 (30 March 2023), the CJEU held that a nearly identical general clause in Hessian law is not a "more specific rule" under Art. 88(1) GDPR. Commentators conclude that § 26(1) sentence 1 BDSG can no longer be relied on, and that Art. 6(1)(b) and (f) GDPR replace it almost one-for-one ([CMS](https://cms.law/de/deu/legal-updates/eugh-keine-generalklauseln-im-beschaeftigtendatenschutz), verified). This document therefore uses Art. 6 directly.
 
@@ -193,6 +200,9 @@ Reviewer comments are free text and are stored in the decision log, so reviewers
 | OpenAI (API) | By default, possibly outside the EEA. EU data residency is a project setting (`eu.api.openai.com`) for eligible organisations; it requires contacting OpenAI sales, and inference runs in the EU only where the region supports regional processing for that endpoint ([OpenAI data residency](https://developers.openai.com/api/docs/guides/data-residency), verified). | DPA section 4.1: SCCs (2021) or an adequacy decision (verified). The DPA does not mention the EU-US Data Privacy Framework. | Open: whether OpenAI offers EU data residency to this account for `gpt-6-luna` (primary) and `gpt-5.4-mini` (fallback), and at what cost. The MVP currently runs on a standard project without residency. |
 | LangChain (LangSmith) | EU region: GCP europe-west4 (Netherlands); authentication data on AWS eu-central-1. Billing data only in the US. No EU contracting entity ([regions FAQ](https://docs.langchain.com/langsmith/regions-faq), verified). | SCCs Module 2, Irish law ([standard DPA](https://www.langchain.com/standard-dpa), verified). | Open: section 2.3 of the DPA lets LangChain act as an independent controller for product improvement unless the customer opts out. Opt out before the pilot. |
 | Tableau Cloud | Salesforce data centre chosen at purchase | Salesforce DPA (open) | Pilot only. Choose an EU site. |
+| MCP client model provider (Anthropic, if Claude Desktop is used) | Outside the client environment; for Anthropic, not checked where inference runs for this account (open). | Anthropic DPA, effective 24 Feb 2025: EU SCCs Module 2 and/or 3, Irish law for the SCCs; the DPA does not mention the EU-US DPF ([Anthropic DPA](https://www.anthropic.com/legal/data-processing-addendum), verified 2026-12-05). Commercial Terms: DPA incorporated by reference, EEA customers contract with Anthropic Ireland, Limited, no training on customer content ([Commercial Terms](https://www.anthropic.com/legal/commercial-terms), verified 2026-12-05). | Open. Consumer plans (Free, Pro, Max) are under the Consumer Terms: since the update of 28 Aug 2025, chats may be used for training if the user allows it, with five years' retention in that case, otherwise 30 days ([Anthropic, consumer terms update](https://www.anthropic.com/news/updates-to-our-consumer-terms), verified 2026-12-05). So client data must never go through a consumer account. |
+
+MCP clients are chosen by the user, not by the server. The MCP server cannot see or control which model provider the client sends its answers to. Any MCP client used with real data needs its own DPA check, transfer assessment and admin settings; this document checks only Anthropic as the documented example.
 
 **EU-US Data Privacy Framework.** The General Court dismissed the Latombe challenge to the DPF adequacy decision on 3 September 2025, and the claimant appealed to the CJEU on 31 October 2025 ([WilmerHale](https://www.wilmerhale.com/en/insights/blogs/wilmerhale-privacy-and-cybersecurity-law-blog/20251201-european-court-of-justice-to-review-challenge-to-eu-us-data-privacy-framework), verified). Neither DPA relies on the DPF, so this project does not depend on its outcome. The SCC route still needs a short transfer impact assessment (open).
 
@@ -214,6 +224,7 @@ Reviewer comments are free text and are stored in the decision log, so reviewers
 | Uploaded letters ("Check a new letter") | Original: server memory of the Streamlit session. Redacted text: `checkpoints.sqlite`. Decision: decision log (not the CSV export for Tableau) | Original: until the browser session ends or the app stops. Redacted text and decision: as for workflow checkpoints and the decision log above | Never written to the data files. Deleting checkpoints after the decision is still open (section 12). |
 | LangSmith traces | LangSmith EU | 14 days (base); no extended retention for real data | Debugging and cost monitoring need only recent traces. |
 | OpenAI API logs | OpenAI | Up to 30 days by default; zero with ZDR | Abuse monitoring by OpenAI. |
+| MCP tool answers | MCP client's chat history and its model provider | Set by the provider and plan. Anthropic consumer plans: 30 days, or five years if training is allowed. Business plans: per the Commercial Terms and admin settings (not checked) | Not controlled by the MVP. |
 | Evaluation datasets | LangSmith, repository | Unlimited | Synthetic only. Real data must never be copied into a dataset, because datasets are not deleted by trace retention (verified). |
 
 ---
@@ -253,6 +264,9 @@ Proposed content of the works agreement:
 | Uploaded letters: original kept in server memory for the session only, never in the data files; runs kept out of the portfolio and CEO report | In place (`mvp/letters.py`, `mvp/graph.py`, `mvp/views.py`) |
 | "This letter is synthetic" checkbox on the upload page | In place, but a self-declaration by the user, not a technical control |
 | Local API: no endpoint to approve or reject; `GET /decisions` without reviewer data | In place (`mvp/api.py`) |
+| MCP server read-only: no tool can change, approve or reject a status; no LLM calls; checkpoint database opened read-only | In place (`mvp/mcp_server.py`, tests in `mvp/tests/test_mcp_server.py`) |
+| MCP answers without reviewer, comment, review-opening time and uploaded-letter runs (the decision time is included) | In place (`mvp/mcp_server.py`) |
+| MCP server only with synthetic data; decide per MCP client whether it may be used in the pilot (business plan with DPA, no consumer accounts, transfer assessment) | Before the pilot |
 | API key (`PMO_API_KEY`) required for the local API | Before the pilot. The MVP default is no key (section 12) |
 | DPAs with OpenAI and LangChain, LangSmith product-improvement opt-out | Before the pilot |
 | EU data residency or Zero Data Retention with OpenAI | Before the pilot, depends on OpenAI approval |
@@ -276,5 +290,6 @@ Proposed content of the works agreement:
 - **CSV export of the decision log.** `decisions_export.csv` leaves out decisions on uploaded letters and the reviewer, comment and review time columns (checked by tests); all of them stay in the database. The download on the Decision log page still contains every column, so it must not be shared without removing them. The exported quotes and rationales keep their placeholders, but must be checked for personal data before anything is published on Tableau Public.
 - **Local API.** `mvp/api.py` is started with uvicorn, which binds to 127.0.0.1 by default and in the documented command. The code does not prevent a non-local bind, and it starts without a key. With `PMO_API_KEY` empty, which is the MVP default, any local process can call the API. A key is required for the pilot (section 11).
 - **n8n and the API.** `POST /assess` accepts only a project ID, so a caller such as n8n never holds the original documents through this API; it receives only the draft with placeholders. If a later version accepted documents, n8n would hold unredacted text: it must then run self-hosted inside the client environment, with saving of execution data turned off (decision of 2026-12-01). n8n Cloud would be a further processor and a further transfer, and is out of scope.
+- **MCP server.** Tool answers leave the client environment through the MCP client, and the server has no control over that recipient. `data_label: "synthetic"` in the answers is a constant in the code (`DATA_LABEL` in `mvp/mcp_server.py`), not a check of the data; the server also reads the project fields from the data file without checking their label. The real guard is that the workflow refuses any project whose `data_label` is not `synthetic` (`redact_pii` in `mvp/graph.py`), so the decision log holds only runs on synthetic projects today. Uploaded letters are the exception (self-declared as synthetic), and their runs are left out of the answers. If the guard is lifted for the pilot, the label must come from the data. Like F7, the pseudonymised quotes still contain organisation names, dates and context, and a placeholder can be linked back with the source documents, so they are treated as personal data. The server was not tested in Claude Desktop itself (see `docs/STATUS.md`).
 - It is open whether OpenAI offers EU data residency to this account for `gpt-6-luna` (primary) and `gpt-5.4-mini` (fallback), and at what cost. The MVP currently runs on a standard project without residency.
 - Legal bases and the DPIA threshold are working assessments. They must be confirmed by a DPO or lawyer.

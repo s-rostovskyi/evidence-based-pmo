@@ -58,7 +58,7 @@
 - [x] Add a page to check a new letter that is not in the prepared data.
 - [x] Add the new letter flow and the local API to the GDPR documentation (flows F9 and F10).
 - [x] Add a read-only MCP server for approved statuses (`mvp/mcp_server.py`).
-- [ ] Add the MCP server to the GDPR documentation as a new flow: tool answers (pseudonymised quotes and rationales) go to the model provider of the MCP client.
+- [x] Add the MCP server to the GDPR documentation as a new flow: tool answers (pseudonymised quotes and rationales) go to the model provider of the MCP client.
 - [x] Pin the direct dependencies of the MVP and the Round 1 scripts in `requirements.txt`. The spaCy models are installed with versioned commands, as described in the MVP documentation. The local retrieval models (about 0.9 GB) download on first use.
 - [ ] LangSmith tracing: evaluation runs on synthetic data are traced (top-level runs with pseudonymised text only). The app and API keep tracing off, because the output of `load_project` holds the original documents. For real data, limit traces to redacted LLM calls (pilot measure, see the GDPR documentation).
 - [ ] Before real use, check redaction on pilot data, including names without a signature and IBANs.

@@ -331,8 +331,65 @@ def ceo_report(states):
                     "run_id": item["run_id"], "model": item["model"]})
         sections.append({"title": title, "lines": lines, "empty": empty_text(statuses)})
     return {"sections": sections, "not_shown": len(states) - len(approved),
-            "total": len(states),
+            "total": len(states), "coverage": coverage(states),
             "offline": any(item["model"] == NO_MODEL["offline"] for item in approved)}
+
+
+def coverage(states):
+    """How much of the portfolio the report covers: the projects per state of their latest
+    run. The four counts add up to the total. Uploaded-letter runs are already left out by
+    project_states."""
+    counts = {state: 0 for state in ("approved", "pending", "rejected", "not_assessed")}
+    for item in states:
+        counts[item["state"]] += 1
+    return {**counts, "total": len(states)}
+
+
+COVERAGE_PARTS = (("pending", "Waiting for approval"), ("rejected", "Rejected"),
+                  ("not_assessed", "Not assessed"))
+
+
+def coverage_text(report):
+    counts = report["coverage"]
+    return f"Approved current status: {counts['approved']} of {counts['total']} projects"
+
+
+def breakdown_text(report):
+    counts = report["coverage"]
+    if counts["approved"] == counts["total"]:
+        return "Every project has an approved current status."
+    return ", ".join(f"{label} {counts[key]}" for key, label in COVERAGE_PARTS)
+
+
+def next_step(report):
+    """The next step for the page, or None when every project has an approved status."""
+    counts = report["coverage"]
+    if counts["pending"]:
+        return "Approve drafts on the Project review page."
+    if counts["approved"] < counts["total"]:
+        return "Assess the remaining projects on the Portfolio page."
+    return None
+
+
+def coverage_html(report):
+    """The coverage block at the top of the CEO report: the approved share first, then the
+    rest by state and the next step. Numbers use the code font; text inherits the theme
+    colour, so no status colour is used. All text is escaped."""
+    counts = report["coverage"]
+    number = f'<span style="{MONO};font-weight:600">'
+    head = (f'<div style="font-size:1.375rem;line-height:1.4">Approved current status: '
+            f'{number}{counts["approved"]}</span> of {number}{counts["total"]}</span> '
+            f'projects</div>')
+    if counts["approved"] == counts["total"]:
+        rest = escape(breakdown_text(report))
+    else:
+        rest = ", ".join(f'{escape(label)} <span style="{MONO}">{counts[key]}</span>'
+                         for key, label in COVERAGE_PARTS)
+    step = next_step(report)
+    step = f'<div style="margin-top:4px;font-weight:500">{escape(step)}</div>' if step else ""
+    return (f'<div style="padding:12px 16px;border-radius:6px;'
+            f'border:1px solid color-mix(in srgb,currentColor {LINE}%,transparent)">'
+            f'{head}<div style="margin-top:4px;{muted()}">{rest}</div>{step}</div>')
 
 
 def empty_text(statuses):
@@ -397,6 +454,8 @@ def report_markdown(report, created_at):
     if report["offline"]:
         lines += ["**OFFLINE TEST MODE:** some statuses were made without an AI model. Do not "
                   "use this report for decisions.", ""]
+    lines += [f"**{coverage_text(report)}.** {breakdown_text(report).rstrip('.')}.", "",
+              "Counts below include approved statuses only.", ""]
     lines += [f"- {s['title']}: {len(s['lines'])}" for s in report["sections"]]
     for section in report["sections"]:
         lines += ["", f"## {section['title']}", ""]

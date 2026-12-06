@@ -101,7 +101,7 @@ In offline mode, simple text patterns replace the LLM. Everything else is the re
 
 1. **Portfolio** → **Assess portfolio** creates a draft for each project.
 2. **Project review** → choose a project, read the quote and source, then approve or reject. Rejecting, or approving a RED status, needs a comment.
-3. **CEO report** shows only approved statuses. **Decision log** lists every decision.
+3. **CEO report** shows only approved statuses. It opens with the coverage ("Approved current status: X of N projects", then how many wait for approval, were rejected or are not assessed) and says that the tiles count approved statuses only; the Markdown download starts with the same line. **Decision log** lists every decision.
 4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED.
 
 The yellow banner "OFFLINE TEST MODE: no AI model is used. Results come from simple text patterns and must not be used for decisions." is shown on every page, each draft says that it was made without an AI model, and the CEO report download carries a warning. Offline drafts have no English translation.

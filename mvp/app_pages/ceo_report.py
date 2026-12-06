@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from mvp.ui import get_states, show_text, show_translation
-from mvp.views import (ceo_report, footnote, report_line_html, report_markdown,
-                       section_html, source_html)
+from mvp.views import (ceo_report, coverage_html, footnote, next_step, report_line_html,
+                       report_markdown, section_html, source_html)
 
 report = ceo_report(get_states())
 
@@ -12,6 +12,10 @@ st.write("The content was drafted automatically, and a person approved each stat
 if report["offline"]:
     st.warning("Some statuses were made in offline test mode, without an AI model. Do not use "
                "this report for decisions.", icon=":material/warning:")
+
+# Coverage comes first: with few approvals the tiles alone would read as a calm portfolio.
+st.html(coverage_html(report))
+st.caption("Counts below include approved statuses only.")
 
 for column, section in zip(st.columns(len(report["sections"])), report["sections"]):
     column.metric(section["title"], len(section["lines"]), border=True)
@@ -32,5 +36,4 @@ for section in report["sections"]:
             show_translation(line["quote_en"])
 
 # The next step is only for the page; the downloaded report keeps the plain footnote.
-st.caption(footnote(report) + (" Approve drafts on the Project review page."
-                               if report["not_shown"] else ""))
+st.caption(" ".join(filter(None, (footnote(report), next_step(report)))))

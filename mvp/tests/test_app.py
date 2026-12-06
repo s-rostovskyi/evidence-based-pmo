@@ -237,6 +237,10 @@ def test_approve_and_reject_with_all_comment_rules(app):
     text = shown(app)
     assert f">{GREEN}</span>" in text and f">{RED}</span>" not in text
     assert "3 of 4 projects are not shown because they have no approved current status" in text
+    plain = re.sub(r"<[^>]+>", "", text)
+    assert "Approved current status: 1 of 4 projects" in plain
+    assert "Waiting for approval 1, Rejected 1, Not assessed 1" in plain
+    assert "Counts below include approved statuses only." in plain
     assert "Do not use this report for decisions" in text
     assert "Invented Reviewer" not in text
 

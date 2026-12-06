@@ -102,7 +102,7 @@ In offline mode, simple text patterns replace the LLM. Everything else is the re
 1. **Portfolio** → **Assess portfolio** creates a draft for each project.
 2. **Project review** → choose a project, read the quote and source, then approve or reject. Rejecting, or approving a RED status, needs a comment.
 3. **CEO report** shows only approved statuses. It opens with the coverage ("Approved current status: X of N projects", then how many wait for approval, were rejected or are not assessed) and says that the tiles count approved statuses only; the Markdown download starts with the same line. **Decision log** lists every decision.
-4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED.
+4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED. Other samples: `letter_aster_no_date_synthetic_de.txt` (Project Aster, `NO_EVIDENCE`: no date yet) and `sample_letter_cancelled_date_synthetic.txt` (Project Jasmine, `NO_EVIDENCE`: one sentence cancels a date and gives a new one). See `mvp/samples/README.md`.
 
 The yellow banner "OFFLINE TEST MODE: no AI model is used. Results come from simple text patterns and must not be used for decisions." is shown on every page, each draft says that it was made without an AI model, and the CEO report download carries a warning. Offline drafts have no English translation.
 
@@ -202,6 +202,8 @@ All figures come from `mvp/results/` and are on **synthetic, template-based** pr
 | Personal data redaction, 216 documents | 2026-12-02 | First NER pass alone: a name left in 13 documents. With the second pass and the deny-list (as in the app): 0. No date removed | `pii_check_synthetic.json` |
 | LLM judge calibration, 10 dev rows | 2026-12-03 | Rationale: agreement 0.9, Cohen's kappa 0.0 (the judge accepted all 10, including one rationale that cites no document). Translation: 9 of 9 agree. **The judge is used as a signal only, not as a quality gate** | `judge_agreement_dev_gpt-6-luna_synthetic.json` |
 
+**Rules changed after the held-out run.** On 2026-12-06 the date check in `mvp/rules.py` was extended (a second date other than the planned date, or a cancelled or unconfirmed date, in the cited sentence gives `NO_EVIDENCE`). The held-out run above was made with the earlier rules and was not repeated; its note that no rule changed after the run refers to the state on 2026-12-02. A regression check without any LLM call shows no change on corpus v2: the reference evidence of all 30 projects and the 36 stored dev model answers with a colour give the same status as before. The new cases are tested on 16 separate synthetic edge-case letters (`mvp/tests/data/date_edge_cases_synthetic.json`), written with knowledge of the rules: a regression set, not an evaluation.
+
 In both splits the only false alarm is the `off_channel_reply` scenario: the e-mails show a delay, but a corrected date was given by phone, so the true status is green. Precision against the status the documents support would be 1.0; the headline uses the true status.
 
 ## From POC to MVP
@@ -211,7 +213,7 @@ The Round 1 n8n proof of concept showed that an LLM can find a commissioning dat
 ## Known limits and what a pilot must prove
 
 - Every result comes from template-based synthetic projects. Real e-mails are longer, messier and sometimes scanned.
-- The rules match words, not meaning. They can accept a cancelled date or the wrong date in a sentence with several dates, so reviewers must check green statuses too.
+- The rules match words, not meaning. Since 2026-12-06 a sentence with a second date (other than the planned date), or with listed words for a cancelled or unconfirmed date, gives `NO_EVIDENCE`. Other wording can still slip through, and a cancellation in a separate sentence is not linked to the date, so reviewers must check green statuses too.
 - Redaction was tested only on synthetic text; unusual name spellings will be missed sometimes.
 - There is no sign-in; reviewers type their names. Checkpoints are not deleted after a decision yet. The daily budget resets on restart.
 - The judge is lenient (kappa 0.0) and does not replace human review.

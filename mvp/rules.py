@@ -11,11 +11,21 @@ result is NO_EVIDENCE and the project manager needs to look at the project.
 The check always runs on the original-language quote (German for grid operators). The
 English translation is shown to readers but is never used to set the colour.
 
+The date check also reads the full sentence of the cited e-mail around the quote, so a
+quote cut from a longer sentence cannot hide its context. The result is NO_EVIDENCE if that
+sentence gives another date besides the claimed one and the planned date, or says that
+the date is cancelled, cannot be kept or is not confirmed (German and English word lists
+below). For a number of days, only the "not confirmed" words apply: "100 Tage gegenüber
+dem vereinbarten 27.08.2027" names the old date on purpose. Words that introduce a new
+date, such as "verschoben auf", "verschiebt sich", "neuer Termin" or "new date", are not
+treated as cancellation.
+
 The rules match words and do not understand meaning. They can still accept the wrong date
-if one sentence contains several dates, says that a date no longer applies, or gives a
-number of days for something else, such as paperwork. They can miss a newer e-mail that
-uses none of the listed words. They also rely on the type and date of each document being
-correct. The project manager must check these points, even when the status is GREEN.
+if a sentence cancels or questions a date in words that are not in the lists, if the date
+that no longer applies is in another sentence that the rules link to the new date, or if
+a number of days is for something else, such as paperwork. They can miss a newer e-mail
+that uses none of the listed words. They also rely on the type and date of each document
+being correct. The project manager must check these points, even when the status is GREEN.
 """
 import re
 from datetime import date, timedelta
@@ -39,16 +49,62 @@ COMMISSIONING = re.compile(
     re.IGNORECASE)
 
 
+# A sentence with these words says that its date no longer applies.
+CANCELLED = re.compile(
+    r"\bentf(ä|ae)llt\b|\bentfallen\b|\babgesagt\b|\bstorniert\b|\bhinf(ä|ae)llig\b"
+    r"|\bnicht mehr\b|\bnicht (ein)?gehalten\b|\bnicht einhalten\b"
+    r"|\bcancell?ed\b|\bno longer\b|\b(cannot|can ?not|can't|will not|won't) be (kept|met)\b",
+    re.IGNORECASE)
+# A sentence with these words says that its date or number of days is not confirmed.
+NOT_CONFIRMED = re.compile(
+    r"\b(noch )?nicht bestätigt\b|\bunbestätigt\w*|\bvorläufig\w*|\bunter (dem )?Vorbehalt\b"
+    r"|\bnot (yet )?confirmed\b|\bunconfirmed\b|\btentative(ly)?\b|\bprovisional(ly)?\b"
+    r"|\bsubject to\b",
+    re.IGNORECASE)
+# Any date in a supported format, to find a second date in a sentence.
+ANY_DATE = re.compile(
+    rf"(?<!\d)(\d{{1,2}}) ({'|'.join(MONTHS_EN)}) (\d{{4}})(?!\d)"
+    rf"|(?<!\d)(\d{{1,2}})\. ({'|'.join(MONTHS_DE)}) (\d{{4}})(?!\d)"
+    r"|(?<![\d.])(\d{2})\.(\d{2})\.(\d{4})(?!\d)")
+SENTENCE_END = re.compile(r"(?<=[.!?;])(?<!\b\d\.)(?<!\b\d\d\.)\s+")
+
+TWO_DATES = "The sentence gives more than one date, so check which one applies"
+DATE_CANCELLED = ("The sentence says this date is cancelled or cannot be kept, so check which "
+                  "date applies")
+NOT_CONFIRMED_YET = ("The sentence says this date is not confirmed, so check with the grid "
+                     "operator")
+
+
 def norm(text):
     return re.sub(r"\s+", " ", text).strip() if isinstance(text, str) else ""
 
 
-def quote_in_text(quote, text):
-    """True if the quote appears word for word. It must not start or end inside a word or
-    number, so "4. Oktober 2027" is not found in "14. Oktober 2027"."""
+def find_quote(quote, text):
+    """The match of the quote in the normalised text, or None. The quote must not start or
+    end inside a word or number, so "4. Oktober 2027" is not found in "14. Oktober 2027"."""
     quote = norm(quote)
     pattern = rf"(?<!\w)(?<!\d[.,]){re.escape(quote)}(?!\w)"
-    return bool(quote) and re.search(pattern, norm(text)) is not None
+    return re.search(pattern, norm(text)) if quote else None
+
+
+def quote_in_text(quote, text):
+    """True if the quote appears word for word (see find_quote)."""
+    return find_quote(quote, text) is not None
+
+
+def quote_context(quote, text):
+    """The full sentences of the text that the quote touches, so a quote cut from a longer
+    sentence is checked with the rest of that sentence."""
+    text, found = norm(text), find_quote(quote, text)
+    if not found:
+        return ""
+    start = 0
+    sentences = []
+    for end in [m.start() for m in SENTENCE_END.finditer(text)] + [len(text)]:
+        if start < found.end() and end > found.start():
+            sentences.append(text[start:end])
+        start = end + 1
+    return " ".join(sentences)
 
 
 def colour(buffer_days, red_below=30, amber_below=90):
@@ -82,8 +138,24 @@ def days_in_text(days, text):
 def commissioning_sentences(text):
     """The sentences that mention commissioning or grid connection. Text is not split after
     a one- or two-digit number, so "4. Oktober 2027" stays in one piece."""
-    sentences = re.split(r"(?<=[.!?;])(?<!\b\d\.)(?<!\b\d\d\.)\s+", norm(text))
-    return [s for s in sentences if COMMISSIONING.search(s)]
+    return [s for s in SENTENCE_END.split(norm(text)) if COMMISSIONING.search(s)]
+
+
+def dates_in_text(text):
+    """All dates in a supported format. Invalid dates such as 31.02.2027 are skipped."""
+    found = set()
+    for m in ANY_DATE.finditer(text):
+        if m.group(1):
+            day, month, year = m.group(1), MONTHS_EN.index(m.group(2)) + 1, m.group(3)
+        elif m.group(4):
+            day, month, year = m.group(4), MONTHS_DE.index(m.group(5)) + 1, m.group(6)
+        else:
+            day, month, year = m.group(7), m.group(8), m.group(9)
+        try:
+            found.add(date(int(year), int(month), int(day)))
+        except ValueError:
+            continue
+    return found
 
 
 def parse_date(value):
@@ -117,8 +189,9 @@ def add_days(day, days):
         return None
 
 
-def check_explicit_date(claimed, planned, quote):
-    """Return (expected date, problem). One of them is always None."""
+def check_explicit_date(claimed, planned, quote, context=""):
+    """Return (expected date, problem). One of them is always None. context is the full
+    sentence of the source around the quote (see quote_context)."""
     day = parse_date(claimed)
     if day is None or not date_in_text(day, quote):
         return None, "Date not found in the quote"
@@ -128,17 +201,30 @@ def check_explicit_date(claimed, planned, quote):
     # "60 Tage nach dem Termin am 1. Juni 2027": 1 June is the starting point, not the answer.
     if day == planned and any(re.search(r"\d (days|Tage|Tagen)\b", s) for s in sentences):
         return None, "The quote counts days from the planned date, so it is not the new date"
+    full = [s for s in commissioning_sentences(context or quote) if date_in_text(day, s)]
+    # The planned date may stand next to the new one: "am 1. Juni 2027 verschiebt sich auf
+    # den 4. Oktober 2027". Any other second date gives NO_EVIDENCE.
+    if any(dates_in_text(s) - {day, planned} for s in full):
+        return None, TWO_DATES
+    if any(CANCELLED.search(s) for s in full):
+        return None, DATE_CANCELLED
+    if any(NOT_CONFIRMED.search(s) for s in full):
+        return None, NOT_CONFIRMED_YET
     return day, None
 
 
-def check_offset(days, planned, quote):
-    """Return (expected date, problem). One of them is always None."""
+def check_offset(days, planned, quote, context=""):
+    """Return (expected date, problem). One of them is always None. Another date in the
+    sentence is allowed here: "100 Tage gegenüber dem vereinbarten 27.08.2027"."""
     # type() instead of isinstance(), because True also counts as an int.
     if type(days) is not int or days <= 0 or not days_in_text(days, quote):
         return None, "Number of days not found in the quote"
     if not any(days_in_text(days, s) for s in commissioning_sentences(quote)):
         return None, ("The quote does not link the number of days to commissioning or grid "
                       "connection")
+    if any(days_in_text(days, s) and NOT_CONFIRMED.search(s)
+           for s in commissioning_sentences(context or quote)):
+        return None, NOT_CONFIRMED_YET
     expected = add_days(planned, days)
     return expected, None if expected else "Number of days is too large"
 
@@ -173,14 +259,16 @@ def check_evidence(project, documents, evidence, red_below=30, amber_below=90):
             problem = "Cited source has no valid date"
         elif newer := newer_email(doc, documents):
             problem = (f"{newer} may be newer and also mentions commissioning or grid "
-                       "connection. Check which e-mail applies")
+                       "connection, so check which e-mail applies")
         else:
             planned = date.fromisoformat(project["planned_commissioning_date"])
+            context = quote_context(quote, doc["text"])
             if kind == "explicit_date":
                 expected, problem = check_explicit_date(
-                    evidence.get("commissioning_date"), planned, quote)
+                    evidence.get("commissioning_date"), planned, quote, context)
             else:
-                expected, problem = check_offset(evidence.get("offset_days"), planned, quote)
+                expected, problem = check_offset(evidence.get("offset_days"), planned, quote,
+                                                 context)
     buffer = (date.fromisoformat(project["deadline"]) - expected).days if expected else None
     return {
         "evidence_status": colour(buffer, red_below, amber_below),

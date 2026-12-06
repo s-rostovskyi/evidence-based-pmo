@@ -1,0 +1,161 @@
+{
+  "data_label": "synthetic",
+  "description": "Synthetic grid operator e-mails for the date check in mvp/rules.py. Each record holds the evidence a careless model might return and the result the rules should give. The letters were written with knowledge of the rules, so they are a regression set for the rules, not an independent evaluation. They are not part of corpus v2, the LangSmith datasets or mvp/evaluate.py.",
+  "project": {"deadline": "2027-12-31", "planned_commissioning_date": "2027-06-01"},
+  "reasons": {
+    "two_dates": "The sentence gives more than one date, so check which one applies",
+    "cancelled": "The sentence says this date is cancelled or cannot be kept, so check which date applies",
+    "not_confirmed": "The sentence says this date is not confirmed, so check with the grid operator",
+    "newer_email": "may be newer and also mentions commissioning or grid connection"
+  },
+  "records": [
+    {
+      "id": "de_cancelled_and_new_date_old_picked",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-01-MAIL-1", "date": "2026-11-20", "text": "Sehr geehrte Damen und Herren, der Inbetriebnahmetermin am 15. Juli 2027 entfällt, neuer Termin ist der 29. Juli 2027. Die Unterlagen erhalten Sie separat."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-07-15", "source_id": "EDGE-01-MAIL-1", "quote": "der Inbetriebnahmetermin am 15. Juli 2027 entfällt, neuer Termin ist der 29. Juli 2027."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "two_dates"
+    },
+    {
+      "id": "de_cancelled_and_new_date_new_picked",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-02-MAIL-1", "date": "2026-11-20", "text": "Sehr geehrte Damen und Herren, der Inbetriebnahmetermin am 15. Juli 2027 entfällt, neuer Termin ist der 29. Juli 2027. Die Unterlagen erhalten Sie separat."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-07-29", "source_id": "EDGE-02-MAIL-1", "quote": "der Inbetriebnahmetermin am 15. Juli 2027 entfällt, neuer Termin ist der 29. Juli 2027."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "two_dates"
+    },
+    {
+      "id": "de_date_cannot_be_kept",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-03-MAIL-1", "date": "2026-11-21", "text": "Guten Tag, der Inbetriebnahmetermin am 17. März 2027 kann nicht gehalten werden. Wir prüfen derzeit die Lieferkette des Transformators."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-03-17", "source_id": "EDGE-03-MAIL-1", "quote": "der Inbetriebnahmetermin am 17. März 2027 kann nicht gehalten werden."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "cancelled"
+    },
+    {
+      "id": "de_inspection_date_connection_not_confirmed",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-04-MAIL-1", "date": "2026-11-22", "text": "Die Inspektion am 15. Juli 2027 ist Voraussetzung für den Netzanschluss, dessen Termin noch nicht bestätigt ist. Bitte halten Sie den Zugang zur Station frei."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-07-15", "source_id": "EDGE-04-MAIL-1", "quote": "Die Inspektion am 15. Juli 2027 ist Voraussetzung für den Netzanschluss, dessen Termin noch nicht bestätigt ist."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "de_provisional_date",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-05-MAIL-1", "date": "2026-11-23", "text": "Als vorläufigen Netzanschlusstermin nennen wir Ihnen den 03.11.2027. Eine verbindliche Zusage folgt nach der Netzberechnung."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-11-03", "source_id": "EDGE-05-MAIL-1", "quote": "Als vorläufigen Netzanschlusstermin nennen wir Ihnen den 03.11.2027."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "de_date_with_reservation",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-06-MAIL-1", "date": "2026-11-24", "text": "Unter Vorbehalt der Trafolieferung erfolgt die Inbetriebsetzung am 12. Oktober 2027. Über Änderungen informieren wir Sie umgehend."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-10-12", "source_id": "EDGE-06-MAIL-1", "quote": "Unter Vorbehalt der Trafolieferung erfolgt die Inbetriebsetzung am 12. Oktober 2027."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "en_tentative_date",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-07-MAIL-1", "date": "2026-11-24", "text": "Dear project team, we have pencilled in 9 September 2027 as a tentative commissioning date. A firm slot depends on the outage plan for the substation."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-09-09", "source_id": "EDGE-07-MAIL-1", "quote": "we have pencilled in 9 September 2027 as a tentative commissioning date."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "en_date_subject_to_study",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-08-MAIL-1", "date": "2026-11-25", "text": "Grid connection on 2 November 2027 is subject to the outcome of the protection study. We expect the study results in January."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-11-02", "source_id": "EDGE-08-MAIL-1", "quote": "Grid connection on 2 November 2027 is subject to the outcome of the protection study."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "en_date_no_longer_applies",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-09-MAIL-1", "date": "2026-11-25", "text": "Please note that the commissioning date of 14 June 2027 no longer applies. A revised schedule will follow next month."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-06-14", "source_id": "EDGE-09-MAIL-1", "quote": "Please note that the commissioning date of 14 June 2027 no longer applies."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "cancelled"
+    },
+    {
+      "id": "en_provisional_offset",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-10-MAIL-1", "date": "2026-11-26", "text": "Provisionally, commissioning will slip by 45 days. We will confirm the new slot once the cable route is approved."}],
+      "evidence": {"evidence_type": "offset_from_baseline", "offset_days": 45, "source_id": "EDGE-10-MAIL-1", "quote": "Provisionally, commissioning will slip by 45 days."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "en_two_emails_same_day",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [
+        {"source_id": "EDGE-11-MAIL-1", "date": "2026-11-27", "text": "We confirm commissioning on 18 August 2027."},
+        {"source_id": "EDGE-11-MAIL-2", "date": "2026-11-27", "text": "Following the transformer fault, commissioning moves to 30 September 2027."}
+      ],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-08-18", "source_id": "EDGE-11-MAIL-1", "quote": "We confirm commissioning on 18 August 2027."},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "newer_email"
+    },
+    {
+      "id": "de_partial_quote_hides_the_new_date",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-15-MAIL-1", "date": "2026-11-29", "text": "Hallo zusammen, der Netzanschlusstermin am 6. Mai 2027 ist abgesagt, stattdessen gilt der 21. Juni 2027. Rückfragen bitte an die Netzplanung."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-05-06", "source_id": "EDGE-15-MAIL-1", "quote": "der Netzanschlusstermin am 6. Mai 2027"},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "two_dates"
+    },
+    {
+      "id": "en_partial_quote_hides_the_condition",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-16-MAIL-1", "date": "2026-11-29", "text": "Commissioning on 19 October 2027 remains provisional until the transformer passes its factory test. We will write again in February."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-10-19", "source_id": "EDGE-16-MAIL-1", "quote": "Commissioning on 19 October 2027"},
+      "expected_status": "NO_EVIDENCE",
+      "expected_reason": "not_confirmed"
+    },
+    {
+      "id": "de_control_single_new_date",
+      "data_label": "synthetic",
+      "language": "de",
+      "emails": [{"source_id": "EDGE-12-MAIL-1", "date": "2026-11-27", "text": "Wir haben den Netzanschluss Ihrer Anlage für den 14. Oktober 2027 fest eingeplant. Bitte bestätigen Sie den Termin bis Ende Januar."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-10-14", "source_id": "EDGE-12-MAIL-1", "quote": "Wir haben den Netzanschluss Ihrer Anlage für den 14. Oktober 2027 fest eingeplant."},
+      "expected_status": "AMBER",
+      "expected_date": "2027-10-14"
+    },
+    {
+      "id": "de_control_offset_with_agreed_date",
+      "data_label": "synthetic",
+      "language": "de",
+      "project": {"deadline": "2027-12-31", "planned_commissioning_date": "2027-09-15"},
+      "emails": [{"source_id": "EDGE-13-MAIL-1", "date": "2026-11-28", "text": "Die Inbetriebnahme verschiebt sich um 75 Tage gegenüber dem vereinbarten 15.09.2027. Grund sind Verzögerungen beim Kabeltiefbau."}],
+      "evidence": {"evidence_type": "offset_from_baseline", "offset_days": 75, "source_id": "EDGE-13-MAIL-1", "quote": "Die Inbetriebnahme verschiebt sich um 75 Tage gegenüber dem vereinbarten 15.09.2027."},
+      "expected_status": "AMBER",
+      "expected_date": "2027-11-29"
+    },
+    {
+      "id": "en_control_replaced_date_in_other_sentence",
+      "data_label": "synthetic",
+      "language": "en",
+      "emails": [{"source_id": "EDGE-14-MAIL-1", "date": "2026-11-28", "text": "Please plan the grid connection for 8 November 2027; the earlier date no longer applies. Our field team will contact you about access."}],
+      "evidence": {"evidence_type": "explicit_date", "commissioning_date": "2027-11-08", "source_id": "EDGE-14-MAIL-1", "quote": "Please plan the grid connection for 8 November 2027;"},
+      "expected_status": "AMBER",
+      "expected_date": "2027-11-08"
+    }
+  ]
+}

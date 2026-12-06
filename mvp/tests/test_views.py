@@ -8,7 +8,8 @@ import pytest
 
 from mvp.config import ROOT
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
-from mvp.rules import check_evidence
+from mvp.rules import (DATE_CANCELLED, NOT_CONFIRMED_YET, TWO_DATES,
+                       check_evidence)
 from mvp.views import (COLOURS, LINE, MONO, MUTED, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
                        TINT, assess, ceo_report, chip_html, contrast, differs_html,
                        document_html, footnote, friendly_error, markdown_text,
@@ -353,6 +354,19 @@ def test_unavailable_ai_is_not_reported_as_a_missing_date():
 def test_failed_check_is_explained():
     text = missing_evidence("MAIL-3 may be newer and also mentions commissioning", MODEL)
     assert text.startswith("The evidence needs to be checked: MAIL-3")
+
+
+@pytest.mark.parametrize("reason", [
+    TWO_DATES, DATE_CANCELLED, NOT_CONFIRMED_YET,
+    check_evidence({"deadline": "2027-12-01", "planned_commissioning_date": "2027-06-01"}, [
+        {"source_id": f"M-{n}", "type": "grid operator correspondence", "date": "2026-11-26",
+         "text": "Die Inbetriebnahme ist am 4. Oktober 2027."} for n in (1, 2)],
+        {"evidence_type": "explicit_date", "commissioning_date": "2027-10-04", "source_id": "M-1",
+         "quote": "Die Inbetriebnahme ist am 4. Oktober 2027."})["check_message"],
+])
+def test_review_page_shows_the_whole_reason(reason):
+    # The page shows one sentence, so every reason from the rules is one sentence.
+    assert missing_evidence(reason, MODEL) == f"The evidence needs to be checked: {reason}"
 
 
 @pytest.mark.parametrize("text, expected", [

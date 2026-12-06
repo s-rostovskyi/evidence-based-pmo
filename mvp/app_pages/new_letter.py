@@ -17,7 +17,7 @@ LANGUAGE_NAMES = {"de": "German", "en": "English"}
 st.write("Check one project against a new grid operator letter. The letter is used for this "
          "check only: it is not saved, and the result does not change the portfolio or the "
          "CEO report.")
-st.caption("Use synthetic letters only; two samples are in `mvp/samples/`. In a pilot, letters "
+st.caption("Use synthetic letters only; samples are in `mvp/samples/`. In a pilot, letters "
            "would come from the project mailbox.")
 
 project_id = st.selectbox(

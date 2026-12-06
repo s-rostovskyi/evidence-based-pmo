@@ -2,12 +2,14 @@
 
 The examples are written for these tests. They do not come from the held-out test set.
 """
+import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
 from mvp.config import Settings
-from mvp.rules import check_evidence, colour, date_in_text
+from mvp.rules import check_evidence, colour, commissioning_sentences, date_in_text
 
 PROJECT = {"deadline": "2027-12-01", "planned_commissioning_date": "2027-06-01"}
 GRID, REPORT, EXTERNAL = "P-MAIL-1", "P-REPORT-1", "P-EXT-1"
@@ -373,3 +375,98 @@ def test_cited_email_must_have_a_valid_date(day):
     docs = documents()
     docs[0]["date"] = day
     assert_no_evidence(check_evidence(PROJECT, docs, explicit()), "no valid date")
+
+
+# --- Synthetic edge-case letters (mvp/tests/data/date_edge_cases_synthetic.json) ---
+# Written with knowledge of the rules: a regression set, not an independent evaluation.
+
+EDGE = json.loads((Path(__file__).parent / "data/date_edge_cases_synthetic.json")
+                  .read_text(encoding="utf-8"))
+
+
+def test_edge_case_file_is_labelled_synthetic():
+    assert EDGE["data_label"] == "synthetic"
+    assert all(record["data_label"] == "synthetic" for record in EDGE["records"])
+    assert len(EDGE["records"]) == 16
+
+
+@pytest.mark.parametrize("record", EDGE["records"], ids=[r["id"] for r in EDGE["records"]])
+def test_edge_case_letters(record):
+    project = {**EDGE["project"], **record.get("project", {})}
+    emails = [{**email, "type": "grid operator correspondence"} for email in record["emails"]]
+    evidence = {"commissioning_date": None, "offset_days": None, "quote_en": None,
+                "rationale": "Drafted for the edge-case test.", **record["evidence"]}
+    result = check_evidence(project, emails, evidence)
+    assert result["evidence_status"] == record["expected_status"]
+    if record["expected_status"] == "NO_EVIDENCE":
+        assert_no_evidence(result, EDGE["reasons"][record["expected_reason"]])
+    else:
+        assert (result["check_passed"], result["expected_date"]) == (
+            True, record["expected_date"])
+
+
+@pytest.mark.parametrize("text", [
+    "Die Inbetriebnahme wird auf den 4. Oktober 2027 verschoben.",
+    "Die Inbetriebnahme verschiebt sich auf den 4. Oktober 2027.",
+    "Neuer Inbetriebnahmetermin ist der 04.10.2027.",
+    "Wir bestätigen den Inbetriebnahmetermin am 4. Oktober 2027.",
+    "Der Anschluss Ihrer Anlage kann nicht vor dem 04.10.2027 erfolgen.",
+    "The new commissioning date is 4 October 2027.",
+    "Commissioning on 4 October 2027 is confirmed.",
+    "Die Inbetriebnahme ist am 4. Oktober 2027 (04.10.2027).",  # the same date twice
+])
+def test_words_that_introduce_a_new_date_are_not_cancellation(text):
+    assert check_evidence(PROJECT, documents(text), explicit(quote=text))["check_passed"] is True
+
+
+def test_planned_date_next_to_the_new_date_is_allowed():
+    text = "Die Inbetriebnahme am 1. Juni 2027 verschiebt sich auf den 4. Oktober 2027."
+    right = check_evidence(PROJECT, documents(text), explicit(quote=text))
+    assert (right["check_passed"], right["expected_date"]) == (True, "2027-10-04")
+    wrong = check_evidence(PROJECT, documents(text),
+                           explicit(quote=text, commissioning_date="2027-06-01"))
+    assert_no_evidence(wrong, "more than one date")
+
+
+def test_planned_date_does_not_excuse_a_cancellation():
+    text = "Der Inbetriebnahmetermin am 1. Juni 2027 entfällt, neuer Termin ist der 4. Oktober 2027."
+    assert_no_evidence(check_evidence(PROJECT, documents(text), explicit(quote=text)),
+                       "cancelled or cannot be kept")
+
+
+def test_cancellation_in_another_sentence_does_not_block_the_new_date():
+    text = "Bitte planen Sie den Netzanschluss für den 04.10.2027; der bisherige Termin entfällt."
+    quote = "Bitte planen Sie den Netzanschluss für den 04.10.2027;"
+    assert check_evidence(PROJECT, documents(text), explicit(quote=quote))["check_passed"] is True
+
+
+# --- Corpus v2 regression: the reference evidence keeps its reference status ---
+
+CORPUS = json.loads((Path(__file__).parents[2] / "data/project_documents_v2_synthetic.json")
+                    .read_text(encoding="utf-8"))
+
+
+def reference_evidence(case):
+    """The evidence a correct model would return: the decisive e-mail, its commissioning
+    sentence and the reference date, as an explicit date if the sentence names it and as a
+    number of days from the planned date otherwise."""
+    ref = case["reference"]
+    if ref["evidence_status"] == "NO_EVIDENCE":
+        return {"evidence_type": "none"}
+    doc = next(d for d in case["documents"] if d["source_id"] == ref["decisive_source_id"])
+    expected = date.fromisoformat(ref["expected_date"])
+    for sentence in commissioning_sentences(doc["text"]):
+        if date_in_text(expected, sentence):
+            return {"evidence_type": "explicit_date", "commissioning_date": ref["expected_date"],
+                    "source_id": doc["source_id"], "quote": sentence}
+    days = (expected - date.fromisoformat(case["planned_commissioning_date"])).days
+    sentence = next(s for s in commissioning_sentences(doc["text"]) if f"{days} Tag" in s)
+    return {"evidence_type": "offset_from_baseline", "offset_days": days,
+            "source_id": doc["source_id"], "quote": sentence}
+
+
+@pytest.mark.parametrize("case", CORPUS, ids=[c["project_id"] for c in CORPUS])
+def test_corpus_v2_reference_evidence_keeps_its_status(case):
+    result = check_evidence(case, case["documents"], reference_evidence(case))
+    assert result["evidence_status"] == case["reference"]["evidence_status"]
+    assert result["expected_date"] == case["reference"]["expected_date"]

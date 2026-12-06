@@ -15,7 +15,7 @@ from mvp.views import (COLOURS, LINE, MONO, MUTED, NEEDS_APPROVAL, NO_TRANSLATIO
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
                        decision_rows, empty_text, facts_html, report_line_html,
-                       review_header_html, section_html)
+                       review_header_html, section_html, coverage_html, next_step)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -259,6 +259,59 @@ def test_projects_without_an_approval_are_only_counted():
     assert text.rstrip().endswith(f"_{footnote(report)}_")
     for project_id in "FGH":
         assert f"Project {project_id}" not in text
+
+
+def test_coverage_counts_every_project_once():
+    report = example_report()  # A-E approved, F rejected, G pending, H not assessed
+    assert report["coverage"] == {"approved": 5, "pending": 1, "rejected": 1,
+                                  "not_assessed": 1, "total": 8}
+    counts = report["coverage"]
+    assert sum(counts[k] for k in ("approved", "pending", "rejected", "not_assessed")) == 8
+
+
+def test_pending_newer_run_moves_the_project_from_approved_to_pending():
+    result = states("AB", [run("A", day="2026-12-02")],
+                    [decision("A", "GREEN", 95), decision("B", "RED", -5, "reject")])
+    assert ceo_report(result)["coverage"] == {"approved": 0, "pending": 1, "rejected": 1,
+                                              "not_assessed": 0, "total": 2}
+
+
+def test_uploaded_letter_runs_do_not_change_the_coverage():
+    upload = decision("A", "RED", -5, day="UPLOAD-1:2026-12-02")  # run A:UPLOAD-1:...
+    result = states("A", [], [decision("A", "GREEN", 95), upload])
+    assert ceo_report(result)["coverage"]["approved"] == 1
+
+
+@pytest.mark.parametrize("decisions, runs, step", [
+    ([], [run("A")], "Approve drafts on the Project review page."),
+    ([decision("A", "RED", -5, "reject")], [], "Assess the remaining projects"),
+    ([decision("A", "GREEN", 95)], [], None),
+])
+def test_next_step_depends_on_what_is_missing(decisions, runs, step):
+    report = ceo_report(states("A", runs, decisions))
+    if step is None:
+        assert next_step(report) is None
+        assert "Every project has an approved current status." in coverage_html(report)
+    else:
+        assert next_step(report).startswith(step)
+        assert step in coverage_html(report)
+
+
+def test_coverage_block_uses_the_code_font_and_no_status_colour():
+    html = coverage_html(example_report())
+    assert f'<span style="{MONO};font-weight:600">5</span> of ' in html
+    assert f'Waiting for approval <span style="{MONO}">1</span>' in html
+    assert not any(colour in html for colour in (*COLOURS.values(), REJECTED))
+
+
+def test_markdown_report_opens_with_the_coverage():
+    text = report_markdown(example_report(), "2026-12-01T10:00:00+00:00")
+    line = ("**Approved current status: 5 of 8 projects.** Waiting for approval 1, "
+            "Rejected 1, Not assessed 1.")
+    assert line in text
+    assert "Counts below include approved statuses only." in text
+    assert text.index(line) < text.index("- At risk: 3") < text.index("## At risk")
+    assert text.startswith("---\nai_generated: true\n")  # the front matter stays first
 
 
 def test_markdown_report_is_marked_and_has_no_reviewer():

@@ -120,6 +120,7 @@ Dates use the format YYYY-MM-DD. Figures without a linked source are marked "est
 | 2026-12-03 | Show a review error inside the decision form, under the Approve and Reject buttons; the success message stays at the top. | The error appeared about 1,450 px above the buttons, so a reviewer saw no reaction to the click. |
 | 2026-12-03 | The Decision log page shows seven columns (time, project, ID, status, decision, reviewer, comment); the CSV download keeps every field, including the run ID. | The full table needed horizontal scrolling and hid the decision. The CSV stays the audit record and is unchanged. |
 | 2026-12-03 | Treat the 50% focus ring and the 28 px navigation targets as known Streamlit limits, documented in mvp/mvp_documentation.md, instead of adding CSS on Streamlit's elements. | Both pass WCAG 2.1 AA; a fix would need a second exception to the rule against CSS on Streamlit's internals. |
+| 2026-12-06 | The CEO report opens with coverage ("Approved current status: X of N projects" plus waiting, rejected, not assessed) and says the tiles count approved statuses only; the same line goes into the Markdown export | With few approvals the tiles showed 0 at risk, which reads as a calm portfolio; the reader must see first how much of the portfolio the report covers |
 
 ## Alternatives considered
 

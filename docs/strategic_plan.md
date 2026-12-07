@@ -10,6 +10,7 @@
 | What happens after the pilot? | One of three outcomes, decided by rules agreed **before** the pilot: roll out, change, or stop. |
 | What must the pilot show to roll out? | At least **30 minutes saved per project each week** against a measured baseline, recall on truly red projects ≥ 0.9, precision ≥ 0.6, and 100% of statuses with verified evidence and PM approval. |
 | How long from contract to full use? | About **5 months** (17–19 weeks of work if approvals arrive on time). |
+| Do project managers have to upload documents? | No. In the pilot the assistant reads each pilot project's shared mailbox and SharePoint folder, read-only. Managers only approve or reject the draft (section 6). |
 | What does full use cost? | EUR 41,293 upfront in total (pilot included) and EUR 1,078 per month to run. |
 | How is it sold? | First as a **consulting engagement** for this client. A hosted product for other developers comes later, and only if the pilot succeeds and a second client is interested. |
 
@@ -133,6 +134,25 @@ The rules are agreed before the pilot starts, so the result cannot be reinterpre
 
 ## 6. Full deployment and operation
 
+### Target integration: how documents arrive and who signs in
+
+This is the target design for the pilot. It is not built yet. The MVP reads synthetic documents from its own data folder, and the "Check a new letter" page is for exceptions such as a letter that arrived by post.
+
+| Question | Pilot design | Status |
+|---|---|---|
+| Where do documents come from? | From where they already arrive: one shared mailbox per pilot project, which receives grid operator and authority letters by CC or a forwarding rule, and the project's SharePoint folder (minutes, grid connection offers, schedules). The reported status comes from the PM's existing weekly report. | Target design (assumption that the client uses Microsoft 365) |
+| How does the assistant read them? | Through Microsoft Graph, read-only. Mail: the Mail.Read application permission, limited to the pilot mailboxes with RBAC for Applications in Exchange Online (role Application Mail.Read with a management scope). No tenant-wide Mail.Read may be granted in Microsoft Entra ID, because permissions are additive and it would remove the scope. SharePoint: Sites.Selected, which gives no access until read access is granted on a specific site. | Permissions checked against Microsoft documentation on 2026-12-07 |
+| How is a document assigned to a project? | By the mailbox or folder it came from, never by guessing from the text. | Target design |
+| When does it run? | Once a day before working hours, picking up only new items (delta query). Event-driven runs (Graph change notifications) need a public HTTPS endpoint and are left for after the pilot. | Target design |
+| What does the PM do? | Opens the review page, checks the quote and approves or rejects. Nothing to upload or copy. This is where the measured time saving comes from. | Target design; time saving to be measured in the pilot |
+| Who signs in, and how? | Company single sign-on with Microsoft Entra ID; no separate passwords. Roles come from Entra groups: PM (own projects, approve or reject), PMO lead (whole portfolio, rules and pilot metrics), CEO (CEO report only: approved statuses and coverage, no raw letters), admin / IT (connections, keys, logs). Assigning groups to an application requires Microsoft Entra ID P1 or P2 (Microsoft Learn). | Target design; the client's Entra licence is not checked |
+| What is the MVP shortcut? | The reviewer types a name in the review form. This is a deliberate simplification for synthetic data. Single sign-on and roles are a precondition for real data (milestone M-3), because a decision log without verified identities proves nothing. | Known limitation |
+| Where does it run? | Stage A: in the client's own Microsoft cloud tenant, EU region; the client owns and runs it. Stage B (optional, section 9): a hosted service with one separated space and one Microsoft 365 connection per client. | Stage A and B as in section 9 |
+
+**Weak point:** letters that reach a PM's personal inbox only are invisible to the assistant. The CC or forwarding rule is agreed in pilot preparation. The CEO report's coverage line counts approval states only and does not flag a project without recent correspondence; a last-letter date per project is a pilot addition.
+
+### Roll-out and operation
+
 - **Roll-out in groups.** The remaining 26 projects join in about three groups over 4 weeks (**estimate**), each with a short training session for its PMs.
 - **Support.** One external day per month in the base case. Lowering it to half a day after month 12 is a scenario in the ROI assessment, not a plan.
 - **Monitoring.** LangSmith traces (in the limited form described in the [GDPR documentation](gdpr_documentation.md)), the decision log and the monthly sample audit. Any change of AI model must pass the evaluation set before release (risk T3).
@@ -149,7 +169,7 @@ The rules are agreed before the pilot starts, so the result cannot be reinterpre
 | Works council (where one exists) | Monitoring of employees, purpose limitation | "No person-level metrics. Purpose limits written into a works agreement before the pilot." | Information before preparation starts; works agreement in phase 2; report after the pilot | HR / CEO |
 | Data protection officer | Personal data in letters, AI provider, transfers | "Personal data is masked before any AI call. DPIA and data processing agreement before real data." | DPIA workshop in phase 2; sign-off at M-3 | Consultant |
 | Legal counsel (external) | Correct EEG deadline rules, AI Act claims | "Deadline rules are set in code and need your confirmation per award type." | Review in phase 2; on any rule change | PMO lead |
-| IT / security | Access to documents, hosting, accounts | "EU hosting where available, no new access beyond the pilot projects' documents." | Setup in phase 1; incident channel | Tech lead |
+| IT / security | Access to documents, hosting, accounts | "EU hosting where available, read-only access limited to the pilot projects' mailboxes and SharePoint sites, sign-in through the company's Entra ID." | Setup in phase 1; incident channel | Tech lead |
 | Finance / commercial lead | Budget, stop rule | "Spend is staged. Stopping after the pilot costs about EUR 30,700." | Budget check at each gate | CEO |
 
 **Principles for all communication:**
@@ -249,6 +269,7 @@ The full risk matrix is in the [ROI assessment](roi_risk_assessment.md#risk-matr
 - The per-project price for stage B is a hypothesis and has not been tested with any buyer.
 - Which EEG deadline rule applies to each real project, and when the § 37e period starts, must be confirmed by a legal expert before real use ([STATUS](STATUS.md#open-checks)).
 - The competitor check is a short desk review, not a market study.
+- The target integration (Microsoft Graph, Entra ID single sign-on) is a design, not built or tested. It assumes the client uses Microsoft 365 and has Entra ID P1 or P2.
 
 ## Sources
 
@@ -258,4 +279,9 @@ The full risk matrix is in the [ROI assessment](roi_risk_assessment.md#risk-matr
 - dvlp.energy product page: <https://dvlp.energy/en>
 - EU AI Act, Annex III: <https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3>
 - OpenAI, `gpt-4o-mini` model page (deprecation notice): <https://developers.openai.com/api/docs/models/gpt-4o-mini>
+- Microsoft Learn, Role Based Access Control for Applications in Exchange Online (checked 2026-12-07): <https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac>
+- Microsoft Learn, Overview of Selected Permissions in OneDrive and SharePoint (checked 2026-12-07): <https://learn.microsoft.com/en-us/graph/permissions-selected-overview>
+- Microsoft Learn, Manage users and groups assignment to an application, Entra ID P1 or P2 for groups (checked 2026-12-07): <https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal>
+- Microsoft Learn, Use delta query to track changes in Microsoft Graph data (checked 2026-12-07): <https://learn.microsoft.com/en-us/graph/delta-query-overview>
+- Microsoft Learn, Receive change notifications through webhooks, public HTTPS endpoint (checked 2026-12-07): <https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks>
 - Project documents: [ROI and risk assessment](roi_risk_assessment.md), [EU AI Act assessment](eu_ai_act_compliance.md), [timeline estimate](../cost_estimation/timeline_estimate.md), [use cases](../research/use_cases.md), [decision log](DECISIONS.md)

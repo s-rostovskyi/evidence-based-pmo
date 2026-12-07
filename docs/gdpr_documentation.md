@@ -4,6 +4,8 @@
 
 Updated 2026-12-05: flow F11 (read-only MCP server).
 
+Updated 2026-12-07: pilot ingestion through Microsoft Graph (F1) and sign-in through Entra ID.
+
 **Scope:** the Evidence-Based PMO MVP (`mvp/`) and the pilot that would follow it at the fictional client, a Berlin solar and battery storage developer. The Round 1 n8n POC is covered where it differs.
 
 **Data used today:** synthetic and public only. The MVP refuses any project whose `data_label` is not `synthetic` (`redact_pii` step in `mvp/graph.py`). This guard stays in place now that redaction is built, until redaction has been checked on pilot data. The synthetic documents contain invented names, e-mail addresses and phone numbers on purpose, so that the personal data controls can be tested.
@@ -65,7 +67,7 @@ Related documents: [EU AI Act assessment](eu_ai_act_compliance.md), [ROI and ris
 ```mermaid
 flowchart LR
     subgraph Client["Client environment (EU)"]
-        A["Weekly reports, grid operator and authority e-mails, milestone plans"] --> B["load_project<br/>raw documents in memory only"]
+        A["Project mailboxes and SharePoint folders (pilot: read-only via Microsoft Graph)<br/>weekly reports, grid operator and authority e-mails, milestone plans"] --> B["load_project<br/>raw documents in memory only"]
         U["PM pastes or uploads a letter (Streamlit)<br/>.txt, .eml, text PDF; up to 20,000 characters / 2 MB"] --> P["Local parsing (mvp/letters.py, pypdf)<br/>original in server memory for that session only"]
         P -- "one extra document for one run" --> B
         N["Local client, e.g. n8n<br/>POST /assess with a project ID only"] --> API["mvp/api.py (FastAPI)<br/>127.0.0.1"]
@@ -90,7 +92,7 @@ flowchart LR
 
 | # | From | To | Data | Personal data after controls | Location |
 |---|---|---|---|---|---|
-| F1 | Mailboxes, shared drives | MVP | Original documents | Full | Client EU (pilot: manual export of selected projects, assumption) |
+| F1 | Mailboxes, shared drives | MVP | Original documents | Full | Client EU. Pilot target design: read-only Microsoft Graph connector, limited to the pilot projects' shared mailboxes (Exchange RBAC for Applications) and SharePoint sites (Sites.Selected); not built. Strategic plan, section 6. |
 | F2 | `load_project` | `redact_pii` | Original documents | Full, in memory only. LangGraph does not save `raw_documents` to disk (`UntrackedValue` in `mvp/graph.py`). | Client server |
 | F3 | `redact_pii` | `retrieve` | Pseudonymised documents | Placeholders | Client server |
 | F4 | `retrieve` | OpenAI API | Up to 4 whole pseudonymised documents whose chunks ranked highest, by default grid operator correspondence only. If retrieval fails, all documents of the project are sent. | Placeholders, plus organisation and project context | OpenAI (see section 8) |
@@ -273,8 +275,10 @@ Proposed content of the works agreement:
 | Transfer impact assessment | Before the pilot |
 | Privacy notices for employees and business partners | Before the pilot |
 | Works agreement | Before the pilot, where a works council exists |
-| Reviewer ID from single sign-on instead of a name in the decision log; erasure removes the ID-to-name mapping | Pilot |
+| Reviewer ID from Entra ID single sign-on instead of a typed name in the decision log; erasure removes the ID-to-name mapping | Pilot (target design, not built) |
 | DPO review of this document and the DPIA | Before the pilot |
+| Data minimisation at ingestion: the connector reads only the mailbox folder that the forwarding rule fills (grid operator and authority senders), not the whole project mailbox, which also holds internal e-mails the status does not need. The DPO confirms the folder rule before M-3. | Pilot (target design, not built) |
+| Least-privilege access: no tenant-wide mail or SharePoint permission; Exchange RBAC for Applications and Sites.Selected only; scope reviewed when a project joins or leaves the pilot. | Pilot (target design, not built) |
 
 ---
 
@@ -292,4 +296,5 @@ Proposed content of the works agreement:
 - **n8n and the API.** `POST /assess` accepts only a project ID, so a caller such as n8n never holds the original documents through this API; it receives only the draft with placeholders. If a later version accepted documents, n8n would hold unredacted text: it must then run self-hosted inside the client environment, with saving of execution data turned off (decision of 2026-12-01). n8n Cloud would be a further processor and a further transfer, and is out of scope.
 - **MCP server.** Tool answers leave the client environment through the MCP client, and the server has no control over that recipient. `data_label: "synthetic"` in the answers is a constant in the code (`DATA_LABEL` in `mvp/mcp_server.py`), not a check of the data; the server also reads the project fields from the data file without checking their label. The real guard is that the workflow refuses any project whose `data_label` is not `synthetic` (`redact_pii` in `mvp/graph.py`), so the decision log holds only runs on synthetic projects today. Uploaded letters are the exception (self-declared as synthetic), and their runs are left out of the answers. If the guard is lifted for the pilot, the label must come from the data. Like F7, the pseudonymised quotes still contain organisation names, dates and context, and a placeholder can be linked back with the source documents, so they are treated as personal data. The server was not tested in Claude Desktop itself (see `docs/STATUS.md`).
 - It is open whether OpenAI offers EU data residency to this account for `gpt-6-luna` (primary) and `gpt-5.4-mini` (fallback), and at what cost. The MVP currently runs on a standard project without residency.
+- Pilot ingestion through Microsoft Graph and Entra ID sign-in are a target design (strategic plan, section 6). The record of processing (P1, P2) must be checked again once the connector is built.
 - Legal bases and the DPIA threshold are working assessments. They must be confirmed by a DPO or lawyer.

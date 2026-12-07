@@ -89,7 +89,7 @@ Then, from the repository root:
 | Redaction check | `python -m mvp.eval_pii` |
 | LangSmith evaluation | `python -m mvp.evaluate compare` (dev split; needs `OPENAI_API_KEY` and `LANGSMITH_API_KEY`; costs a few US cents) |
 
-Light or dark mode: open the app menu (⋮) and choose System, Light or Dark. `STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
+The app has one dark theme ("Slate", cobalt accent, Inter and Roboto Mono, set in `mvp/.streamlit/config.toml`); there is no light mode and no theme switcher. `STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
 
 Demo recording: [demo/mvp_demo_synthetic.mp4](demo/mvp_demo_synthetic.mp4) (4:16, synthetic data, no sound, English captions burned in and in [demo/mvp_demo_synthetic.srt](demo/mvp_demo_synthetic.srt)); the presenter narrates live, and the scenes are listed in [demo/README.md](demo/README.md).
 
@@ -100,11 +100,11 @@ Set `PMO_LLM_BACKEND=offline` in `.env` (or in the shell) and start the app. Wit
 In offline mode, simple text patterns replace the LLM. Everything else is the real MVP: redaction, retrieval, the rules, the review stop, comment rules, the decision log, the CEO report, the new-letter page and the API. A grader can click through the whole flow:
 
 1. **Portfolio** → **Assess portfolio** creates a draft for each project.
-2. **Project review** → choose a project, read the quote and source, then approve or reject. Rejecting, or approving a RED status, needs a comment.
+2. **Project review** → choose a project (or select **Open evidence** under the portfolio table), read the quote and source on the left, then approve or reject on the right, under the reported and evidence status. Rejecting, or approving a RED status, needs a comment.
 3. **CEO report** shows only approved statuses. It opens with the coverage ("Approved current status: X of N projects", then how many wait for approval, were rejected or are not assessed) and says that the tiles count approved statuses only; the Markdown download starts with the same line. **Decision log** lists every decision.
 4. **Check a new letter** → choose Project Aster and paste `mvp/samples/letter_aster_delay_synthetic_de.txt`; the draft opens on the review page as RED. Other samples: `letter_aster_no_date_synthetic_de.txt` (Project Aster, `NO_EVIDENCE`: no date yet) and `sample_letter_cancelled_date_synthetic.txt` (Project Jasmine, `NO_EVIDENCE`: one sentence cancels a date and gives a new one). See `mvp/samples/README.md`.
 
-The yellow banner "OFFLINE TEST MODE: no AI model is used. Results come from simple text patterns and must not be used for decisions." is shown on every page, each draft says that it was made without an AI model, and the CEO report download carries a warning. Offline drafts have no English translation.
+The banner "Offline test mode: no AI model. Statuses come from text patterns; do not use them for decisions." is shown on every page under the title, and the CEO report download carries a warning. In live mode, a draft or an approved status that was made offline gets its own notice. Offline drafts have no English translation.
 
 ## MCP server (read-only)
 
@@ -217,6 +217,8 @@ The Round 1 n8n proof of concept showed that an LLM can find a commissioning dat
 - Redaction was tested only on synthetic text; unusual name spellings will be missed sometimes.
 - There is no sign-in; reviewers type their names. Checkpoints are not deleted after a decision yet. The daily budget resets on restart.
 - The judge is lenient (kappa 0.0) and does not replace human review.
-- Two accessibility limits come from Streamlit and cannot be changed through the theme. The keyboard focus ring is the accent colour at 50% opacity: 2.39:1 against the page in light mode and 1.88:1 in dark mode (measured 2026-12-03). It is visible, which WCAG 2.1 AA requires, but below the 3:1 that WCAG 2.2 asks for at level AAA. Navigation links and the app menu are 28 px high and buttons 40 px: above the 24 px of WCAG 2.2 (2.5.8, AA), below the 44 px of WCAG 2.1 (2.5.5, AAA). Fixing either would need CSS on Streamlit's own elements, which the project avoids (CLAUDE.md).
+- Keyboard focus: Streamlit's own focus ring is the accent at 50% opacity (about 1.8:1), so `mvp/static/app.css` adds a 2px `#749DF4` outline on standard elements (buttons, inputs, text areas, links, tabs) with `:focus-visible`: 6.26:1 against the page and 5.69:1 against the panel (measured 2026-12-07). This and the replaced running-man icon are the only CSS exceptions (CLAUDE.md).
+- Target size is a Streamlit limit: navigation links and the app menu are 28 px high and buttons 40 px, above the 24 px of WCAG 2.2 (2.5.8, AA) but below the 44 px of WCAG 2.1 (2.5.5, AAA). Fixing it would need CSS on Streamlit's own elements.
+- Streamlit cannot switch columns by screen width, so Project review keeps its two columns at 1280 px, where the decision column is about 300 px wide.
 - EEG deadlines in the data are invented; the real rule per project needs legal confirmation.
 - **A pilot must prove:** at least 30 minutes saved per project each week against a measured baseline, red recall of at least 0.9 and precision of at least 0.6 on real projects (estimates, see `docs/roi_risk_assessment.md`), redaction quality on real letters, and that reviewers actually read the sources.

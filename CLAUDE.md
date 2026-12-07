@@ -82,33 +82,48 @@ Round 1 target structure. [docs/STATUS.md](docs/STATUS.md) shows what exists so 
 
 ## Design direction (review app, `mvp/app.py`)
 
+Style "Slate": one dark theme, cobalt accent. Chosen on 2026-12-07 (docs/DECISIONS.md, Design). Reference samples: `_handoff/design_v2/round2/style_a1_cobalt.html` and its screenshot.
+
 ### Character
-- A strict B2B tool for a PMO: calm palette, closer to an analytics dashboard than to a marketing site.
-- Information-dense: tables, metrics, statuses. A tool a project manager uses every week, not a landing page.
+- A strict B2B tool for a PMO: calm, information-dense, closer to an analytics dashboard than to a marketing site. A tool a project manager uses every week, not a landing page.
+- Mid-dark neutral grey, never near-black and never tinted green or navy. Surfaces step lighter to show elevation; 1px hairlines instead of shadows.
 - Numbers, IDs and dates in the monospace font with tabular figures, so columns align.
-- Charts are quiet: hairline grid, direct labels instead of legends, colour only where it carries the point.
-- References for feel (not to copy): Linear, Stripe Dashboard, Attio.
-- Signature element: the gap between the reported status and the evidence status. Every screen makes it easy to see where a project says GREEN but the evidence says RED, and every colour leads to its source quote.
+- Charts are quiet: hairline grid, direct labels, colour only where it carries the point.
+- References for feel (not to copy): Linear, Vercel dashboard, Grafana (2026 refresh).
+- Signature element: the gap between the reported status and the evidence status. Every screen makes it easy to see where a project says GREEN but the evidence says RED (red left edge on the row, its own KPI tile), and every colour leads to its source quote.
 
 ### Hard rules (do NOT do)
-- No purple or blue gradients, glows, glassmorphism or neon accents.
-- No emoji in labels, headings or buttons. Material icons from Streamlit are allowed where they help.
+- One theme only. No light mode and no theme switcher: `config.toml` defines a single `[theme]` with `base = "dark"` and no `[theme.light]` / `[theme.dark]` sections, so Streamlit hides the selector.
+- No gradients, glows, glassmorphism or neon. No emoji in labels, headings or buttons; Material icons from Streamlit are allowed where they help.
 - No hero sections, slogans or "Welcome to ..." banners inside the app.
 - No lorem ipsum, "John Doe", "Acme Corp" or "Test 123". Demo data is the synthetic corpus v2 and is labelled synthetic on every page.
-- No more than one accent colour. RED, AMBER, GREEN, grey (NO_EVIDENCE) and blue (rejected draft) are reserved for statuses and never used for decoration.
+- One accent colour, cobalt, used only for primary buttons, links, focus and the logo. RED, AMBER, GREEN and grey (NO_EVIDENCE) are reserved for statuses and never used for decoration. A rejected draft has no colour of its own: it is a dashed outline chip with a hollow ring in the status colour and the label "(rejected)".
 - Colour is never the only signal: every status has a text label.
-- No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). They change between versions. Use `config.toml` theming first, `st.html` only for our own components.
+- No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). Use `config.toml` theming first, `st.html` only for our own components.
   Exception: mvp/ui.py hides Streamlit's running-man status icon by its data-testid and draws a plain spinner. If a Streamlit upgrade breaks the selector, the default icon returns; nothing else depends on it.
+  Exception: mvp/static/app.css draws a 2px `#749DF4` focus ring (`outline-offset: 2px`) on `button`, `input`, `textarea`, `a` and `[role="tab"]` with `:focus-visible`, because Streamlit's own ring (the accent at 50% opacity) is below 3:1. Standard element selectors only, no Streamlit class names or data-testid; `!important` because Streamlit's rules on its own classes are more specific.
 - No fonts loaded from Google's servers at runtime. Fonts are self-hosted in `mvp/static/fonts/` (GDPR, and offline mode must work).
 
 ### Tokens
-- Theme: the chosen option in `_handoff/design/theme_options.md`, copied into `mvp/.streamlit/config.toml` with `[theme.light]` and `[theme.dark]`. Both modes must work, because users switch in the app menu.
-- Accent: `primaryColor` only. Streamlit draws primary button labels in white, so the accent needs 4.5:1 against white and 3:1 against the background in both modes. Links use `linkColor`.
-- Status colours: the constants in `mvp/views.py` (`COLOURS`, `REJECTED`). Keep them in sync with `dashboard/build_dashboard.py`.
-- Type: one text family and one monospace family, set in `config.toml` (`font`, `codeFont`, `[[theme.fontFaces]]`).
+| Token | Value | Use |
+|---|---|---|
+| Page | `#1C1E22` | `backgroundColor` |
+| Panel | `#23262B` | `secondaryBackgroundColor` (sidebar, inputs), cards in our HTML |
+| Raised | `#2B2F35` | hover rows, selected nav item |
+| Hairline | `#353A41` | `dataframeBorderColor`, dividers in our HTML |
+| Control border | `#6E7581` | `borderColor` (3:1 on page and panel) |
+| Text | `#E8EAED` | `textColor` |
+| Secondary text | `#A3A9B2` | captions in our HTML |
+| Accent | `#2D6AEE` | `primaryColor` (white label 4.76:1) |
+| Link and focus | `#749DF4` | `linkColor`, focus rings in our HTML |
+| RED / AMBER / GREEN / NO_EVIDENCE | `#E5534B` / `#D99A1E` / `#4CC27F` / `#7A818C` | `COLOURS` in `mvp/views.py` |
+
+- Status colours are tuned for the dark page and are the app's own set. The Tableau dashboard is drawn on white and keeps its own set in `dashboard/build_dashboard.py` (same order, same hue family). Do not copy one set into the other.
+- Type: Inter (text) and Roboto Mono (numbers, IDs, dates), set in `config.toml` (`font`, `codeFont`, `[[theme.fontFaces]]`).
 - Spacing: 4px base scale (4, 8, 12, 16, 24, 32, 48).
-- Radius: `baseRadius` in `config.toml`, the same value in our own HTML components. Prefer 1px borders over shadows.
-- Our own HTML (`st.html`): it cannot read the active theme reliably (`st.context.theme.type` can be wrong on first load and while switching). So text inherits the theme colour, borders use `color-mix(in srgb, currentColor 18%, transparent)`, chips set both their background and their text colour, and every pair is checked in both modes.
+- Radius: `baseRadius = "6px"`; chips 4px. Prefer 1px borders over shadows.
+- Logo: "Split disc" (`mvp/static/logo_*.png`, masters in `mvp/static/logo/*.svg`): a disc cut in two, the evidence half shifted against the reported half. Always on the cobalt tile (icon, favicon and the wordmark above the sidebar navigation); the bare mark is only for documents on white.
+- Our own HTML (`st.html`): there is one theme, so it may use the tokens above directly. Untrusted text is still always escaped.
 
 ### Copy
 - Sentence case everywhere. Buttons are verbs ("Assess portfolio", "Approve", "Download report").
@@ -118,11 +133,11 @@ Round 1 target structure. [docs/STATUS.md](docs/STATUS.md) shows what exists so 
 - Status labels are fixed codes: RED, AMBER, GREEN, NO EVIDENCE, and '(rejected)' for a rejected draft. They match the API, the decision log and Tableau. "AI-drafted, needs approval" until a person decides.
 
 ### Accessibility
-- WCAG 2.1 AA in light and dark mode: 4.5:1 for text, 3:1 for input borders, focus rings and chart marks.
-- Check contrast with `contrast()` in `mvp/views.py`; the theme test in `mvp/tests/test_app.py` covers both modes.
+- WCAG 2.1 AA on the dark theme: 4.5:1 for text (captions included, which Streamlit draws at 60% opacity), 3:1 for input borders, focus rings, chart marks and the accent against the page and the panel.
+- Check contrast with `contrast()` in `mvp/views.py`; the theme test in `mvp/tests/test_app.py` covers every pair.
 
 ### Definition of done for any UI change
-1. Playwright screenshots at 1920 and 1366 px, in light and dark mode (emulate `color_scheme`), of every page on the demo path.
+1. Playwright screenshots at 1920 and 1366 px of every page on the demo path.
 2. Check the empty, loading, error and filled states.
 3. Run `/design:design-critique` and `/design:accessibility-review` on the screenshots and fix what they find.
 4. Run `/design:ux-copy` on all visible text.

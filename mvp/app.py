@@ -53,9 +53,10 @@ try:
         split = {"dev": "development"}.get(settings().project_split,
                                           settings().project_split)
         st.sidebar.caption(f"Showing the {split} projects only.")
+    # The title comes first; the offline banner is under it, not the loudest thing on top.
+    st.title(page.title)
     if settings().llm_backend == "offline":
         st.warning(OFFLINE_BANNER, icon=":material/warning:")
-    st.title(page.title)
     page.run()
 except Exception as error:
     show_error(error)

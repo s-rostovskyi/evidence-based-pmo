@@ -20,8 +20,7 @@ from mvp.config import ROOT, Settings
 from mvp.graph import NO_MODEL
 from mvp.store import to_csv
 from mvp.llm import OFFLINE_BANNER, EvidenceExtractor, Extraction, no_evidence
-from mvp.views import (COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
-                       TRANSLATION_NOTE)
+from mvp.views import COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, TRANSLATION_NOTE
 
 GREEN, RED, FAILING, NO_EVIDENCE = "SYN2-01", "SYN2-02", "SYN2-03", "SYN2-06"
 PAGES = ("portfolio", "review", "new_letter", "ceo_report", "decision_log", "about")
@@ -109,6 +108,12 @@ def portfolio(app):
     return {row[1]: dict(zip(head, row)) for row in rows}
 
 
+def tiles(app):
+    """(label, number) of the KPI tiles on the Portfolio page, or [] if there are none."""
+    html = next((element.value for element in app.html if "pmo-kpi" in element.value), "")
+    return re.findall(r"<dt [^>]*>([^<]*)</dt><dd [^>]*>(\d+)</dd>", html)
+
+
 def decision_log(app):
     """The Decision log table as a list of {column: text}, newest first."""
     html = next(element.value for element in app.html if "Recorded decisions" in element.value)
@@ -148,13 +153,15 @@ def test_no_offline_banner_in_live_mode(config, monkeypatch):
 
 def test_assessment_continues_after_an_error(app):
     assert [row["Approval"] for row in portfolio(app).values()] == ["Not assessed"] * 4
-    assert not app.metric  # no tiles before the first draft
+    assert not tiles(app) and not app.metric  # no tiles before the first draft
+    assert "Evidence statuses appear here after you select Assess portfolio." in shown(app)
     assess(app)
     # The tiles count projects. SYN2-03 failed and has no draft.
-    assert [(m.label, m.value) for m in app.metric] == [
+    assert tiles(app) == [
         ("Reported GREEN, evidence RED", "1"), ("At risk (RED or AMBER)", "1"),
         ("No evidence", "1"), ("On track", "1")]
-    assert all(m.help and "rejected drafts are not counted" in m.help.lower() for m in app.metric)
+    assert shown(app).count("Rejected drafts are not counted.") == 1
+    assert "Evidence statuses appear here" not in shown(app)
     assert app.progress[0].value == 100
     assert "3 of 4 projects assessed. 1 could not be assessed" in shown(app)
     assert f"{FAILING}: Only synthetic data is accepted" in shown(app)
@@ -167,6 +174,30 @@ def test_assessment_continues_after_an_error(app):
     assert table[NO_EVIDENCE]["Evidence status"] == "NO EVIDENCE differs"
     assert table[GREEN]["Evidence status"] == "GREEN"  # same as reported: no note
     assert table[NO_EVIDENCE]["Buffer (days)"] == "Unknown"
+    # Gaps first (RED, then NO EVIDENCE), then the rest in their order.
+    assert list(table) == [RED, NO_EVIDENCE, GREEN, FAILING]
+    assert table[RED]["Source"] == f"{RED}-MAIL-2" and table[FAILING]["Source"] == ""
+
+
+def test_open_evidence_keeps_the_session(app):
+    """The Portfolio page opens a draft with st.switch_page, so the reviewer name and an
+    uploaded letter from this session survive the navigation."""
+    paste_letter(app, DELAY_LETTER)  # an uploaded letter, kept in this session only
+    upload_run = next(r.run_id for r in ui.get_workflow().runs())
+    app.session_state["reviewer_name"] = "Invented Reviewer"
+    assess(app)
+    assert app.selectbox(key="open_project").value.startswith(f"{RED}:")  # gaps first
+    app.selectbox(key="open_project").set_value(
+        next(r.run_id for r in ui.get_workflow().runs() if r.run_id.startswith(f"{NO_EVIDENCE}:")))
+    app.button(key="open_evidence").click().run()
+    assert not app.exception
+    assert app.selectbox(key="review_project").value.startswith(f"{NO_EVIDENCE}:")
+    assert app.session_state["reviewer_name"] == "Invented Reviewer"
+    assert upload_run in app.session_state["uploaded_letters"]
+    assert app.text_input[0].value == "Invented Reviewer"  # prefilled on the review form
+    open_page(app, "review")
+    app.selectbox(key="review_project").set_value(upload_run).run()
+    assert "mira.brandt@grid1.example.org" in shown(app)  # the letter's original names
 
 
 def test_review_time_starts_only_after_a_project_is_chosen(app):
@@ -186,11 +217,16 @@ def test_review_page_shows_the_evidence(app):
     assert NEEDS_APPROVAL in text
     assert "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben." in text
     assert text.count("<mark") == 1
-    # Offline mode has no translation, so there is no translation note either.
-    assert NO_TRANSLATION in text and TRANSLATION_NOTE not in text
+    # Offline mode has no translation: the caption says so, with no note or extra line.
+    assert "Original quote (German, no English translation)" in text
+    assert NO_TRANSLATION not in text and TRANSLATION_NOTE not in text
+    assert f"{RED}-MAIL-2</span>" in text and f"{RED}-MAIL-2 | " not in text  # document head
     assert "@grid" in text  # the original contact details
     assert "No AI model was used for this draft" in text
-    assert "without an AI model" in text
+    # One offline notice: the banner. The draft's own notice is only for live mode.
+    assert [w.value for w in app.warning] == [OFFLINE_BANNER]
+    assert "This draft was made in offline test mode" not in text
+    assert "Reported" in text and "Evidence" in text and "-20 days" in text  # the gap block
 
 
 def test_no_evidence_page_shows_what_is_missing_and_the_emails(app):
@@ -233,7 +269,8 @@ def test_approve_and_reject_with_all_comment_rules(app):
 
     open_page(app, "ceo_report")
     assert [(m.label, m.value) for m in app.metric] == [
-        ("At risk", "0"), ("No evidence: we don't know yet", "0"), ("On track", "1")]
+        ("At risk", "0"), ("No evidence", "0"), ("On track", "1")]
+    assert "know yet" in app.metric[1].help
     text = shown(app)
     assert f">{GREEN}</span>" in text and f">{RED}</span>" not in text
     assert "3 of 4 projects are not shown because they have no approved current status" in text
@@ -241,7 +278,9 @@ def test_approve_and_reject_with_all_comment_rules(app):
     assert "Approved current status: 1 of 4 projects" in plain
     assert "Waiting for approval 1, Rejected 1, Not assessed 1" in plain
     assert "Counts below include approved statuses only." in plain
-    assert "Do not use this report for decisions" in text
+    # In offline mode the banner says it once; the report's own warning is for live mode.
+    assert [w.value for w in app.warning] == [OFFLINE_BANNER]
+    assert "Drafted by AI. A person approved each status." in text
     assert "Invented Reviewer" not in text
 
     open_page(app, "decision_log")
@@ -263,7 +302,7 @@ def test_approved_no_evidence_is_its_own_section(app):
     submit(app, "approve", "")
     open_page(app, "ceo_report")
     assert [m.value for m in app.metric] == ["0", "1", "0"]
-    assert "#8A949B" in shown(app)
+    assert COLOURS["NO_EVIDENCE"] in shown(app)
     assert "The grid operator has not given a date" in shown(app)
 
 
@@ -273,6 +312,20 @@ def test_reviewer_name_is_required(app):
     submit(app, "approve", "", reviewer=" ")
     assert "Enter your name to record the decision" in app.error[0].value
     assert ui.get_workflow().store.get(run_id) is None
+    submit(app, "reject", "", reviewer=" ")  # both missing: one message names both
+    assert len(app.error) == 1
+    assert "Add a comment and your name to record the decision." in app.error[0].value
+    assert ui.get_workflow().store.get(run_id) is None
+    # The error goes as soon as a field changes; it never stays under a corrected form.
+    app.text_input[0].set_value("Invented Reviewer").run()
+    assert not app.error and ui.get_workflow().store.get(run_id) is None
+    assert app.session_state["reviewer_name"] == "Invented Reviewer"  # remembered
+    app.text_area[0].set_value("Checked the e-mail").run()
+    assert not app.error
+    next(b for b in app.button if b.label == "Reject").click().run()
+    assert ui.get_workflow().store.get(run_id)["decision"] == "reject"
+    app.run()  # a rerun records nothing twice
+    assert len(ui.get_workflow().store.all()) == 1 and not app.error
 
 
 class UnavailableOnce(EvidenceExtractor):
@@ -361,7 +414,9 @@ def test_pasted_letter_opens_on_the_review_page_and_reaches_the_log(app):
 
 def test_letter_needs_the_synthetic_confirmation(app):
     paste_letter(app, DELAY_LETTER, synthetic=False)
+    assert app.button(key="check_letter").label == "Check letter"
     assert "Only synthetic letters can be checked" in app.error[0].value
+    assert "then select Check letter" in app.error[0].value
     assert ui.get_workflow().runs() == []
 
 
@@ -411,8 +466,9 @@ def test_streamlit_settings_are_safe():
     assert settings["client"]["showErrorDetails"] == "none"
     assert settings["client"]["disableDataExport"] is True
     assert settings["server"]["enableStaticServing"] is True  # the self-hosted fonts
-    for mode in ("light", "dark"):
-        assert settings["theme"][mode]["primaryColor"] not in {*COLOURS.values(), REJECTED}
+    # "minimal" would hide the running indicator and the Stop button.
+    assert settings["client"]["toolbarMode"] == "viewer"
+    assert settings["theme"]["primaryColor"] not in COLOURS.values()
 
 
 def test_fonts_are_self_hosted_and_licensed():
@@ -421,14 +477,15 @@ def test_fonts_are_self_hosted_and_licensed():
     assert "googleapis" not in config and "gstatic" not in config
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         faces = tomllib.load(file)["theme"]["fontFaces"]
-    assert {face["family"] for face in faces} == {"IBM Plex Sans", "IBM Plex Mono"}
+    assert {face["family"] for face in faces} == {"Inter", "Roboto Mono"}
     for face in faces:
         assert face["url"].startswith("app/static/fonts/"), face
         file = ROOT / "mvp/static/fonts" / face["url"].removeprefix("app/static/fonts/")
         assert file.read_bytes()[:4] == b"wOF2", file
-    for family in ("IBMPlexSans", "IBMPlexMono"):
+    for family in ("Inter", "RobotoMono"):
         licence = (ROOT / f"mvp/static/fonts/OFL-{family}.txt").read_text(encoding="utf-8")
         assert "SIL Open Font License, Version 1.1" in licence
+    assert not list((ROOT / "mvp/static/fonts").glob("IBMPlex*"))  # the old fonts are gone
 
 
 def blend(colour, opacity, background):
@@ -439,28 +496,42 @@ def blend(colour, opacity, background):
                          for c, b in zip(channels(colour), channels(background)))
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_users_can_switch_between_light_and_dark(mode):
-    """Both sections must exist, or Streamlit hides the light/dark choice in the menu. The
-    accent must not look like a status colour, and every theme pair must be readable."""
+def test_the_app_has_one_readable_dark_theme():
+    """One theme only: without light/dark sections and with a base, Streamlit hides the
+    theme selector. The accent must not look like a status colour, and every theme pair
+    must be readable."""
     from mvp.views import contrast
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         theme = tomllib.load(file)["theme"]
-    assert "base" not in theme  # a base locks the theme when no light/dark sections exist
-    colours = theme[mode]
-    background, accent = colours["backgroundColor"], colours["primaryColor"]
-    assert accent not in {*COLOURS.values(), REJECTED}
-    assert contrast(accent, background) >= 3  # WCAG non-text contrast
+    assert theme["base"] == "dark"
+    assert "light" not in theme and "dark" not in theme
+    page, panel = theme["backgroundColor"], theme["secondaryBackgroundColor"]
+    accent = theme["primaryColor"]
+    assert accent not in COLOURS.values()
     assert contrast(accent, "#FFFFFF") >= 4.5  # white text on primary buttons
-    for surface in (background, colours["secondaryBackgroundColor"]):
-        assert contrast(colours["textColor"], surface) >= 4.5
-        assert contrast(colours["linkColor"], surface) >= 4.5
+    for surface in (page, panel):
+        assert contrast(accent, surface) >= 3  # WCAG non-text contrast
+        assert contrast(theme["textColor"], surface) >= 4.5
+        assert contrast(theme["linkColor"], surface) >= 4.5
         # Streamlit draws st.caption in the text colour at 60% opacity.
-        assert contrast(blend(colours["textColor"], 0.6, surface), surface) >= 4.5
-    # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own fill,
-    # which Streamlit draws in the secondary background colour.
-    for surface in (background, colours["secondaryBackgroundColor"]):
-        assert contrast(colours["borderColor"], surface) >= 3
+        assert contrast(blend(theme["textColor"], 0.6, surface), surface) >= 4.5
+        # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own
+        # fill, which Streamlit draws in the secondary background colour.
+        assert contrast(theme["borderColor"], surface) >= 3
+    # st.warning must not look like AMBER: a neutral raised surface and the text colour.
+    warning, warning_text = theme["yellowBackgroundColor"], theme["yellowTextColor"]
+    assert warning == "#2B2F35" and warning_text == theme["textColor"]
+    assert warning not in COLOURS.values() and warning_text not in COLOURS.values()
+    assert contrast(warning_text, warning) >= 4.5
+
+
+def test_no_blue_status_colour_is_left_in_the_app():
+    """Blue is the accent now, so the old blue for rejected drafts must be gone from the app.
+    The Tableau dashboard keeps it in its own file."""
+    files = [*(ROOT / "mvp").rglob("*.py"), ROOT / "mvp/.streamlit/config.toml"]
+    for file in files:
+        if "tests" not in file.relative_to(ROOT / "mvp").parts:  # tests name it on purpose
+            assert "#2B95FF" not in file.read_text(encoding="utf-8").upper(), file
 
 
 def test_offline_model_name_is_in_the_log_download(app):

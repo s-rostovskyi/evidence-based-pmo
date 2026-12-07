@@ -29,13 +29,14 @@ shown = [r for r in records
          and (not statuses or r["evidence_status"] in statuses)
          and (not decisions or r["decision"] in decisions)]
 
-st.caption(f"Showing {len(shown)} of {len(records)} decisions. The CSV has every field. Its "
-           "ai_generated column marks the drafted fields; the decision, comment and reviewer "
-           "come from a person. Before sharing it, remove the reviewer and comment columns and "
-           "check the rest for personal data.")
+st.caption(f"Showing {len(shown)} of {len(records)} decisions.")
 st.download_button("Download decisions (CSV)", to_csv(shown).encode("utf-8-sig"),
                    file_name="decisions_synthetic.csv", mime="text/csv",
-                   icon=":material/download:", on_click="ignore", key="download_log")
+                   icon=":material/download:", on_click="ignore", key="download_log",
+                   help="The CSV has every field. Its ai_generated column marks the drafted "
+                        "fields; the decision, comment and reviewer come from a person. Before "
+                        "sharing it, remove the reviewer and comment columns and check the "
+                        "rest for personal data.")
 
 if shown:
     names = {project_id: case["project"]["project_name"]

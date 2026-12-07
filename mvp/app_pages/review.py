@@ -6,10 +6,12 @@ from mvp.letters import is_upload
 from mvp.rules import TRUSTED_SOURCE_TYPES
 from mvp.ui import (get_cases, get_states, get_upload_states, get_workflow, original_text,
                     show_text, show_translation, uploaded_letter)
-from mvp.views import (REVIEW_LABELS, buffer_text, document_html, facts_html,
-                       friendly_error, missing_evidence, review_header_html, what_the_llm_saw)
+from mvp.views import (NO_TRANSLATION, REVIEW_LABELS, document_html, document_meta_html,
+                       facts_html, friendly_error, gap_block_html, missing_evidence,
+                       review_title_html, what_the_llm_saw)
 
 workflow = get_workflow()
+LANGUAGE_NAMES = {"de": "German", "en": "English"}
 
 
 def submit(decision, run_id, run_at, comment_key, reviewer_key):
@@ -17,6 +19,7 @@ def submit(decision, run_id, run_at, comment_key, reviewer_key):
     so a decision cannot apply to a newer draft."""
     comment, reviewer = st.session_state[comment_key], st.session_state[reviewer_key]
     st.session_state.reviewer_name = reviewer
+    st.session_state.pop("review_error", None)
     try:
         run = workflow.submit_review(run_id, decision, comment, reviewer, run_at)
     except Exception as error:
@@ -42,10 +45,21 @@ if message:
 
 
 def show_review_error(for_run_id):
-    """Show the error of the last decision once, if it was for this draft."""
-    error = st.session_state.pop("review_error", None)
+    """Show the error of the last decision while it applies to this draft. It is cleared
+    when the comment or the name changes (clear_review_error) or a decision is recorded, so
+    it never stays under a corrected form."""
+    error = st.session_state.get("review_error")
     if error and error[0] == for_run_id:
         st.error(error[1], icon=":material/error:")
+    elif error:
+        st.session_state.pop("review_error")  # it was for another draft
+
+
+def clear_review_error(reviewer_key=None):
+    """on_change of the comment and name fields. The name is remembered for this session."""
+    st.session_state.pop("review_error", None)
+    if reviewer_key:
+        st.session_state.reviewer_name = st.session_state[reviewer_key]
 
 
 assessed = {item["run_id"]: item for item in get_states() if item["draft"]}
@@ -64,7 +78,7 @@ def option_text(run_id):
     return f"{text}, uploaded letter {run_id.split(':', 1)[1]}" if is_upload(run_id) else text
 
 
-# The Check a new letter page opens its new draft here.
+# The Check a new letter page and "Open evidence" on the Portfolio page open a draft here.
 selected = st.session_state.pop("review_select", None)
 if selected in assessed:
     st.session_state.review_project = selected
@@ -89,113 +103,128 @@ if run and run.is_open:
 def restore(text):
     return original_text(project["project_id"], text, run_id)
 
-# --- Draft status ---
+# --- Head ---
 
-with st.container(border=True):
-    st.html(review_header_html(project, draft["evidence_status"], state == "rejected",
-                               REVIEW_LABELS[state]))
-    if item["model"] == NO_MODEL["offline"]:
-        st.warning("This draft was made in offline test mode, without an AI model.",
-                   icon=":material/warning:")
-    if upload:
-        st.info("This draft also used an uploaded letter. It is a separate check and does "
-                "not change the portfolio or the CEO report.", icon=":material/upload_file:")
-    # The reported status is in the header, next to the evidence status.
-    st.html(facts_html({"Buffer": buffer_text(draft["buffer_days"]),
-                        "Expected date (evidence)": draft["expected_date"] or "Unknown",
+st.html(review_title_html(project, REVIEW_LABELS[state]))
+# One offline notice: in offline mode the banner under the page title says it already. In
+# live mode, a draft that was made offline still gets its own notice.
+if item["model"] == NO_MODEL["offline"] and workflow.config.llm_backend != "offline":
+    st.warning("This draft was made in offline test mode, without an AI model.",
+               icon=":material/warning:")
+if upload:
+    st.info("This draft also used an uploaded letter. It is a separate check and does "
+            "not change the portfolio or the CEO report.", icon=":material/upload_file:")
+
+# Evidence on the left; the gap and the decision on the right, where the eye ends.
+evidence_column, decision_column = st.columns([3, 2], gap="large")
+
+with evidence_column:
+    st.html(facts_html({"Expected date (evidence)": draft["expected_date"] or "Unknown",
                         "Planned date (report)": project["planned_commissioning_date"],
                         "Deadline (synthetic)": project["deadline"]}))
 
-st.markdown("**Why this status**")
-if draft["evidence_status"] == "NO_EVIDENCE":
-    show_text(missing_evidence(draft["rationale"], item["model"]))
-else:
-    show_text(restore(draft["rationale"]))
+    st.markdown("**Why this status**")
+    if draft["evidence_status"] == "NO_EVIDENCE":
+        show_text(missing_evidence(draft["rationale"], item["model"]))
+    else:
+        show_text(restore(draft["rationale"]))
 
-# --- Evidence ---
+    # The draft was made from redacted text. The reviewer sees the original names.
+    documents = get_cases()[project["project_id"]]["documents"]
+    letter_note = ""
+    if upload:
+        letter = uploaded_letter(run_id)
+        if letter is None and run:
+            # The original letter is not stored. Show the redacted text from the checkpoint.
+            letter = next((dict(d, text=restore(d["text"])) for d in run.values["documents"]
+                           if d["source_id"] == run_id.split(":", 1)[1]), None)
+            letter_note = (" The uploaded letter is not stored, so names that appear only in "
+                           "the letter are shown as placeholders.")
+        elif letter is None:
+            letter_note = " The uploaded letter is not stored and is no longer available."
+        documents = documents + ([letter] if letter else [])
+    source = next((d for d in documents if d["source_id"] == draft["source_id"]), None)
+    quote = restore(draft["quote"])
 
-# The draft was made from redacted text. The reviewer sees the original names.
-documents = get_cases()[project["project_id"]]["documents"]
-letter_note = ""
-if upload:
-    letter = uploaded_letter(run_id)
-    if letter is None and run:
-        # The original letter is not stored. Show the redacted text from the checkpoint.
-        letter = next((dict(d, text=restore(d["text"])) for d in run.values["documents"]
-                       if d["source_id"] == run_id.split(":", 1)[1]), None)
-        letter_note = (" The uploaded letter is not stored, so names that appear only in the "
-                       "letter are shown as placeholders.")
-    elif letter is None:
-        letter_note = " The uploaded letter is not stored and is no longer available."
-    documents = documents + ([letter] if letter else [])
-source = next((d for d in documents if d["source_id"] == draft["source_id"]), None)
-quote = restore(draft["quote"])
+    if quote:
+        st.markdown("**Quote**")
+        language = source.get("language", "en") if source else "en"
+        translation = restore(draft["quote_en"])
+        translated = bool(translation) and translation != NO_TRANSLATION
+        # Without a translation, say so in the caption instead of a separate line of text.
+        st.caption("Original quote" if translated or language == "en"
+                   else f"Original quote ({LANGUAGE_NAMES.get(language, language)}, "
+                        "no English translation)")
+        show_text(quote, language)
+        if translated:
+            show_translation(translation)
 
-if quote:
-    st.markdown("**Quote**")
-    st.caption("Original quote")
-    show_text(quote, source.get("language", "en") if source else "en")
-    show_translation(restore(draft["quote_en"]))
+    def show_document(document, quote=None, status=None):
+        html, found = document_html(document["text"], quote, status)
+        with st.container(border=True):
+            st.html(document_meta_html(document))
+            st.html(html)
+        return found
 
+    st.markdown("**Source document**")
+    st.caption("Names are shown as in the source file. "
+               + (what_the_llm_saw(run.values["pii_summary"], run.values["run"]["backend"])
+                  if run else "What the AI model saw is no longer available for this run.")
+               + letter_note)
+    if source is None:
+        st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
+    elif not show_document(source, quote, draft["evidence_status"]):
+        st.warning("The quote is not in this document, so nothing is highlighted. The "
+                   "document may have changed since the draft.", icon=":material/warning:")
 
-def show_document(document, quote=None):
-    html, found = document_html(document["text"], quote)
-    with st.container(border=True):
-        show_text(f"{document['source_id']} | {document['date']} | {document['type']}")
-        st.html(html)
-    return found
+    others = sorted((d for d in documents
+                     if d is not source and d["type"] in TRUSTED_SOURCE_TYPES),
+                    key=lambda d: d["date"], reverse=True)
+    with st.expander(f"Other grid operator e-mails, newest first ({len(others)})",
+                     expanded=source is None):
+        st.caption("Check if a newer e-mail changes the date.")
+        for document in others:
+            show_document(document)
 
-
-st.markdown("**Source document**")
-st.caption("Names are shown as in the source file. "
-           + (what_the_llm_saw(run.values["pii_summary"], run.values["run"]["backend"])
-              if run else "What the AI model saw is no longer available for this run.")
-           + letter_note)
-if source is None:
-    st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
-elif not show_document(source, quote):
-    st.warning("The quote is not in this document, so nothing is highlighted. The document "
-               "may have changed since the draft.", icon=":material/warning:")
-
-others = sorted((d for d in documents if d is not source and d["type"] in TRUSTED_SOURCE_TYPES),
-                key=lambda d: d["date"], reverse=True)
-with st.expander(f"Other grid operator e-mails, newest first ({len(others)})",
-                 expanded=source is None):
-    st.caption("Check if a newer e-mail changes the date.")
-    for document in others:
-        show_document(document)
-
-# --- Decision ---
-
-st.markdown("**Your decision**")
-record = workflow.store.get(run_id)
-if record:
-    show_text(f"{REVIEW_LABELS[state]} on {record['decided_at']} by {record['reviewer']}")
-    if record["comment"]:
-        show_text(f"Comment: {record['comment']}")
-elif not (run and run.is_open):
-    st.warning("The decision has not been saved yet. Open the Portfolio page and select "
-               "Assess portfolio to try again.", icon=":material/warning:")
-else:
-    # The keys include run_at, so a comment is never carried over to a newer draft.
-    run_at = run.values["run"]["run_at"]
-    keys = {name: f"{name}_{run_id}_{run_at}"
-            for name in ("comment", "reviewer", "approve", "reject")}
-    with st.form(f"review_{run_id}_{run_at}", enter_to_submit=False):
-        needed = "" if draft["evidence_status"] == "RED" else " to reject"
-        st.text_area(f"Comment (required{needed})", key=keys["comment"])
-        st.text_input("Your name (required)", key=keys["reviewer"],
-                      value=st.session_state.get("reviewer_name", ""),
-                      help="The name is saved with the decision. There is no sign-in yet.")
-        with st.container(horizontal=True):
-            for decision, icon in (("approve", "check"), ("reject", "close")):
-                st.form_submit_button(
-                    decision.capitalize(), key=keys[decision], icon=f":material/{icon}:",
-                    type="primary" if decision == "approve" else "secondary",
-                    on_click=submit, args=(decision, run_id, run_at, keys["comment"],
-                                           keys["reviewer"]))
+with decision_column:
+    st.html(gap_block_html(project, draft["evidence_status"], state == "rejected",
+                           draft["buffer_days"]))
+    st.markdown("**Your decision**")
+    record = workflow.store.get(run_id)
+    form_shown = False
+    if record:
+        show_text(f"{REVIEW_LABELS[state]} on {record['decided_at']} by {record['reviewer']}")
+        if record["comment"]:
+            show_text(f"Comment: {record['comment']}")
+    elif not (run and run.is_open):
+        st.warning("The decision has not been saved yet. Open the Portfolio page and select "
+                   "Assess portfolio to try again.", icon=":material/warning:")
+    else:
+        # Not an st.form: the fields rerun the page when they change, so an error is
+        # cleared as soon as the missing field is filled. The keys include run_at, so a
+        # comment is never carried over to a newer draft.
+        form_shown = True
+        run_at = run.values["run"]["run_at"]
+        keys = {name: f"{name}_{run_id}_{run_at}"
+                for name in ("comment", "reviewer", "approve", "reject")}
+        with st.container(border=True):
+            needed = "" if draft["evidence_status"] == "RED" else " to reject"
+            st.text_area(f"Comment (required{needed})", key=keys["comment"],
+                         on_change=clear_review_error)
+            st.text_input("Your name (required)", key=keys["reviewer"],
+                          value=st.session_state.get("reviewer_name", ""),
+                          on_change=clear_review_error, args=(keys["reviewer"],),
+                          help="The name is saved with the decision. There is no sign-in yet.")
+            with st.container(horizontal=True):
+                for decision, icon in (("approve", "check"), ("reject", "close")):
+                    st.button(
+                        decision.capitalize(), key=keys[decision], icon=f":material/{icon}:",
+                        type="primary" if decision == "approve" else "secondary",
+                        on_click=submit, args=(decision, run_id, run_at, keys["comment"],
+                                               keys["reviewer"]))
+            show_review_error(run_id)
+    if not form_shown:
+        # An error for a draft whose form is not shown, for example because a decision
+        # was recorded in the meantime. Shown once.
         show_review_error(run_id)
-
-# An error for a draft whose form is not shown, for example because a decision was
-# recorded in the meantime.
-show_review_error(run_id)
+        st.session_state.pop("review_error", None)

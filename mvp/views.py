@@ -12,10 +12,10 @@ from html import escape
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
 from mvp.letters import LetterError, is_upload
 
-# The same colours as in dashboard/build_dashboard.py. Grey is only for NO_EVIDENCE, and
-# blue is only for rejected drafts.
-COLOURS = {"RED": "#C0392B", "AMBER": "#E3A008", "GREEN": "#3C8D5A", "NO_EVIDENCE": "#8A949B"}
-REJECTED = "#2B95FF"
+# Status colours tuned for the dark page. They are the app's own set: the Tableau dashboard
+# is drawn on white and keeps its own colours in dashboard/build_dashboard.py. Grey is only
+# for NO_EVIDENCE. A rejected draft has no colour of its own (see chip_html).
+COLOURS = {"RED": "#E5534B", "AMBER": "#D99A1E", "GREEN": "#4CC27F", "NO_EVIDENCE": "#7A818C"}
 
 NEEDS_APPROVAL = "AI-drafted, needs approval"
 TRANSLATION_NOTE = ("Machine translation, not checked. The status is based on the original "
@@ -24,7 +24,7 @@ NO_TRANSLATION = "No English translation available"
 REVIEW_LABELS = {"not_assessed": "Not assessed", "pending": NEEDS_APPROVAL,
                  "approved": "Approved", "rejected": "Rejected"}
 SECTIONS = (("At risk", ("RED", "AMBER")),
-            ("No evidence: we don't know yet", ("NO_EVIDENCE",)),
+            ("No evidence", ("NO_EVIDENCE",)),
             ("On track", ("GREEN",)))
 
 
@@ -45,53 +45,87 @@ def contrast(colour, other):
     return (light + 0.05) / (dark + 0.05)
 
 
-# Our own HTML cannot read the active theme reliably, so it never sets a text colour of its
-# own: text inherits the theme, and tints and lines are mixed from the status colour or the
-# text colour with transparency. TINT and MUTED are the shares used below; the contrast
-# test in mvp/tests/test_views.py checks them against both theme backgrounds.
-TINT, LINE, MUTED = 16, 18, 70
-MONO = "font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
+# The app has one theme ("Slate", mvp/.streamlit/config.toml), so our own HTML uses its
+# tokens directly. The contrast tests in mvp/tests/test_views.py check every pair.
+PAGE, PANEL = "#1C1E22", "#23262B"
+HAIRLINE, CONTROL_BORDER = "#353A41", "#6E7581"
+TEXT, SECONDARY_TEXT = "#E8EAED", "#A3A9B2"
+TINT = 16  # percent of the status colour in a chip's background, over the panel
+
+
+def mix(colour, share, background):
+    """A colour at share percent over a background, as a solid hex value."""
+    def channels(value):
+        return [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * share / 100 + b * (1 - share / 100)):02X}"
+                         for c, b in zip(channels(colour), channels(background)))
+
+
+SECONDARY = f"color:{SECONDARY_TEXT}"
+LINE = f"1px solid {HAIRLINE}"
+MONO = "font-family:'Roboto Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
 
 
 def chip_html(status, rejected=False, large=False):
-    """A tinted chip with a status dot. The text label carries the meaning; the dot and the
-    tint repeat it in colour. The large chip heads the Project review page."""
-    colour = REJECTED if rejected else COLOURS[status]
+    """A status chip. The text label carries the meaning; the dot and the tint repeat it in
+    colour. A rejected draft is a dashed outline chip with a hollow ring in the status
+    colour and a secondary label, so it reads as set aside without a colour of its own.
+    The large chip heads the Project review page."""
+    colour = COLOURS[status]
     size, padding, dot = (("1rem;line-height:24px", "4px 12px 4px 10px", 10) if large
                           else ("0.875rem;line-height:20px", "2px 9px 2px 8px", 8))
-    return (f'<span style="display:inline-flex;align-items:center;gap:7px;'
-            f'background:color-mix(in srgb,{colour} {TINT}%,transparent);color:inherit;'
-            f'padding:{padding};border-radius:6px;font-weight:500;font-size:{size};'
-            f'white-space:nowrap">'
+    if rejected:
+        # 1px less padding all round, so the dashed border keeps the chip's size.
+        padding = " ".join(f"{int(part[:-2]) - 1}px" for part in padding.split())
+        box, label = f"border:1px dashed {CONTROL_BORDER}", SECONDARY_TEXT
+        mark = f"border:2px solid {colour};box-sizing:border-box"
+    else:
+        box, label, mark = f"background:{mix(colour, TINT, PANEL)}", TEXT, f"background:{colour}"
+    return (f'<span style="display:inline-flex;align-items:center;gap:7px;{box};'
+            f'color:{label};padding:{padding};border-radius:4px;font-weight:500;'
+            f'font-size:{size};white-space:nowrap">'
             f'<span aria-hidden="true" style="width:{dot}px;height:{dot}px;border-radius:50%;'
-            f'background:{colour};flex:none"></span>'
+            f'{mark};flex:none"></span>'
             f"{escape(status_label(status, rejected))}</span>")
 
 
-def muted(share=MUTED):
-    """A text colour mixed from the theme's text colour, for labels."""
-    return f"color:color-mix(in srgb,currentColor {share}%,transparent)"
-
-
-def review_header_html(project, status, rejected, label):
-    """The head of the Project review page: project name and ID, the evidence status as a
-    large chip, the reported status next to it, and the approval label. All text is
-    escaped."""
-    small = f"font-size:0.8125rem;{muted()}"
-    return (f'<div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">'
+def review_title_html(project, label):
+    """The head of the Project review page: project name, ID and the approval label. The
+    statuses are in the gap block (gap_block_html). All text is escaped."""
+    small = f"font-size:0.8125rem;{SECONDARY}"
+    return (f'<div style="display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap">'
             f'<span style="font-size:1.25rem;font-weight:600">'
             f'{escape(project["project_name"])}</span>'
-            f'<span style="{MONO};{small}">{escape(project["project_id"])}</span></div>'
-            f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;'
-            f'margin-top:8px">{chip_html(status, rejected, large=True)}'
-            f'<span style="{small}">Reported</span>{chip_html(project["reported_status"])}'
-            f'<span style="font-weight:500">{escape(label)}</span></div></div>')
+            f'<span style="{MONO};{small}">{escape(project["project_id"])}</span>'
+            f'<span style="font-weight:500">{escape(label)}</span></div>')
+
+
+def gap_block_html(project, status, rejected, buffer_days):
+    """The reported status and the evidence status side by side, with the buffer in days.
+    If they differ and the draft is current (not rejected), the block gets a 3px left edge
+    in the evidence colour, like the portfolio rows. All text is escaped."""
+    edge = (f";box-shadow:inset 3px 0 0 {COLOURS[status]}"
+            if not rejected and status != project["reported_status"] else "")
+    small = f"font-size:0.8125rem;{SECONDARY}"
+    buffer = (f'<span style="{MONO};font-size:1.25rem;line-height:32px">'
+              f'{escape(buffer_text(buffer_days))}</span>')
+
+    def cell(name, body):
+        return (f'<div><div style="{small};margin-bottom:6px">{escape(name)}</div>'
+                f'{body}</div>')
+    return (f'<div style="background:{PANEL};border:{LINE};border-radius:6px;'
+            f'padding:16px 16px 16px 19px{edge}">'
+            f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap;align-items:flex-end">'
+            f'{cell("Reported", chip_html(project["reported_status"], large=True))}'
+            f'{cell("Evidence", chip_html(status, rejected, large=True))}'
+            f'{cell("Buffer", buffer)}'
+            f'</div></div>')
 
 
 def facts_html(facts):
     """Name and value pairs in one row. Values use the code font with tabular figures."""
     cells = "".join(
-        f'<div style="min-width:120px"><div style="font-size:0.8125rem;{muted()}">'
+        f'<div style="min-width:120px"><div style="font-size:0.8125rem;{SECONDARY}">'
         f'{escape(name)}</div><div style="{MONO}">{escape(str(value))}</div></div>'
         for name, value in facts.items())
     return f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap">{cells}</div>'
@@ -105,20 +139,41 @@ def differs_html():
 
 # --- Documents ---
 
-def document_html(text, quote=None):
+HIGHLIGHT_SHARE = 30  # percent of the status colour behind a highlighted quote
+
+
+def highlight_colour(status):
+    """The background of a highlighted quote: the evidence colour over the page, which is
+    the background of the bordered document box."""
+    return mix(COLOURS.get(status, COLOURS["NO_EVIDENCE"]), HIGHLIGHT_SHARE, PAGE)
+
+
+def document_html(text, quote=None, status=None):
     """Return (safe HTML, whether the quote was found). The text is shown as it is, and the
-    quote is highlighted. Differences in spaces and line breaks are ignored."""
+    quote is highlighted in the evidence colour, with a 2px underline so the highlight does
+    not rest on the tint alone. Differences in spaces and line breaks are ignored."""
     match = None
     if quote and quote.split():
         pattern = r"\s+".join(re.escape(word) for word in quote.split())
         match = re.search(rf"(?<!\w){pattern}(?!\w)", text)
     if match:
         body = (escape(text[:match.start()])
-                + '<mark style="background:#FFF1A8;color:#000000">'
+                + f'<mark style="background:{highlight_colour(status)};color:{TEXT};'
+                f'text-decoration:underline 2px {COLOURS.get(status, COLOURS["NO_EVIDENCE"])};'
+                f'text-underline-offset:3px;border-radius:2px">'
                 + escape(match.group()) + "</mark>" + escape(text[match.end():]))
     else:
         body = escape(text)
     return f'<div style="white-space:pre-wrap">{body}</div>', match is not None
+
+
+def document_meta_html(document):
+    """The line above a source document: its ID and date in the code font, its type in
+    secondary text. All text is escaped."""
+    return (f'<div style="display:flex;gap:4px 16px;flex-wrap:wrap;font-size:0.8125rem">'
+            f'<span style="{MONO}">{escape(str(document["source_id"]))}</span>'
+            f'<span style="{MONO}">{escape(str(document["date"]))}</span>'
+            f'<span style="{SECONDARY}">{escape(str(document["type"]))}</span></div>')
 
 
 def what_the_llm_saw(pii_summary, backend):
@@ -190,44 +245,88 @@ def upload_states(cases, runs, decisions):
                                          reverse=True)]
 
 
+def is_gap(item):
+    """A current (not rejected) draft whose evidence status differs from the reported one."""
+    return bool(item["draft"]) and item["state"] != "rejected" and (
+        item["draft"]["evidence_status"] != item["project"]["reported_status"])
+
+
+def gaps_first(states):
+    """The portfolio order: gaps first, by evidence status in the fixed order of COLOURS,
+    then every other project in its original order."""
+    order = list(COLOURS)
+    gaps = sorted((item for item in states if is_gap(item)),
+                  key=lambda item: (order.index(item["draft"]["evidence_status"]),
+                                    item["project"]["project_id"]))
+    return gaps + [item for item in states if not is_gap(item)]
+
+
+def muted_html(text):
+    return f'<span style="{SECONDARY}">{escape(text)}</span>'
+
+
+def evidence_options(states):
+    """(run ID, label) of every project with a draft, gaps first, for the "Open evidence"
+    control under the portfolio table. Opening a draft stays in the Streamlit session, so
+    the reviewer name and uploaded letters are kept (an HTML link would reload the page)."""
+    return [(item["run_id"], f'{item["project"]["project_name"]} '
+                             f'({item["project"]["project_id"]})')
+            for item in gaps_first(states) if item["draft"]]
+
+
 def portfolio_rows(states):
+    """One row per project. Evidence and Approval hold HTML; everything in them is escaped.
+    Approved, rejected and not assessed rows show their approval in secondary text,
+    so the drafts that need a person stand out."""
     rows = []
     for item in states:
         project, draft = item["project"], item["draft"]
-        evidence = ""
         if draft:
             evidence = chip_html(draft["evidence_status"], item["state"] == "rejected")
             if draft["evidence_status"] != project["reported_status"]:
                 evidence += differs_html()
+            source = draft["source_id"] or "No source"
+        else:
+            evidence, source = muted_html(REVIEW_LABELS["not_assessed"]), ""
+        approval = REVIEW_LABELS[item["state"]]
         rows.append({
             "Project": project["project_name"], "ID": project["project_id"],
             "Reported status": chip_html(project["reported_status"]),
-            "Evidence status": evidence,
+            "Evidence status": evidence, "Source": source,
             "Buffer (days)": ("" if draft is None else "Unknown"
                               if draft["buffer_days"] is None else str(draft["buffer_days"])),
-            "Approval": REVIEW_LABELS[item["state"]]})
+            "Approval": escape(approval) if item["state"] == "pending" else muted_html(approval)})
     return rows
 
 
 def portfolio_html(rows):
     """The portfolio as an HTML table. IDs and buffer days use the code font with tabular
-    figures; numbers are right-aligned."""
+    figures; numbers are right-aligned. A row whose current draft differs from the
+    reported status gets a left edge in the evidence colour; the "differs" note says the
+    same in words. A rejected draft is not current, so its row gets no edge."""
+    def edge(row):
+        return next((colour for status, colour in COLOURS.items()
+                     if row["Evidence status"] == chip_html(status) + differs_html()), None)
     return table_html(rows, "Reported and evidence status of all projects",
-                      chips=("Reported status", "Evidence status"),
-                      mono=("ID", "Buffer (days)"), numeric=("Buffer (days)",))
+                      chips=("Reported status", "Evidence status"), markup=("Approval",),
+                      mono=("ID", "Source", "Buffer (days)"), numeric=("Buffer (days)",),
+                      edge=[edge(row) for row in rows])
 
 
-def table_html(rows, caption, chips=(), mono=(), numeric=()):
-    """A table in our own HTML. Only the chip columns hold HTML; all other values are
-    escaped. Lines are mixed from the text colour, so the table works in light and dark
-    mode."""
-    line = f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)"
+def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=(), nowrap=(), markup=()):
+    """A table in our own HTML. Only the chip and markup columns hold HTML (built and escaped
+    by this module); all other values are escaped. Chips stay on one line; markup may wrap,
+    so the table fits the main column at 1280 px. edge holds, by row position, a colour for a 3px
+    left edge on the row's first cell, or None. nowrap columns keep their head and values on
+    one line."""
 
     def style(name, head=False):
-        parts = [f"padding:7px 10px;border-bottom:{line}",
+        parts = [f"padding:7px 10px;border-bottom:{LINE}",
                  "text-align:right" if name in numeric else "text-align:left"]
+        if name in nowrap:
+            parts.append("white-space:nowrap")
         if head:
-            parts.append(f"font-weight:500;{muted()};font-size:0.8125rem")
+            parts.append(f"font-weight:500;{SECONDARY};font-size:0.8125rem")
         elif name in mono or name in chips:
             # Codes, numbers and chips stay on one line; names and free text may wrap.
             parts.append("white-space:nowrap")
@@ -237,9 +336,16 @@ def table_html(rows, caption, chips=(), mono=(), numeric=()):
 
     head = "".join(f'<th scope="col" {style(name, True)}>{escape(name)}</th>'
                    for name in rows[0])
-    body = "".join("<tr>" + "".join(
-        f"<td {style(name)}>{value if name in chips else escape(value)}</td>"
-        for name, value in row.items()) + "</tr>" for row in rows)
+    def cell(index, position, name, value):
+        attributes = style(name)
+        if position == 0 and index < len(edge) and edge[index]:
+            attributes = attributes[:-1] + f';box-shadow:inset 3px 0 0 {edge[index]}"'
+        html = name in chips or name in markup
+        return f"<td {attributes}>{value if html else escape(value)}</td>"
+
+    body = "".join("<tr>" + "".join(cell(index, position, name, value)
+                                    for position, (name, value) in enumerate(row.items()))
+                   + "</tr>" for index, row in enumerate(rows))
     return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;'
             f'font-size:0.875rem"><caption style="text-align:left;font-weight:600;'
             f'padding:0 0 10px">{escape(caption)}</caption>'
@@ -267,7 +373,9 @@ def decision_rows(records, names):
 
 def decision_log_html(rows):
     return table_html(rows, "Recorded decisions, newest first", chips=("Evidence status",),
-                      mono=("Decided (UTC)", "ID"))
+                      mono=("Decided (UTC)", "ID"),
+                      nowrap=("Decided (UTC)", "Project", "Evidence status", "Decision",
+                              "Reviewer"))
 
 
 def portfolio_metrics(states):
@@ -287,6 +395,145 @@ def portfolio_metrics(states):
         "on_track": count(lambda status, item: status == "GREEN"),
     }
 
+
+# KPI tiles above the portfolio: our own HTML, so the gap tile can carry the status colour
+# (st.metric cannot). A <dl> keeps each label with its number for screen readers.
+GAP_TILE_BORDER = mix(COLOURS["RED"], 75, HAIRLINE)  # 3:1 on the page and the panel
+TILES_NOTE = "Rejected drafts are not counted."
+KPI_STYLE = (
+    "<style>.pmo-kpi-wrap{container-type:inline-size}"
+    ".pmo-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}"
+    "@container (max-width:1099px){.pmo-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}"
+    "</style>")
+
+
+def kpi_tiles(states):
+    """(label, count, footnote HTML, title) for each tile, in the order shown. Counts come
+    from portfolio_metrics: projects, never people."""
+    metrics = portfolio_metrics(states)
+    small = "font-size:12px"
+    gap_note = (f'<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">'
+                f'{chip_html("GREEN")}<span>to</span>{chip_html("RED")}'
+                f'<span>review these first</span></span>')
+    return [
+        ("Reported GREEN, evidence RED", metrics["reported_green_evidence_red"], gap_note,
+         "Projects reported as GREEN whose current evidence status is RED."),
+        ("At risk (RED or AMBER)", metrics["at_risk"],
+         f'<span style="{small}">Current evidence status RED or AMBER</span>',
+         "Projects whose current evidence status is RED or AMBER."),
+        ("No evidence", metrics["no_evidence"],
+         f'<span style="{small}">No checked date: read the grid operator e-mails</span>',
+         "No checked commissioning date in the evidence. Read the grid operator e-mails."),
+        ("On track", metrics["on_track"],
+         f'<span style="{small}">Current evidence status GREEN</span>',
+         "Projects whose current evidence status is GREEN."),
+    ]
+
+
+def kpi_tiles_html(states):
+    """The four tiles as HTML: 4 columns, 2 when the main column is narrower than 1100 px.
+    Only the first tile, the gap between reported and evidence status, has a status
+    colour."""
+    tiles = []
+    for index, (label, count, note, title) in enumerate(kpi_tiles(states)):
+        border = GAP_TILE_BORDER if index == 0 else HAIRLINE
+        tiles.append(
+            f'<div title="{escape(title, quote=True)}" style="background:{PANEL};'
+            f'border:1px solid {border};border-radius:6px;padding:16px;min-width:0">'
+            f'<dt style="font-size:13px;{SECONDARY}">{escape(label)}</dt>'
+            f'<dd style="margin:4px 0 0;font-size:30px;line-height:38px;font-weight:500;'
+            f'color:{TEXT};{MONO}">{count}</dd>'
+            f'<dd style="margin:6px 0 0;font-size:12px;line-height:20px;{SECONDARY}">'
+            f'{note}</dd></div>')
+    return (f'{KPI_STYLE}<div class="pmo-kpi-wrap">'
+            f'<dl class="pmo-kpi" style="margin:0;padding:0">{"".join(tiles)}</dl>'
+            f'<div style="margin-top:8px;font-size:12px;{SECONDARY}">{TILES_NOTE}</div></div>')
+
+
+# The Reported vs evidence chart is plain HTML: st.html removes SVG (its sanitiser allows
+# HTML only). Bars are flex rows, so text never scales and stays 13px at any width. A count
+# is written in a segment only if the segment is at least LABEL_MIN_WIDTH px wide at
+# CHART_MIN_WIDTH, the narrowest the chart is drawn (the main column at 1366 px is wider).
+CHART_MIN_WIDTH, BAR_HEIGHT, BAR_GAP, LABEL_MIN_WIDTH = 720, 22, 2, 14
+SEGMENT_TEXT = "#14161A"  # counts inside segments: at least 4.5:1 on every status colour
+# (bar title, key, words for the projects the bar has no status for)
+BARS = (("Reported by project managers", "reported", "no reported status"),
+        ("Evidence found by the assistant", "evidence", "no current draft"))
+
+
+def gap_counts(states):
+    """Projects per status for the two bars, in the fixed order of COLOURS. Reported counts
+    every shown project; evidence counts current drafts only (a rejected draft is not
+    current), so it can add up to less than the total. Counts projects, never people."""
+    reported = {status: 0 for status in COLOURS}
+    evidence = {status: 0 for status in COLOURS}
+    for item in states:
+        if item["project"]["reported_status"] in reported:
+            reported[item["project"]["reported_status"]] += 1
+        if item["draft"] and item["state"] != "rejected":
+            evidence[item["draft"]["evidence_status"]] += 1
+    return {"reported": reported, "evidence": evidence, "total": len(states)}
+
+
+def segment_width(count, parts, total):
+    """A segment's width in px when the chart is CHART_MIN_WIDTH wide, with a gap between
+    the parts of the bar."""
+    return (CHART_MIN_WIDTH - BAR_GAP * (parts - 1)) * count / total
+
+
+def reported_vs_evidence_html(states):
+    """Two 100% bars: the status the project managers reported and the status the evidence
+    supports, for the same projects. Colours follow the status, never the rank; the legend,
+    the counts, the tooltips and the aria-label carry the same numbers in words. All text
+    is escaped."""
+    data = gap_counts(states)
+    total = data["total"]
+    legend = "".join(
+        f'<span style="display:inline-flex;align-items:center;gap:6px">'
+        f'<span aria-hidden="true" style="width:10px;height:10px;border-radius:2px;'
+        f'background:{colour}"></span>{escape(status_label(status))}</span>'
+        for status, colour in COLOURS.items())
+    if total - sum(data["evidence"].values()):
+        legend += ('<span style="display:inline-flex;align-items:center;gap:6px">'
+                   '<span aria-hidden="true" style="width:10px;height:10px;border-radius:2px;'
+                   f'box-sizing:border-box;border:1px dashed {CONTROL_BORDER}"></span>'
+                   'No current draft</span>')
+    bars, described = [], []
+    for title, key, no_status in BARS:
+        counts = data[key]
+        missing = total - sum(counts.values())
+        shown = [(status, count) for status, count in counts.items() if count]
+        parts_count = len(shown) + (missing > 0)
+        segments, words = [], []
+        for status, count in shown:
+            tip = escape(f"{title}: {status_label(status)} {count} of {total}")
+            text = count if segment_width(count, parts_count, total) >= LABEL_MIN_WIDTH else ""
+            segments.append(
+                f'<div title="{tip}" style="flex:{count} 1 0;min-width:0;overflow:hidden;'
+                f'background:{COLOURS[status]};border-radius:3px;display:flex;'
+                f'align-items:center;justify-content:center;color:{SEGMENT_TEXT};'
+                f'font-weight:600;{MONO}">{text}</div>')
+            words.append(f"{status_label(status)} {count}")
+        if missing:
+            # Projects without a status in this bar: a dashed outline, no status colour.
+            tip = escape(f"{title}: {no_status} {missing} of {total}")
+            segments.append(f'<div title="{tip}" style="flex:{missing} 1 0;min-width:0;'
+                            f'box-sizing:border-box;border:1px dashed {CONTROL_BORDER};'
+                            f'border-radius:3px"></div>')
+            words.append(f"{no_status} {missing}")
+        bars.append(f'<div style="margin-top:12px;color:{TEXT}">{escape(title)}</div>'
+                    f'<div style="display:flex;gap:{BAR_GAP}px;height:{BAR_HEIGHT}px;'
+                    f'margin-top:6px">{"".join(segments)}</div>')
+        described.append(f"{title}: {', '.join(words) or 'none'}")
+    projects = "project" if total == 1 else "projects"
+    label = escape(f"Reported vs evidence, {total} {projects}. " + ". ".join(described) + ".")
+    head = (f'<div style="font-weight:600;font-size:0.875rem">Reported vs evidence</div>'
+            f'<div style="font-size:13px;{SECONDARY}">Number of projects per status, '
+            f'<span style="{MONO}">{total}</span> in total</div>')
+    return (f'<div>{head}<div role="img" aria-label="{label}" '
+            f'style="font-size:13px;line-height:20px;margin-top:8px">'
+            f'<div style="display:flex;gap:8px 16px;flex-wrap:wrap;{SECONDARY}">{legend}</div>'
+            f'{"".join(bars)}</div></div>')
 
 # --- CEO report ---
 
@@ -345,6 +592,7 @@ def coverage(states):
     return {**counts, "total": len(states)}
 
 
+CEO_INTRO = "Drafted by AI. A person approved each status."
 COVERAGE_PARTS = (("pending", "Waiting for approval"), ("rejected", "Rejected"),
                   ("not_assessed", "Not assessed"))
 
@@ -388,8 +636,8 @@ def coverage_html(report):
     step = next_step(report)
     step = f'<div style="margin-top:4px;font-weight:500">{escape(step)}</div>' if step else ""
     return (f'<div style="padding:12px 16px;border-radius:6px;'
-            f'border:1px solid color-mix(in srgb,currentColor {LINE}%,transparent)">'
-            f'{head}<div style="margin-top:4px;{muted()}">{rest}</div>{step}</div>')
+            f'border:{LINE}">'
+            f'{head}<div style="margin-top:4px;{SECONDARY}">{rest}</div>{step}</div>')
 
 
 def empty_text(statuses):
@@ -406,13 +654,13 @@ def section_html(section):
             f'<span style="{MONO}">{len(section["lines"])}</span></div>')
     if section["lines"]:
         return head
-    return f'{head}<div style="margin-top:4px;{muted()}">{escape(section["empty"])}</div>'
+    return f'{head}<div style="margin-top:4px;{SECONDARY}">{escape(section["empty"])}</div>'
 
 
 def report_line_html(line):
     """The head of one CEO report line: chip, project, ID and buffer. IDs and the buffer use
     the code font with tabular figures. All text is escaped."""
-    small = f"font-size:0.8125rem;{muted()}"
+    small = f"font-size:0.8125rem;{SECONDARY}"
     return (f'<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">'
             f'{chip_html(line["status"])}'
             f'<span style="font-weight:500">{escape(line["project_name"])}</span>'
@@ -423,7 +671,7 @@ def report_line_html(line):
 
 def source_html(source_id):
     """The source line of a CEO report entry, with the source ID in the code font."""
-    return (f'<div><span style="font-size:0.8125rem;{muted()}">Source</span> '
+    return (f'<div><span style="font-size:0.8125rem;{SECONDARY}">Source</span> '
             f'<span style="{MONO}">{escape(source_id)}</span></div>')
 
 
@@ -449,8 +697,7 @@ def report_markdown(report, created_at):
     lines = ["---", "ai_generated: true", "approved_by_person: true",
              "data_label: synthetic", f"created_at: {created_at}", "---", "",
              "# Portfolio status report", "",
-             "SYNTHETIC data. The content was drafted automatically, and a person approved "
-             f"each status. Translations: {TRANSLATION_NOTE}", ""]
+             f"SYNTHETIC data. {CEO_INTRO} Translations: {TRANSLATION_NOTE}", ""]
     if report["offline"]:
         lines += ["**OFFLINE TEST MODE:** some statuses were made without an AI model. Do not "
                   "use this report for decisions.", ""]

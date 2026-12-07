@@ -95,13 +95,18 @@ def review_problem(answer, evidence_status):
     """
     if not isinstance(answer, dict) or answer.get("decision") not in ("approve", "reject"):
         return "The decision must be 'approve' or 'reject'"
-    if not text(answer.get("reviewer")):
+    no_name = not text(answer.get("reviewer"))
+    no_comment = not text(answer.get("comment")) and (answer["decision"] == "reject"
+                                                      or evidence_status == "RED")
+    # Both problems in one message, so the reviewer does not fix one and then meet the other.
+    if no_name and no_comment:
+        return "Add a comment and your name to record the decision"
+    if no_name:
         return "Enter your name to record the decision"
-    if not text(answer.get("comment")):
+    if no_comment:
         if answer["decision"] == "reject":
             return "Add a comment to reject this status"
-        if evidence_status == "RED":
-            return "Add a comment to approve a RED status"
+        return "Add a comment to approve a RED status"
     return None
 
 

@@ -3,7 +3,8 @@
 [mvp_demo_synthetic.mp4](mvp_demo_synthetic.mp4) shows the review app from the first assessment to the decision log in **4:16**. The video has no sound: English captions are burned in, and the same text is in the caption file [mvp_demo_synthetic.srt](mvp_demo_synthetic.srt). In the talk, the presenter narrates live.
 
 - **Data:** synthetic only (corpus v2). Every project, letter, name, e-mail address and phone number in the video is synthetic.
-- **Recording:** 2026-12-07, with the live AI model on all 30 synthetic projects, in dark mode at 1600x900. The video has no browser interface.
+- **Recording:** 2026-12-07, with the live AI model on all 30 synthetic projects, at 1600x900. The video has no browser interface.
+- **Design:** The demo video shows the previous design (recorded 2026-12-07); the workflow is the same.
 - **Preparation:** six statuses were approved by "Demo reviewer" before the recording, so the CEO report is not empty. Bramble and Heather were still waiting for a decision when the recording started.
 - **Method:** the browser steps were scripted with Playwright and paced to the narration. The video shows what the MVP does on synthetic data. It does not show business value, which only a pilot can show.
 

@@ -18,7 +18,9 @@ English translation: "Your date of 17 March 2027 cannot be kept. Commissioning i
 
 The new date is 20 days after the deadline. The AI finds this date and quotes the sentence, code sets the evidence status to RED next to the reported GREEN, and a project manager approves or rejects that status before it reaches the CEO. Project, e-mail, names and dates are **synthetic**.
 
-[![Project review page for Project Bramble: evidence status RED, reported GREEN, buffer -20 days, with the German quote, its machine translation and the highlighted sentence in the grid operator e-mail (synthetic data)](mvp/demo/review_bramble_synthetic.png)](mvp/demo/mvp_demo_synthetic.mp4)
+[![Project review page for Project Bramble: reported GREEN next to evidence RED with a buffer of -20 days, the German quote with its machine translation, the highlighted sentence in the grid operator e-mail, and the approve or reject form (synthetic data)](mvp/demo/review_bramble_synthetic.png)](mvp/demo/mvp_demo_synthetic.mp4)
+
+The demo video shows the previous design (recorded 2026-12-07); the workflow is the same.
 
 [Watch the demo (4:16, synthetic data)](mvp/demo/mvp_demo_synthetic.mp4). The video has no sound and English captions burned in; the captions are also in [mvp/demo/mvp_demo_synthetic.srt](mvp/demo/mvp_demo_synthetic.srt).
 

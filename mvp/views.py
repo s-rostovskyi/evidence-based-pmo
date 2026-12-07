@@ -12,10 +12,10 @@ from html import escape
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
 from mvp.letters import LetterError, is_upload
 
-# The same colours as in dashboard/build_dashboard.py. Grey is only for NO_EVIDENCE, and
-# blue is only for rejected drafts.
-COLOURS = {"RED": "#C0392B", "AMBER": "#E3A008", "GREEN": "#3C8D5A", "NO_EVIDENCE": "#8A949B"}
-REJECTED = "#2B95FF"
+# Status colours tuned for the dark page. They are the app's own set: the Tableau dashboard
+# is drawn on white and keeps its own colours in dashboard/build_dashboard.py. Grey is only
+# for NO_EVIDENCE. A rejected draft has no colour of its own (see chip_html).
+COLOURS = {"RED": "#E5534B", "AMBER": "#D99A1E", "GREEN": "#4CC27F", "NO_EVIDENCE": "#7A818C"}
 
 NEEDS_APPROVAL = "AI-drafted, needs approval"
 TRANSLATION_NOTE = ("Machine translation, not checked. The status is based on the original "
@@ -45,39 +45,55 @@ def contrast(colour, other):
     return (light + 0.05) / (dark + 0.05)
 
 
-# Our own HTML cannot read the active theme reliably, so it never sets a text colour of its
-# own: text inherits the theme, and tints and lines are mixed from the status colour or the
-# text colour with transparency. TINT and MUTED are the shares used below; the contrast
-# test in mvp/tests/test_views.py checks them against the theme background.
-TINT, LINE, MUTED = 16, 18, 70
+# The app has one theme ("Slate", mvp/.streamlit/config.toml), so our own HTML uses its
+# tokens directly. The contrast tests in mvp/tests/test_views.py check every pair.
+PAGE, PANEL = "#1C1E22", "#23262B"
+HAIRLINE, CONTROL_BORDER = "#353A41", "#6E7581"
+TEXT, SECONDARY_TEXT = "#E8EAED", "#A3A9B2"
+TINT = 16  # percent of the status colour in a chip's background, over the panel
+
+
+def mix(colour, share, background):
+    """A colour at share percent over a background, as a solid hex value."""
+    def channels(value):
+        return [int(value[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * share / 100 + b * (1 - share / 100)):02X}"
+                         for c, b in zip(channels(colour), channels(background)))
+
+
+SECONDARY = f"color:{SECONDARY_TEXT}"
+LINE = f"1px solid {HAIRLINE}"
 MONO = "font-family:'Roboto Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
 
 
 def chip_html(status, rejected=False, large=False):
-    """A tinted chip with a status dot. The text label carries the meaning; the dot and the
-    tint repeat it in colour. The large chip heads the Project review page."""
-    colour = REJECTED if rejected else COLOURS[status]
+    """A status chip. The text label carries the meaning; the dot and the tint repeat it in
+    colour. A rejected draft is a dashed outline chip with a hollow ring in the status
+    colour and a secondary label, so it reads as set aside without a colour of its own.
+    The large chip heads the Project review page."""
+    colour = COLOURS[status]
     size, padding, dot = (("1rem;line-height:24px", "4px 12px 4px 10px", 10) if large
                           else ("0.875rem;line-height:20px", "2px 9px 2px 8px", 8))
-    return (f'<span style="display:inline-flex;align-items:center;gap:7px;'
-            f'background:color-mix(in srgb,{colour} {TINT}%,transparent);color:inherit;'
-            f'padding:{padding};border-radius:6px;font-weight:500;font-size:{size};'
-            f'white-space:nowrap">'
+    if rejected:
+        # 1px less padding all round, so the dashed border keeps the chip's size.
+        padding = " ".join(f"{int(part[:-2]) - 1}px" for part in padding.split())
+        box, label = f"border:1px dashed {CONTROL_BORDER}", SECONDARY_TEXT
+        mark = f"border:2px solid {colour};box-sizing:border-box"
+    else:
+        box, label, mark = f"background:{mix(colour, TINT, PANEL)}", TEXT, f"background:{colour}"
+    return (f'<span style="display:inline-flex;align-items:center;gap:7px;{box};'
+            f'color:{label};padding:{padding};border-radius:4px;font-weight:500;'
+            f'font-size:{size};white-space:nowrap">'
             f'<span aria-hidden="true" style="width:{dot}px;height:{dot}px;border-radius:50%;'
-            f'background:{colour};flex:none"></span>'
+            f'{mark};flex:none"></span>'
             f"{escape(status_label(status, rejected))}</span>")
-
-
-def muted(share=MUTED):
-    """A text colour mixed from the theme's text colour, for labels."""
-    return f"color:color-mix(in srgb,currentColor {share}%,transparent)"
 
 
 def review_header_html(project, status, rejected, label):
     """The head of the Project review page: project name and ID, the evidence status as a
     large chip, the reported status next to it, and the approval label. All text is
     escaped."""
-    small = f"font-size:0.8125rem;{muted()}"
+    small = f"font-size:0.8125rem;{SECONDARY}"
     return (f'<div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">'
             f'<span style="font-size:1.25rem;font-weight:600">'
             f'{escape(project["project_name"])}</span>'
@@ -91,7 +107,7 @@ def review_header_html(project, status, rejected, label):
 def facts_html(facts):
     """Name and value pairs in one row. Values use the code font with tabular figures."""
     cells = "".join(
-        f'<div style="min-width:120px"><div style="font-size:0.8125rem;{muted()}">'
+        f'<div style="min-width:120px"><div style="font-size:0.8125rem;{SECONDARY}">'
         f'{escape(name)}</div><div style="{MONO}">{escape(str(value))}</div></div>'
         for name, value in facts.items())
     return f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap">{cells}</div>'
@@ -211,23 +227,28 @@ def portfolio_rows(states):
 
 def portfolio_html(rows):
     """The portfolio as an HTML table. IDs and buffer days use the code font with tabular
-    figures; numbers are right-aligned."""
+    figures; numbers are right-aligned. A row whose current draft differs from the
+    reported status gets a left edge in the evidence colour; the "differs" note says the
+    same in words. A rejected draft is not current, so its row gets no edge."""
+    def edge(row):
+        return next((colour for status, colour in COLOURS.items()
+                     if row["Evidence status"] == chip_html(status) + differs_html()), None)
     return table_html(rows, "Reported and evidence status of all projects",
                       chips=("Reported status", "Evidence status"),
-                      mono=("ID", "Buffer (days)"), numeric=("Buffer (days)",))
+                      mono=("ID", "Buffer (days)"), numeric=("Buffer (days)",),
+                      edge=[edge(row) for row in rows])
 
 
-def table_html(rows, caption, chips=(), mono=(), numeric=()):
+def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=()):
     """A table in our own HTML. Only the chip columns hold HTML; all other values are
-    escaped. Lines are mixed from the text colour, so the table follows the theme's
-    text colour."""
-    line = f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)"
+    escaped. edge holds, by row position, a colour for a 3px left edge on the row's first
+    cell, or None."""
 
     def style(name, head=False):
-        parts = [f"padding:7px 10px;border-bottom:{line}",
+        parts = [f"padding:7px 10px;border-bottom:{LINE}",
                  "text-align:right" if name in numeric else "text-align:left"]
         if head:
-            parts.append(f"font-weight:500;{muted()};font-size:0.8125rem")
+            parts.append(f"font-weight:500;{SECONDARY};font-size:0.8125rem")
         elif name in mono or name in chips:
             # Codes, numbers and chips stay on one line; names and free text may wrap.
             parts.append("white-space:nowrap")
@@ -237,9 +258,15 @@ def table_html(rows, caption, chips=(), mono=(), numeric=()):
 
     head = "".join(f'<th scope="col" {style(name, True)}>{escape(name)}</th>'
                    for name in rows[0])
-    body = "".join("<tr>" + "".join(
-        f"<td {style(name)}>{value if name in chips else escape(value)}</td>"
-        for name, value in row.items()) + "</tr>" for row in rows)
+    def cell(index, position, name, value):
+        attributes = style(name)
+        if position == 0 and index < len(edge) and edge[index]:
+            attributes = attributes[:-1] + f';box-shadow:inset 3px 0 0 {edge[index]}"'
+        return f"<td {attributes}>{value if name in chips else escape(value)}</td>"
+
+    body = "".join("<tr>" + "".join(cell(index, position, name, value)
+                                    for position, (name, value) in enumerate(row.items()))
+                   + "</tr>" for index, row in enumerate(rows))
     return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;'
             f'font-size:0.875rem"><caption style="text-align:left;font-weight:600;'
             f'padding:0 0 10px">{escape(caption)}</caption>'
@@ -388,8 +415,8 @@ def coverage_html(report):
     step = next_step(report)
     step = f'<div style="margin-top:4px;font-weight:500">{escape(step)}</div>' if step else ""
     return (f'<div style="padding:12px 16px;border-radius:6px;'
-            f'border:1px solid color-mix(in srgb,currentColor {LINE}%,transparent)">'
-            f'{head}<div style="margin-top:4px;{muted()}">{rest}</div>{step}</div>')
+            f'border:{LINE}">'
+            f'{head}<div style="margin-top:4px;{SECONDARY}">{rest}</div>{step}</div>')
 
 
 def empty_text(statuses):
@@ -406,13 +433,13 @@ def section_html(section):
             f'<span style="{MONO}">{len(section["lines"])}</span></div>')
     if section["lines"]:
         return head
-    return f'{head}<div style="margin-top:4px;{muted()}">{escape(section["empty"])}</div>'
+    return f'{head}<div style="margin-top:4px;{SECONDARY}">{escape(section["empty"])}</div>'
 
 
 def report_line_html(line):
     """The head of one CEO report line: chip, project, ID and buffer. IDs and the buffer use
     the code font with tabular figures. All text is escaped."""
-    small = f"font-size:0.8125rem;{muted()}"
+    small = f"font-size:0.8125rem;{SECONDARY}"
     return (f'<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">'
             f'{chip_html(line["status"])}'
             f'<span style="font-weight:500">{escape(line["project_name"])}</span>'
@@ -423,7 +450,7 @@ def report_line_html(line):
 
 def source_html(source_id):
     """The source line of a CEO report entry, with the source ID in the code font."""
-    return (f'<div><span style="font-size:0.8125rem;{muted()}">Source</span> '
+    return (f'<div><span style="font-size:0.8125rem;{SECONDARY}">Source</span> '
             f'<span style="{MONO}">{escape(source_id)}</span></div>')
 
 

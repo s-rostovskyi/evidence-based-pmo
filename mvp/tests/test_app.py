@@ -20,8 +20,7 @@ from mvp.config import ROOT, Settings
 from mvp.graph import NO_MODEL
 from mvp.store import to_csv
 from mvp.llm import OFFLINE_BANNER, EvidenceExtractor, Extraction, no_evidence
-from mvp.views import (COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
-                       TRANSLATION_NOTE)
+from mvp.views import COLOURS, NEEDS_APPROVAL, NO_TRANSLATION, TRANSLATION_NOTE
 
 GREEN, RED, FAILING, NO_EVIDENCE = "SYN2-01", "SYN2-02", "SYN2-03", "SYN2-06"
 PAGES = ("portfolio", "review", "new_letter", "ceo_report", "decision_log", "about")
@@ -263,7 +262,7 @@ def test_approved_no_evidence_is_its_own_section(app):
     submit(app, "approve", "")
     open_page(app, "ceo_report")
     assert [m.value for m in app.metric] == ["0", "1", "0"]
-    assert "#8A949B" in shown(app)
+    assert COLOURS["NO_EVIDENCE"] in shown(app)
     assert "The grid operator has not given a date" in shown(app)
 
 
@@ -413,7 +412,7 @@ def test_streamlit_settings_are_safe():
     assert settings["server"]["enableStaticServing"] is True  # the self-hosted fonts
     # With one theme, the minimal menu has nothing to show and disappears.
     assert settings["client"]["toolbarMode"] == "minimal"
-    assert settings["theme"]["primaryColor"] not in {*COLOURS.values(), REJECTED}
+    assert settings["theme"]["primaryColor"] not in COLOURS.values()
 
 
 def test_fonts_are_self_hosted_and_licensed():
@@ -452,7 +451,7 @@ def test_the_app_has_one_readable_dark_theme():
     assert "light" not in theme and "dark" not in theme
     page, panel = theme["backgroundColor"], theme["secondaryBackgroundColor"]
     accent = theme["primaryColor"]
-    assert accent not in {*COLOURS.values(), REJECTED}
+    assert accent not in COLOURS.values()
     assert contrast(accent, "#FFFFFF") >= 4.5  # white text on primary buttons
     for surface in (page, panel):
         assert contrast(accent, surface) >= 3  # WCAG non-text contrast
@@ -463,6 +462,15 @@ def test_the_app_has_one_readable_dark_theme():
         # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own
         # fill, which Streamlit draws in the secondary background colour.
         assert contrast(theme["borderColor"], surface) >= 3
+
+
+def test_no_blue_status_colour_is_left_in_the_app():
+    """Blue is the accent now, so the old blue for rejected drafts must be gone from the app.
+    The Tableau dashboard keeps it in its own file."""
+    files = [*(ROOT / "mvp").rglob("*.py"), ROOT / "mvp/.streamlit/config.toml"]
+    for file in files:
+        if "tests" not in file.relative_to(ROOT / "mvp").parts:  # tests name it on purpose
+            assert "#2B95FF" not in file.read_text(encoding="utf-8").upper(), file
 
 
 def test_offline_model_name_is_in_the_log_download(app):

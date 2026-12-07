@@ -10,8 +10,9 @@ from mvp.config import ROOT
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
 from mvp.rules import (DATE_CANCELLED, NOT_CONFIRMED_YET, TWO_DATES,
                        check_evidence)
-from mvp.views import (COLOURS, LINE, MONO, MUTED, NEEDS_APPROVAL, NO_TRANSLATION, REJECTED,
-                       TINT, assess, ceo_report, chip_html, contrast, differs_html,
+from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPROVAL,
+                       NO_TRANSLATION, PAGE, PANEL, SECONDARY, SECONDARY_TEXT, TEXT, TINT,
+                       mix, assess, ceo_report, chip_html, contrast, differs_html,
                        document_html, footnote, friendly_error, markdown_text,
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
@@ -52,37 +53,34 @@ def states(ids, runs=(), decisions=()):
 
 # --- Colours ---
 
-def test_colours_match_the_tableau_dashboard():
+def test_dashboard_keeps_its_own_colours_and_app_colours_suit_the_dark_page():
+    """The Tableau dashboard is drawn on white and keeps its own set; the app's set is tuned
+    for the dark page. Neither is copied into the other."""
     source = (ROOT / "dashboard/build_dashboard.py").read_text(encoding="utf-8")
-    assert f'RED, AMBER, GREEN = "{COLOURS["RED"]}", "{COLOURS["AMBER"]}", ' \
-           f'"{COLOURS["GREEN"]}"' in source
-    assert f'GREY = "{COLOURS["NO_EVIDENCE"]}"' in source
-    assert f'BLUE = "{REJECTED}"' in source
-    assert REJECTED == "#2B95FF"
+    assert 'RED, AMBER, GREEN = "#C0392B", "#E3A008", "#3C8D5A"' in source
+    assert 'GREY = "#8A949B"' in source and 'BLUE = "#2B95FF"' in source
+    assert not set(COLOURS.values()) & {"#C0392B", "#E3A008", "#3C8D5A", "#8A949B"}
+    for colour in COLOURS.values():
+        for surface in (PAGE, PANEL):
+            assert contrast(colour, surface) >= 3, (colour, surface)  # dots, ring, row edge
 
 
-def test_grey_is_only_for_no_evidence_and_blue_only_for_rejected_drafts():
-    for status in COLOURS:
-        assert (COLOURS["NO_EVIDENCE"] in chip_html(status)) is (status == "NO_EVIDENCE")
-        assert REJECTED not in chip_html(status)
-        rejected = chip_html(status, rejected=True)
-        assert REJECTED in rejected and COLOURS[status] not in rejected
-
-
-def theme_colours():
-    """(page background, text colour) from the app's config.toml, which has one theme."""
+def test_tokens_match_the_theme():
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         theme = tomllib.load(file)["theme"]
-    return theme["backgroundColor"], theme["textColor"]
+    assert (PAGE, PANEL, TEXT) == (theme["backgroundColor"],
+                                   theme["secondaryBackgroundColor"], theme["textColor"])
+    assert (CONTROL_BORDER, HAIRLINE) == (theme["borderColor"], theme["dataframeBorderColor"])
 
 
-def mix(colour, share, background):
-    """What color-mix(in srgb, colour share%, transparent) looks like over a background."""
-    def channels(value):
-        return [int(value[i:i + 2], 16) for i in (1, 3, 5)]
-    mixed = [round(c * share / 100 + b * (1 - share / 100))
-             for c, b in zip(channels(colour), channels(background))]
-    return "#" + "".join(f"{c:02X}" for c in mixed)
+def test_grey_is_only_for_no_evidence_and_a_rejected_draft_has_no_colour_of_its_own():
+    for status in COLOURS:
+        assert (COLOURS["NO_EVIDENCE"] in chip_html(status)) is (status == "NO_EVIDENCE")
+        rejected = chip_html(status, rejected=True)
+        assert f"border:1px dashed {CONTROL_BORDER}" in rejected
+        assert f"border:2px solid {COLOURS[status]}" in rejected  # the hollow ring
+        assert f"color:{SECONDARY_TEXT}" in rejected and "background:" not in rejected
+        assert [c for c in COLOURS.values() if c in rejected] == [COLOURS[status]]
 
 
 @pytest.mark.parametrize("rejected", [False, True])
@@ -90,22 +88,45 @@ def mix(colour, share, background):
 def test_every_chip_has_readable_text(status, rejected):
     html = chip_html(status, rejected)
     assert status.replace("_", " ") in html and ("(rejected)" in html) is rejected
-    colour = REJECTED if rejected else COLOURS[status]
-    assert f"color-mix(in srgb,{colour} {TINT}%,transparent)" in html  # the tint
-    assert f"background:{colour}" in html and 'aria-hidden="true"' in html  # the dot
-    assert "color:inherit" in html  # the label uses the theme's text colour
-    background, text = theme_colours()
-    assert contrast(text, mix(colour, TINT, background)) >= 4.5
+    assert 'aria-hidden="true"' in html and "border-radius:4px" in html
+    colour = COLOURS[status]
+    if rejected:
+        # No fill: the label and the dashed outline sit on the page or a panel.
+        for surface in (PAGE, PANEL):
+            assert contrast(SECONDARY_TEXT, surface) >= 4.5
+            assert contrast(colour, surface) >= 3  # the ring
+    else:
+        chip = mix(colour, TINT, PANEL)
+        assert f"background:{chip}" in html and f"color:{TEXT}" in html
+        assert "width:8px;height:8px" in html and f"background:{colour}" in html
+        assert contrast(TEXT, chip) >= 4.5
+        assert contrast(colour, chip) >= 3  # the dot on its chip
 
 
-def test_muted_text_and_table_lines_are_readable():
-    background, text = theme_colours()
-    assert contrast(mix(text, MUTED, background), background) >= 4.5  # "differs", headers
+def test_secondary_text_and_table_lines_use_the_tokens():
+    for surface in (PAGE, PANEL):
+        assert contrast(SECONDARY_TEXT, surface) >= 4.5  # headers, labels
     html = portfolio_html(portfolio_rows(states("A", [run("A")])))
-    assert "#DDDDDD" not in html
-    assert f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)" in html
-    assert re.findall(r"#[0-9A-Fa-f]{6}", html.replace(chip_html("GREEN"), "")
-                      .replace(chip_html("RED"), "")) == []  # no fixed colours outside chips
+    assert f"border-bottom:{LINE}" in html and SECONDARY in html
+    assert "currentColor" not in html and "color-mix" not in html
+    rest = html.replace(chip_html("GREEN"), "").replace(chip_html("RED"), "")
+    assert set(re.findall(r"#[0-9A-Fa-f]{6}", rest)) <= {HAIRLINE, SECONDARY_TEXT,
+                                                         COLOURS["RED"]}
+
+
+def test_a_current_gap_has_a_left_edge_in_the_evidence_colour():
+    result = states("ABCDE", [run("A", "RED"), run("B", "GREEN"), run("C", "AMBER"),
+                              run("D", "NO_EVIDENCE")], [decision("E", "RED", -5, "reject")])
+    rows = portfolio_html(portfolio_rows(result)).split("<tr>")[2:]  # after the header row
+    for row, status in zip(rows, ("RED", None, "AMBER", "NO_EVIDENCE", None)):
+        first = row.split("</td>")[0]
+        if status:
+            assert f"box-shadow:inset 3px 0 0 {COLOURS[status]}" in first
+            assert "differs" in row  # the words say it too
+            assert contrast(COLOURS[status], "#2B2F35") >= 3  # on a raised (hover) row
+        else:
+            assert "box-shadow" not in row
+    assert "differs" in rows[4]  # a rejected draft keeps the note but gets no edge
 
 
 # --- Documents ---
@@ -299,7 +320,7 @@ def test_coverage_block_uses_the_code_font_and_no_status_colour():
     html = coverage_html(example_report())
     assert f'<span style="{MONO};font-weight:600">5</span> of ' in html
     assert f'Waiting for approval <span style="{MONO}">1</span>' in html
-    assert not any(colour in html for colour in (*COLOURS.values(), REJECTED))
+    assert not any(colour in html for colour in COLOURS.values())
 
 
 def test_markdown_report_opens_with_the_coverage():

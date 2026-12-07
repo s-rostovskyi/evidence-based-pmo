@@ -1,9 +1,11 @@
 """Portfolio: reported and evidence statuses for all projects."""
 import streamlit as st
 
-from mvp.ui import get_cases, get_states, get_workflow, show_error, show_text
-from mvp.views import (assess, evidence_options, gaps_first, kpi_tiles_html, portfolio_html,
-                       portfolio_metrics, portfolio_rows, reported_vs_evidence_html)
+from mvp.ui import get_cases, get_states, get_upload_states, get_workflow, show_error, show_text
+from mvp.views import (LETTER_COLUMN, assess, evidence_options, gaps_first, kpi_tiles_html,
+                       latest_letter_checks, letter_check_html, letter_checks_caption,
+                       markdown_text, portfolio_html, portfolio_metrics, portfolio_rows,
+                       reported_vs_evidence_html)
 
 workflow = get_workflow()
 cases = get_cases()
@@ -25,6 +27,9 @@ if st.button("Assess portfolio", key="assess", type="primary",
         show_error(error)
     problems = assess(workflow, list(cases), update)
     st.session_state.assessment = {"total": len(cases), "problems": problems}
+    # The selector under the table starts on the first gap again, even if a letter check
+    # was chosen before.
+    st.session_state.pop("open_project", None)
 
 if workflow.config.llm_backend == "live":
     st.caption("Assessing uses the paid AI service: one draft per project per day (UTC). "
@@ -50,11 +55,20 @@ if metrics["assessed"]:
 else:
     st.caption("Evidence statuses appear here after you select Assess portfolio.")
 
-st.html(portfolio_html(portfolio_rows(gaps_first(states))))
+letters = get_upload_states()
+rows = portfolio_rows(gaps_first(states))
+if letters:
+    # The latest letter check per project, next to the regular assessment. The row edge
+    # and the order of the rows describe the regular assessment only.
+    latest = latest_letter_checks(letters)
+    for row in rows:
+        row[LETTER_COLUMN] = letter_check_html(latest.get(row["ID"]))
+    st.caption(markdown_text(letter_checks_caption(states, latest)))  # names are data
+st.html(portfolio_html(rows))
 
 # Every colour leads to its source quote. This stays in the session (st.switch_page), so the
 # reviewer name and uploaded letters are kept; a link in the table would reload the page.
-options = dict(evidence_options(states))
+options = dict(evidence_options(states, letters))
 if options:
     with st.container(horizontal=True, vertical_alignment="bottom"):
         chosen = st.selectbox("Project", list(options), format_func=options.get,

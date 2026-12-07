@@ -7,8 +7,8 @@ from mvp.rules import TRUSTED_SOURCE_TYPES
 from mvp.ui import (get_cases, get_states, get_upload_states, get_workflow, original_text,
                     show_text, show_translation, uploaded_letter)
 from mvp.views import (NO_TRANSLATION, REVIEW_LABELS, document_html, document_meta_html,
-                       facts_html, friendly_error, gap_block_html, missing_evidence,
-                       review_title_html, what_the_llm_saw)
+                       draft_option_text, facts_html, friendly_error, gap_block_html,
+                       missing_evidence, review_title_html, what_the_llm_saw)
 
 workflow = get_workflow()
 LANGUAGE_NAMES = {"de": "German", "en": "English"}
@@ -70,14 +70,6 @@ if not assessed:
     st.stop()
 
 
-def option_text(run_id):
-    # No status here: the browser does not update the text of the selected option, so a
-    # rejected draft would still look pending.
-    project = assessed[run_id]["project"]
-    text = f"{project['project_name']} ({project['project_id']})"
-    return f"{text}, uploaded letter {run_id.split(':', 1)[1]}" if is_upload(run_id) else text
-
-
 # The Check a new letter page and "Open evidence" on the Portfolio page open a draft here.
 selected = st.session_state.pop("review_select", None)
 if selected in assessed:
@@ -86,7 +78,8 @@ if selected in assessed:
 # No project is selected at first, because selecting one starts the review time.
 options = sorted(r for r in assessed if not is_upload(r)) + [r for r in assessed if is_upload(r)]
 run_id = st.selectbox(
-    "Project", options, index=None, format_func=option_text,
+    "Project", options, index=None,
+    format_func=lambda run_id: draft_option_text(assessed[run_id]),
     placeholder="Choose a project to review", key="review_project")
 if run_id is None:
     st.stop()
@@ -113,7 +106,7 @@ if item["model"] == NO_MODEL["offline"] and workflow.config.llm_backend != "offl
                icon=":material/warning:")
 if upload:
     st.info("This draft also used an uploaded letter. It is a separate check and does "
-            "not change the portfolio or the CEO report.", icon=":material/upload_file:")
+            "not change the portfolio status or the CEO report.", icon=":material/upload_file:")
 
 # Evidence on the left; the gap and the decision on the right, where the eye ends.
 evidence_column, decision_column = st.columns([3, 2], gap="large")

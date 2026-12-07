@@ -19,7 +19,7 @@ form_column, note_column = st.columns([2, 1], gap="large")
 with note_column:
     st.write("Check one project against a new grid operator letter. The letter is used for "
              "this check only: it is not saved, and the result does not change the portfolio "
-             "or the CEO report.")
+             "status or the CEO report.")
     st.caption("Use synthetic letters only; samples are in `mvp/samples/`. In a pilot, "
                "letters would come from the project mailbox.")
 

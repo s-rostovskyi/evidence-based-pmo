@@ -315,6 +315,87 @@ def portfolio_metrics(states):
     }
 
 
+# The Reported vs evidence chart is plain HTML: st.html removes SVG (its sanitiser allows
+# HTML only). Bars are flex rows, so text never scales and stays 13px at any width. A count
+# is written in a segment only if the segment is at least LABEL_MIN_WIDTH px wide at
+# CHART_MIN_WIDTH, the narrowest the chart is drawn (the main column at 1366 px is wider).
+CHART_MIN_WIDTH, BAR_HEIGHT, BAR_GAP, LABEL_MIN_WIDTH = 720, 22, 2, 14
+SEGMENT_TEXT = "#14161A"  # counts inside segments: at least 4.5:1 on every status colour
+# (bar title, key, words for the projects the bar has no status for)
+BARS = (("Reported by project managers", "reported", "no reported status"),
+        ("Evidence found by the assistant", "evidence", "no current draft"))
+
+
+def gap_counts(states):
+    """Projects per status for the two bars, in the fixed order of COLOURS. Reported counts
+    every shown project; evidence counts current drafts only (a rejected draft is not
+    current), so it can add up to less than the total. Counts projects, never people."""
+    reported = {status: 0 for status in COLOURS}
+    evidence = {status: 0 for status in COLOURS}
+    for item in states:
+        if item["project"]["reported_status"] in reported:
+            reported[item["project"]["reported_status"]] += 1
+        if item["draft"] and item["state"] != "rejected":
+            evidence[item["draft"]["evidence_status"]] += 1
+    return {"reported": reported, "evidence": evidence, "total": len(states)}
+
+
+def segment_width(count, parts, total):
+    """A segment's width in px when the chart is CHART_MIN_WIDTH wide, with a gap between
+    the parts of the bar."""
+    return (CHART_MIN_WIDTH - BAR_GAP * (parts - 1)) * count / total
+
+
+def reported_vs_evidence_html(states):
+    """Two 100% bars: the status the project managers reported and the status the evidence
+    supports, for the same projects. Colours follow the status, never the rank; the legend,
+    the counts, the tooltips and the aria-label carry the same numbers in words. All text
+    is escaped."""
+    data = gap_counts(states)
+    total = data["total"]
+    legend = "".join(
+        f'<span style="display:inline-flex;align-items:center;gap:6px">'
+        f'<span aria-hidden="true" style="width:10px;height:10px;border-radius:2px;'
+        f'background:{colour}"></span>{escape(status_label(status))}</span>'
+        for status, colour in COLOURS.items())
+    if total - sum(data["evidence"].values()):
+        legend += ('<span style="display:inline-flex;align-items:center;gap:6px">'
+                   '<span aria-hidden="true" style="width:10px;height:10px;border-radius:2px;'
+                   f'box-sizing:border-box;border:1px dashed {CONTROL_BORDER}"></span>'
+                   'No current draft</span>')
+    bars, described = [], []
+    for title, key, no_status in BARS:
+        counts = data[key]
+        missing = total - sum(counts.values())
+        shown = [(status, count) for status, count in counts.items() if count]
+        parts_count = len(shown) + (missing > 0)
+        segments, words = [], []
+        for status, count in shown:
+            tip = escape(f"{title}: {status_label(status)} {count} of {total}")
+            text = count if segment_width(count, parts_count, total) >= LABEL_MIN_WIDTH else ""
+            segments.append(
+                f'<div title="{tip}" style="flex:{count} 1 0;min-width:0;overflow:hidden;'
+                f'background:{COLOURS[status]};border-radius:3px;display:flex;'
+                f'align-items:center;justify-content:center;color:{SEGMENT_TEXT};'
+                f'font-weight:600;{MONO}">{text}</div>')
+            words.append(f"{status_label(status)} {count}")
+        if missing:
+            # Projects without a status in this bar: a dashed outline, no status colour.
+            tip = escape(f"{title}: {no_status} {missing} of {total}")
+            segments.append(f'<div title="{tip}" style="flex:{missing} 1 0;min-width:0;'
+                            f'box-sizing:border-box;border:1px dashed {CONTROL_BORDER};'
+                            f'border-radius:3px"></div>')
+            words.append(f"{no_status} {missing}")
+        bars.append(f'<div style="margin-top:12px;color:{TEXT}">{escape(title)}</div>'
+                    f'<div style="display:flex;gap:{BAR_GAP}px;height:{BAR_HEIGHT}px;'
+                    f'margin-top:6px">{"".join(segments)}</div>')
+        described.append(f"{title}: {', '.join(words) or 'none'}")
+    projects = "project" if total == 1 else "projects"
+    label = escape(f"Reported vs evidence, {total} {projects}. " + ". ".join(described) + ".")
+    return (f'<div role="img" aria-label="{label}" style="font-size:13px;line-height:20px">'
+            f'<div style="display:flex;gap:8px 16px;flex-wrap:wrap;{SECONDARY}">{legend}</div>'
+            f'{"".join(bars)}</div>')
+
 # --- CEO report ---
 
 def one_sentence(text):

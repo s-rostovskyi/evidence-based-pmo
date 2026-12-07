@@ -17,7 +17,9 @@ from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPR
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
                        decision_rows, empty_text, facts_html, report_line_html,
-                       review_header_html, section_html, coverage_html, next_step)
+                       review_header_html, section_html, coverage_html, next_step,
+                       reported_vs_evidence_html, CHART_MIN_WIDTH, LABEL_MIN_WIDTH,
+                       SEGMENT_TEXT, segment_width)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -128,6 +130,97 @@ def test_a_current_gap_has_a_left_edge_in_the_evidence_colour():
             assert "box-shadow" not in row
     assert "differs" in rows[4]  # a rejected draft keeps the note but gets no edge
 
+
+
+# --- Reported vs evidence chart ---
+
+def chart_states():
+    """Four synthetic projects: reported GREEN, GREEN, AMBER, RED; drafts RED, GREEN and
+    NO_EVIDENCE; D has a rejected draft, so it has no current evidence."""
+    cases = {pid: case(pid, reported) for pid, reported in
+             (("A", "GREEN"), ("B", "GREEN"), ("C", "AMBER"), ("D", "RED"))}
+    return project_states(cases, [run("A", "RED"), run("B", "GREEN"),
+                                  run("C", "NO_EVIDENCE")],
+                          [decision("D", "AMBER", 10, "reject")])
+
+
+def segments(html, bar):
+    """(status, count) per segment of one bar, from the tooltips, in drawing order."""
+    return [(status, int(count)) for status, count in
+            re.findall(rf'title="{bar}: (RED|AMBER|GREEN|NO EVIDENCE) (\d+) of \d+"', html)]
+
+
+def test_chart_counts_projects_in_both_bars():
+    html = reported_vs_evidence_html(chart_states())
+    assert segments(html, "Reported by project managers") == [
+        ("RED", 1), ("AMBER", 1), ("GREEN", 2)]
+    assert segments(html, "Evidence found by the assistant") == [
+        ("RED", 1), ("GREEN", 1), ("NO EVIDENCE", 1)]
+    # The rejected draft is not current, so one project has no evidence status.
+    assert 'title="Evidence found by the assistant: no current draft 1 of 4"' in html
+    assert html.startswith('<div role="img" aria-label="Reported vs evidence, 4 projects. '
+                           'Reported by project managers: RED 1, AMBER 1, GREEN 2. Evidence '
+                           'found by the assistant: RED 1, GREEN 1, NO EVIDENCE 1, no current '
+                           'draft 1."')
+    assert "<svg" not in html  # st.html removes SVG
+
+
+def test_chart_keeps_the_fixed_order_and_status_colours():
+    html = reported_vs_evidence_html(chart_states())
+    legend = re.findall(r'background:(#[0-9A-F]{6})"></span>([A-Z ]+)</span>', html)
+    assert legend == [(COLOURS[s], s.replace("_", " ")) for s in COLOURS]
+    assert html.index("Reported by project managers") < html.index(
+        "Evidence found by the assistant")
+    bar = html[html.index("Evidence found by the assistant</div>"):]
+    assert re.findall(r"background:(#[0-9A-F]{6});border-radius:3px", bar) == [
+        COLOURS["RED"], COLOURS["GREEN"], COLOURS["NO_EVIDENCE"]]
+    assert "gap:2px;height:22px" in html and "font-size:13px" in html
+
+
+def test_legend_names_the_no_current_draft_remainder_only_when_there_is_one():
+    item = f"border:1px dashed {CONTROL_BORDER}\"></span>No current draft</span>"
+    with_rest = reported_vs_evidence_html(chart_states())  # D's draft was rejected
+    assert with_rest.count(item) == 1
+    assert with_rest.index("NO EVIDENCE</span>") < with_rest.index(item)  # after NO EVIDENCE
+    complete = reported_vs_evidence_html(states("AB", [run("A", "RED"), run("B", "GREEN")]))
+    assert "No current draft" not in complete and "no current draft" not in complete
+
+
+def test_no_evidence_is_never_in_the_reported_bar():
+    html = reported_vs_evidence_html(chart_states())
+    assert not any(s == "NO EVIDENCE" for s, _ in segments(html, "Reported by project managers"))
+
+
+def test_counts_are_written_only_in_segments_of_at_least_14_px():
+    # At the narrowest chart width, 1 of 60 projects is about 12 px wide: no label.
+    cases = {f"P{i:02}": case(f"P{i:02}", "RED" if i == 0 else "GREEN") for i in range(60)}
+    html = reported_vs_evidence_html(project_states(cases, [], []))
+    assert segment_width(1, 3, 60) < LABEL_MIN_WIDTH <= segment_width(59, 3, 60)
+    counts = re.findall(rf"color:{SEGMENT_TEXT};[^>]*>(\d*)</div>", html)
+    assert counts == ["", "59"]  # the RED segment keeps its tooltip but has no label
+    assert 'title="Reported by project managers: RED 1 of 60"' in html
+    assert CHART_MIN_WIDTH == 720
+    for status in COLOURS:
+        assert contrast(SEGMENT_TEXT, COLOURS[status]) >= 4.5
+
+
+def test_segments_share_the_bar_by_count():
+    html = reported_vs_evidence_html(chart_states())
+    bar = html[html.index("Reported by project managers</div>"):
+               html.index("Evidence found by the assistant</div>")]
+    assert re.findall(r"flex:(\d+) 1 0", bar) == ["1", "1", "2"]
+    evidence = html[html.index("Evidence found by the assistant</div>"):]
+    assert re.findall(r"flex:(\d+) 1 0", evidence) == ["1", "1", "1", "1"]  # + no draft
+
+
+def test_chart_escapes_and_ignores_unknown_text():
+    cases = {"A": case("A", '<script>alert(1)</script>')}
+    cases["A"]["project"]["project_name"] = "<img src=x onerror=alert(1)>"
+    html = reported_vs_evidence_html(project_states(cases, [run("A", "RED")], []))
+    assert "<script" not in html and "<img" not in html and "onerror" not in html
+    assert segments(html, "Reported by project managers") == []  # unknown status: no segment
+    assert "Reported by project managers: no reported status 1" in html
+    assert "Reported vs evidence, 1 project." in html
 
 # --- Documents ---
 

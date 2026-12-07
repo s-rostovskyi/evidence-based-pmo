@@ -2,13 +2,14 @@
 import streamlit as st
 
 from mvp.ui import get_cases, get_states, get_workflow, show_error, show_text
-from mvp.views import assess, portfolio_html, portfolio_metrics, portfolio_rows
+from mvp.views import (assess, portfolio_html, portfolio_metrics, portfolio_rows,
+                       reported_vs_evidence_html)
 
 workflow = get_workflow()
 cases = get_cases()
 
 st.write("Evidence statuses are AI-drafted and need a project manager's approval. "
-         "A rejected draft is shown in blue and marked (rejected).")
+         "A rejected draft has a dashed outline and is marked (rejected).")
 
 if st.button("Assess portfolio", key="assess", type="primary",
              icon=":material/play_arrow:"):
@@ -61,5 +62,6 @@ if metrics["assessed"]:
     # label needs. Measured: no label is cut at 1280 px.
     for column, (label, value, help_text) in zip(st.columns([2.2, 1.8, 1.2, 1]), tiles):
         column.metric(label, value, help=help_text, border=True)
+    st.html(reported_vs_evidence_html(states))
 
 st.html(portfolio_html(portfolio_rows(states)))

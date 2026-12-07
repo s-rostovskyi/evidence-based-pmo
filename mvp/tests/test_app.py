@@ -410,8 +410,8 @@ def test_streamlit_settings_are_safe():
     assert settings["client"]["showErrorDetails"] == "none"
     assert settings["client"]["disableDataExport"] is True
     assert settings["server"]["enableStaticServing"] is True  # the self-hosted fonts
-    # With one theme, the minimal menu has nothing to show and disappears.
-    assert settings["client"]["toolbarMode"] == "minimal"
+    # "minimal" would hide the running indicator and the Stop button.
+    assert settings["client"]["toolbarMode"] == "viewer"
     assert settings["theme"]["primaryColor"] not in COLOURS.values()
 
 

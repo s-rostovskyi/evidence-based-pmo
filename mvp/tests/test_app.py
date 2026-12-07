@@ -223,7 +223,10 @@ def test_review_page_shows_the_evidence(app):
     assert f"{RED}-MAIL-2</span>" in text and f"{RED}-MAIL-2 | " not in text  # document head
     assert "@grid" in text  # the original contact details
     assert "No AI model was used for this draft" in text
-    assert "without an AI model" in text
+    # One offline notice: the banner. The draft's own notice is only for live mode.
+    assert [w.value for w in app.warning] == [OFFLINE_BANNER]
+    assert "This draft was made in offline test mode" not in text
+    assert "Reported" in text and "Evidence" in text and "-20 days" in text  # the gap block
 
 
 def test_no_evidence_page_shows_what_is_missing_and_the_emails(app):
@@ -313,6 +316,16 @@ def test_reviewer_name_is_required(app):
     assert len(app.error) == 1
     assert "Add a comment and your name to record the decision." in app.error[0].value
     assert ui.get_workflow().store.get(run_id) is None
+    # The error goes as soon as a field changes; it never stays under a corrected form.
+    app.text_input[0].set_value("Invented Reviewer").run()
+    assert not app.error and ui.get_workflow().store.get(run_id) is None
+    assert app.session_state["reviewer_name"] == "Invented Reviewer"  # remembered
+    app.text_area[0].set_value("Checked the e-mail").run()
+    assert not app.error
+    next(b for b in app.button if b.label == "Reject").click().run()
+    assert ui.get_workflow().store.get(run_id)["decision"] == "reject"
+    app.run()  # a rerun records nothing twice
+    assert len(ui.get_workflow().store.all()) == 1 and not app.error
 
 
 class UnavailableOnce(EvidenceExtractor):

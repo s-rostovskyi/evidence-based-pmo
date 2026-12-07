@@ -89,19 +89,37 @@ def chip_html(status, rejected=False, large=False):
             f"{escape(status_label(status, rejected))}</span>")
 
 
-def review_header_html(project, status, rejected, label):
-    """The head of the Project review page: project name and ID, the evidence status as a
-    large chip, the reported status next to it, and the approval label. All text is
-    escaped."""
+def review_title_html(project, label):
+    """The head of the Project review page: project name, ID and the approval label. The
+    statuses are in the gap block (gap_block_html). All text is escaped."""
     small = f"font-size:0.8125rem;{SECONDARY}"
-    return (f'<div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">'
+    return (f'<div style="display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap">'
             f'<span style="font-size:1.25rem;font-weight:600">'
             f'{escape(project["project_name"])}</span>'
-            f'<span style="{MONO};{small}">{escape(project["project_id"])}</span></div>'
-            f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;'
-            f'margin-top:8px">{chip_html(status, rejected, large=True)}'
-            f'<span style="{small}">Reported</span>{chip_html(project["reported_status"])}'
-            f'<span style="font-weight:500">{escape(label)}</span></div></div>')
+            f'<span style="{MONO};{small}">{escape(project["project_id"])}</span>'
+            f'<span style="font-weight:500">{escape(label)}</span></div>')
+
+
+def gap_block_html(project, status, rejected, buffer_days):
+    """The reported status and the evidence status side by side, with the buffer in days.
+    If they differ and the draft is current (not rejected), the block gets a 3px left edge
+    in the evidence colour, like the portfolio rows. All text is escaped."""
+    edge = (f";box-shadow:inset 3px 0 0 {COLOURS[status]}"
+            if not rejected and status != project["reported_status"] else "")
+    small = f"font-size:0.8125rem;{SECONDARY}"
+    buffer = (f'<span style="{MONO};font-size:1.25rem;line-height:32px">'
+              f'{escape(buffer_text(buffer_days))}</span>')
+
+    def cell(name, body):
+        return (f'<div><div style="{small};margin-bottom:6px">{escape(name)}</div>'
+                f'{body}</div>')
+    return (f'<div style="background:{PANEL};border:{LINE};border-radius:6px;'
+            f'padding:16px 16px 16px 19px{edge}">'
+            f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap;align-items:flex-end">'
+            f'{cell("Reported", chip_html(project["reported_status"], large=True))}'
+            f'{cell("Evidence", chip_html(status, rejected, large=True))}'
+            f'{cell("Buffer", buffer)}'
+            f'</div></div>')
 
 
 def facts_html(facts):
@@ -257,7 +275,8 @@ def evidence_options(states):
 
 
 def portfolio_rows(states):
-    """One row per project. Evidence and Approval hold HTML; everything in them is escaped. Approved, rejected and not assessed rows show their approval in secondary text,
+    """One row per project. Evidence and Approval hold HTML; everything in them is escaped.
+    Approved, rejected and not assessed rows show their approval in secondary text,
     so the drafts that need a person stand out."""
     rows = []
     for item in states:
@@ -426,7 +445,8 @@ def kpi_tiles_html(states):
             f'color:{TEXT};{MONO}">{count}</dd>'
             f'<dd style="margin:6px 0 0;font-size:12px;line-height:20px;{SECONDARY}">'
             f'{note}</dd></div>')
-    return (f'{KPI_STYLE}<div class="pmo-kpi-wrap"><dl class="pmo-kpi" style="margin:0;padding:0">{"".join(tiles)}</dl>'
+    return (f'{KPI_STYLE}<div class="pmo-kpi-wrap">'
+            f'<dl class="pmo-kpi" style="margin:0;padding:0">{"".join(tiles)}</dl>'
             f'<div style="margin-top:8px;font-size:12px;{SECONDARY}">{TILES_NOTE}</div></div>')
 
 

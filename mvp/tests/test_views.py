@@ -17,7 +17,7 @@ from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPR
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
                        decision_rows, empty_text, facts_html, report_line_html,
-                       review_header_html, section_html, coverage_html, next_step,
+                       review_title_html, gap_block_html, section_html, coverage_html, next_step,
                        reported_vs_evidence_html, CHART_MIN_WIDTH, LABEL_MIN_WIDTH,
                        SEGMENT_TEXT, segment_width, highlight_colour, evidence_options, gaps_first,
                        kpi_tiles, kpi_tiles_html, GAP_TILE_BORDER, TILES_NOTE,
@@ -662,12 +662,29 @@ def test_one_failed_project_does_not_stop_the_others():
     assert progress == [(0, 4, "A"), (1, 4, "B"), (2, 4, "C"), (3, 4, "D"), (4, 4, None)]
 
 
+@pytest.mark.parametrize("reported, status, rejected, edge", [
+    ("GREEN", "RED", False, "RED"), ("GREEN", "NO_EVIDENCE", False, "NO_EVIDENCE"),
+    ("GREEN", "GREEN", False, None), ("GREEN", "RED", True, None)])
+def test_gap_block_shows_both_statuses_and_marks_a_current_gap(reported, status, rejected, edge):
+    project = {"project_name": "Project A", "project_id": "A", "reported_status": reported}
+    html = gap_block_html(project, status, rejected, 5)
+    assert html.index("Reported") < html.index(chip_html(reported, large=True))
+    assert chip_html(status, rejected, large=True) in html[html.index("Evidence"):]
+    assert "Buffer" in html and "5 days" in html and f"background:{PANEL}" in html
+    if edge:
+        assert f"box-shadow:inset 3px 0 0 {COLOURS[edge]}" in html
+        assert contrast(COLOURS[edge], PANEL) >= 3
+    else:
+        assert "box-shadow" not in html  # no gap, or a rejected draft is not current
+
+
 def test_review_and_report_html_escape_text_and_use_the_code_font_for_values():
     evil = "<b>x</b>"
     project = {"project_name": evil, "project_id": "SYN2-01", "reported_status": "GREEN"}
-    header = review_header_html(project, "RED", False, NEEDS_APPROVAL)
-    assert evil not in header and "&lt;b&gt;" in header
-    assert "RED" in header and "GREEN" in header and NEEDS_APPROVAL in header
+    header = review_title_html(project, NEEDS_APPROVAL)
+    assert evil not in header and "&lt;b&gt;" in header and NEEDS_APPROVAL in header
+    gap = gap_block_html(project, "RED", False, -30)
+    assert evil not in gap and f'<span style="{MONO};font-size:1.25rem;line-height:32px">-30 days' in gap
     facts = facts_html({"Buffer": "-30 days", "Deadline (synthetic)": evil})
     assert evil not in facts and f'<div style="{MONO}">-30 days</div>' in facts
     line = report_line_html({"status": "AMBER", "project_name": evil, "project_id": "SYN2-02",

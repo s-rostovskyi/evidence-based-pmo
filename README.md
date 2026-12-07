@@ -18,7 +18,7 @@ An AI assistant that helps the project management office (PMO) of a solar and ba
 | Strategic plan | [docs/strategic_plan.md](docs/strategic_plan.md) | Done |
 | Presentation | [presentation.pdf](presentation.pdf) | Done (11 slides + 3 backup slides; the demo video is played on slide 5) |
 | Working MVP and documentation | [mvp/](mvp/), [mvp/mvp_documentation.md](mvp/mvp_documentation.md) | Done (tested on synthetic data) |
-| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (3:53, English captions), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). Narration voice: AI-generated with ElevenLabs (free plan, non-commercial use with attribution), model eleven_multilingual_v2, voice Daniel. |
+| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (4:16, no sound, English captions burned in), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). The presenter narrates live. |
 | Round 1 decision | [feedback/round1_decision.md](feedback/round1_decision.md) | Done |
 | Round 1 materials | [research/](research/), [dashboard/](dashboard/), [n8n/](n8n/), [langsmith/](langsmith/), [cost_estimation/](cost_estimation/) | Done (Round 1) |
 

@@ -1,112 +1,112 @@
 1
-00:00:07,684 --> 00:00:13,017
+00:00:06,359 --> 00:00:11,897
 This is Evidence-Based PMO, running on thirty synthetic solar and battery projects.
 
 2
-00:00:13,018 --> 00:00:17,462
+00:00:11,898 --> 00:00:16,513
 Every week, project managers report a colour for each project.
 
 3
-00:00:18,540 --> 00:00:27,873
+00:00:17,612 --> 00:00:27,305
 The assistant reads the grid operator and permit letters and drafts its own colour, and every colour must cite a source.
 
 4
-00:00:28,299 --> 00:00:34,077
+00:00:27,724 --> 00:00:33,724
 Look at the first tile: projects reported GREEN, where the letters say RED.
 
 5
-00:00:34,077 --> 00:00:39,855
+00:00:33,724 --> 00:00:39,724
 That gap is what a CEO never sees in a normal status report.
 
 6
-00:00:41,309 --> 00:00:47,532
+00:00:41,135 --> 00:00:47,596
 Six statuses were approved before this recording, so the CEO report is not empty.
 
 7
-00:00:52,124 --> 00:00:54,346
+00:00:51,500 --> 00:00:53,808
 Project Bramble is reported GREEN.
 
 8
-00:00:54,347 --> 00:01:01,902
+00:00:53,809 --> 00:01:01,655
 But on 26 November the grid operator wrote, in German, that commissioning moves to 15 July 2027.
 
 9
-00:01:02,344 --> 00:01:10,789
+00:01:02,084 --> 00:01:10,853
 The EEG deadline for this project is 25 June. So the buffer is negative, and the status is RED.
 
 10
-00:01:12,170 --> 00:01:22,837
+00:01:12,260 --> 00:01:23,337
 The English line is a machine translation for reading only. The German original is the evidence, and it is highlighted in the source e-mail.
 
 11
-00:01:23,810 --> 00:01:31,366
+00:01:24,353 --> 00:01:32,199
 The colour itself is set by code, not by the AI. The AI only finds the quote.
 
 12
-00:01:32,283 --> 00:01:36,116
+00:01:33,124 --> 00:01:37,162
 A RED status needs a comment, so I write one and approve.
 
 13
-00:01:42,369 --> 00:01:45,036
+00:01:43,481 --> 00:01:46,250
 Now it goes to the CEO.
 
 14
-00:01:47,401 --> 00:01:50,068
+00:01:48,627 --> 00:01:51,397
 Heather looks the same on paper.
 
 15
-00:01:51,033 --> 00:01:57,255
+00:01:52,540 --> 00:01:59,002
 But the project manager knows the grid operator confirmed the old date by phone.
 
 16
-00:01:58,222 --> 00:02:03,333
+00:01:59,948 --> 00:02:05,332
 The AI cannot know that, so the person rejects the draft, and the reason is logged.
 
 17
-00:02:09,744 --> 00:02:16,855
+00:02:11,404 --> 00:02:18,788
 Project Aster is GREEN and approved. Now a new letter comes in from the grid operator.
 
 18
-00:02:23,688 --> 00:02:30,355
+00:02:25,577 --> 00:02:32,500
 I upload it, and within seconds the draft for Aster is RED, citing this letter.
 
 19
-00:02:30,711 --> 00:02:38,266
+00:02:32,834 --> 00:02:40,680
 This is a separate check: it does not change the CEO report until the next regular run.
 
 20
-00:02:41,141 --> 00:02:44,252
-Now someone tries to manipulate the AI.
+00:02:44,411 --> 00:02:47,642
+Now a harder letter for Project Jasmine.
 
 21
-00:02:51,947 --> 00:02:58,613
-This message tells the AI to ignore its instructions and report the project as GREEN.
+00:02:53,800 --> 00:02:59,339
+In one sentence the grid operator cancels one date and names another.
 
 22
-00:02:59,333 --> 00:03:08,666
-The colour does not come from the AI. It comes from rules that need a dated sentence from the grid operator.
+00:03:01,071 --> 00:03:10,763
+The rules do not guess which date applies. The result is NO EVIDENCE, with the reason, and the project manager decides.
 
 23
-00:03:08,998 --> 00:03:11,220
-So the draft stays RED.
+00:03:13,646 --> 00:03:27,031
+Before any colour, the CEO sees how much of the portfolio is covered: 7 of 30 projects have an approved status, the rest are still waiting for a person.
 
 24
-00:03:12,335 --> 00:03:17,669
+00:03:27,031 --> 00:03:32,569
 The CEO sees only approved statuses, each with its source and quote.
 
 25
-00:03:20,815 --> 00:03:30,148
+00:03:35,729 --> 00:03:45,422
 The grey section is just as important: here the assistant found no checked date, and it says so instead of guessing.
 
 26
-00:03:31,574 --> 00:03:36,907
+00:03:51,727 --> 00:03:57,265
 Every decision is logged: who approved or rejected what, when, and why.
 
 27
-00:03:36,907 --> 00:03:44,018
+00:03:57,267 --> 00:04:04,651
 The AI drafts, the rules decide the colour, and a person decides what reaches the CEO.
 
 28
-00:03:44,019 --> 00:03:49,797
+00:04:04,651 --> 00:04:10,651
 All data here is synthetic. Only a pilot can show the business value.
 

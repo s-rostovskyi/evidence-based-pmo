@@ -1,0 +1,171 @@
+{
+  "data_label": "synthetic",
+  "description": "Synthetic grid operator e-mails for the date check in mvp/rules.py: the quoted sentence is clean, and the next sentence of the same e-mail may make the date provisional or cancel it. 'expected' is the result once the rules read the next sentence; cases the rules do not get right yet are marked xfail in mvp/tests/test_rules.py. Written with knowledge of the rules: a regression set, not an independent evaluation. Not part of corpus v2, the LangSmith datasets or mvp/evaluate.py.",
+  "project": {
+    "deadline": "2027-10-25",
+    "planned_commissioning_date": "2027-06-01"
+  },
+  "records": [
+    {
+      "id": "A_confirmed",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The next sentence confirms the date.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-01-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Diesen Termin bestätigen wir hiermit verbindlich. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-01-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "GREEN",
+        "buffer_days": 102
+      }
+    },
+    {
+      "id": "B_provisional",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The next sentence makes the quoted date provisional.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-02-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Dieser Termin ist vorläufig und steht unter dem Vorbehalt der Netzfreigabe. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-02-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "NO_EVIDENCE",
+        "buffer_days": null
+      }
+    },
+    {
+      "id": "C_cancelled",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The next sentence cancels the quoted date.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-03-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Dieser Termin gilt nicht mehr. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-03-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "NO_EVIDENCE",
+        "buffer_days": null
+      }
+    },
+    {
+      "id": "D_inspection",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The qualifier is about another event (the inspection).",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-04-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Der Termin für die Inspektion ist vorläufig. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-04-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "GREEN",
+        "buffer_days": 102
+      }
+    },
+    {
+      "id": "E_old_date_named",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The qualifier is about the old date, which has its own date.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-05-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Ihr Termin am 2. Juni 2027 kann leider nicht gehalten werden. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-05-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "GREEN",
+        "buffer_days": 102
+      }
+    },
+    {
+      "id": "F_old_date_unnamed",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The qualifier is about the previous date.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-06-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Der bisherige Termin entfällt. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-06-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "GREEN",
+        "buffer_days": 102
+      }
+    },
+    {
+      "id": "G_same_sentence",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The qualifier is in the quoted sentence itself.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-07-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen, dieser Termin ist vorläufig. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-07-15",
+        "source_id": "NEIGHBOUR-07-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen, dieser Termin ist vorläufig."
+      },
+      "expected": {
+        "evidence_status": "NO_EVIDENCE",
+        "buffer_days": null
+      }
+    }
+  ]
+}

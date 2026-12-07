@@ -2,8 +2,8 @@
 import streamlit as st
 
 from mvp.ui import get_cases, get_states, get_workflow, show_error, show_text
-from mvp.views import (assess, portfolio_html, portfolio_metrics, portfolio_rows,
-                       reported_vs_evidence_html)
+from mvp.views import (assess, evidence_options, gaps_first, kpi_tiles_html, portfolio_html,
+                       portfolio_metrics, portfolio_rows, reported_vs_evidence_html)
 
 workflow = get_workflow()
 cases = get_cases()
@@ -45,23 +45,20 @@ if result:
 states = get_states()
 metrics = portfolio_metrics(states)
 if metrics["assessed"]:
-    tiles = [
-        ("Reported GREEN, evidence RED", metrics["reported_green_evidence_red"],
-         "Projects reported as GREEN whose current evidence status is RED; rejected drafts "
-         "are not counted."),
-        ("At risk (RED or AMBER)", metrics["at_risk"],
-         "Projects whose current evidence status is RED or AMBER; rejected drafts are not "
-         "counted."),
-        ("No evidence", metrics["no_evidence"],
-         "No checked commissioning date in the evidence. Read the grid operator e-mails. "
-         "Rejected drafts are not counted."),
-        ("On track", metrics["on_track"],
-         "Projects whose current evidence status is GREEN; rejected drafts are not counted."),
-    ]
-    # st.metric shortens labels that do not fit on one line, so each tile is as wide as its
-    # label needs. Measured: no label is cut at 1280 px.
-    for column, (label, value, help_text) in zip(st.columns([2.2, 1.8, 1.2, 1]), tiles):
-        column.metric(label, value, help=help_text, border=True)
+    st.html(kpi_tiles_html(states))
     st.html(reported_vs_evidence_html(states))
+else:
+    st.caption("Evidence statuses appear here after you select Assess portfolio.")
 
-st.html(portfolio_html(portfolio_rows(states)))
+st.html(portfolio_html(portfolio_rows(gaps_first(states))))
+
+# Every colour leads to its source quote. This stays in the session (st.switch_page), so the
+# reviewer name and uploaded letters are kept; a link in the table would reload the page.
+options = dict(evidence_options(states))
+if options:
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        chosen = st.selectbox("Project", list(options), format_func=options.get,
+                              key="open_project", width=360)
+        if st.button("Open evidence", key="open_evidence", icon=":material/plagiarism:"):
+            st.session_state.review_select = chosen
+            st.switch_page("app_pages/review.py")

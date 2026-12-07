@@ -14,15 +14,16 @@ from mvp.views import (NO_TRANSLATION, TRANSLATION_NOTE, friendly_error, project
 
 log = logging.getLogger(__name__)
 
-STATUS_SPINNER_CSS = Path(__file__).with_name("static") / "status_spinner.css"
+APP_CSS = Path(__file__).with_name("static") / "app.css"
 
 
 def inject_base_css():
-    """Replace Streamlit's running-man status icon with a plain spinner. This is the one
-    exception to the rule against CSS on Streamlit's own elements (see CLAUDE.md): it uses
-    the icon's data-testid. If an upgrade renames it, the default icon simply returns.
-    st.html puts the contents of a .css file in a style tag and takes no space."""
-    st.html(STATUS_SPINNER_CSS)
+    """The app's two named CSS exceptions (see CLAUDE.md, Hard rules): a plain spinner in
+    place of Streamlit's running-man icon (by its data-testid; if an upgrade renames it, the
+    default icon simply returns), and a focus ring on standard elements (button, input,
+    textarea, a, role=tab). st.html puts the contents of a .css file in a style tag and
+    takes no space."""
+    st.html(APP_CSS)
 
 
 @st.cache_resource(show_spinner="Opening the decision log...", max_entries=1,

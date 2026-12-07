@@ -24,7 +24,7 @@ NO_TRANSLATION = "No English translation available"
 REVIEW_LABELS = {"not_assessed": "Not assessed", "pending": NEEDS_APPROVAL,
                  "approved": "Approved", "rejected": "Rejected"}
 SECTIONS = (("At risk", ("RED", "AMBER")),
-            ("No evidence: we don't know yet", ("NO_EVIDENCE",)),
+            ("No evidence", ("NO_EVIDENCE",)),
             ("On track", ("GREEN",)))
 
 
@@ -121,20 +121,41 @@ def differs_html():
 
 # --- Documents ---
 
-def document_html(text, quote=None):
+HIGHLIGHT_SHARE = 30  # percent of the status colour behind a highlighted quote
+
+
+def highlight_colour(status):
+    """The background of a highlighted quote: the evidence colour over the page, which is
+    the background of the bordered document box."""
+    return mix(COLOURS.get(status, COLOURS["NO_EVIDENCE"]), HIGHLIGHT_SHARE, PAGE)
+
+
+def document_html(text, quote=None, status=None):
     """Return (safe HTML, whether the quote was found). The text is shown as it is, and the
-    quote is highlighted. Differences in spaces and line breaks are ignored."""
+    quote is highlighted in the evidence colour, with a 2px underline so the highlight does
+    not rest on the tint alone. Differences in spaces and line breaks are ignored."""
     match = None
     if quote and quote.split():
         pattern = r"\s+".join(re.escape(word) for word in quote.split())
         match = re.search(rf"(?<!\w){pattern}(?!\w)", text)
     if match:
         body = (escape(text[:match.start()])
-                + '<mark style="background:#FFF1A8;color:#000000">'
+                + f'<mark style="background:{highlight_colour(status)};color:{TEXT};'
+                f'text-decoration:underline 2px {COLOURS.get(status, COLOURS["NO_EVIDENCE"])};'
+                f'text-underline-offset:3px;border-radius:2px">'
                 + escape(match.group()) + "</mark>" + escape(text[match.end():]))
     else:
         body = escape(text)
     return f'<div style="white-space:pre-wrap">{body}</div>', match is not None
+
+
+def document_meta_html(document):
+    """The line above a source document: its ID and date in the code font, its type in
+    secondary text. All text is escaped."""
+    return (f'<div style="display:flex;gap:4px 16px;flex-wrap:wrap;font-size:0.8125rem">'
+            f'<span style="{MONO}">{escape(str(document["source_id"]))}</span>'
+            f'<span style="{MONO}">{escape(str(document["date"]))}</span>'
+            f'<span style="{SECONDARY}">{escape(str(document["type"]))}</span></div>')
 
 
 def what_the_llm_saw(pii_summary, backend):
@@ -206,22 +227,56 @@ def upload_states(cases, runs, decisions):
                                          reverse=True)]
 
 
+def is_gap(item):
+    """A current (not rejected) draft whose evidence status differs from the reported one."""
+    return bool(item["draft"]) and item["state"] != "rejected" and (
+        item["draft"]["evidence_status"] != item["project"]["reported_status"])
+
+
+def gaps_first(states):
+    """The portfolio order: gaps first, by evidence status in the fixed order of COLOURS,
+    then every other project in its original order."""
+    order = list(COLOURS)
+    gaps = sorted((item for item in states if is_gap(item)),
+                  key=lambda item: (order.index(item["draft"]["evidence_status"]),
+                                    item["project"]["project_id"]))
+    return gaps + [item for item in states if not is_gap(item)]
+
+
+def muted_html(text):
+    return f'<span style="{SECONDARY}">{escape(text)}</span>'
+
+
+def evidence_options(states):
+    """(run ID, label) of every project with a draft, gaps first, for the "Open evidence"
+    control under the portfolio table. Opening a draft stays in the Streamlit session, so
+    the reviewer name and uploaded letters are kept (an HTML link would reload the page)."""
+    return [(item["run_id"], f'{item["project"]["project_name"]} '
+                             f'({item["project"]["project_id"]})')
+            for item in gaps_first(states) if item["draft"]]
+
+
 def portfolio_rows(states):
+    """One row per project. Evidence and Approval hold HTML; everything in them is escaped. Approved, rejected and not assessed rows show their approval in secondary text,
+    so the drafts that need a person stand out."""
     rows = []
     for item in states:
         project, draft = item["project"], item["draft"]
-        evidence = ""
         if draft:
             evidence = chip_html(draft["evidence_status"], item["state"] == "rejected")
             if draft["evidence_status"] != project["reported_status"]:
                 evidence += differs_html()
+            source = draft["source_id"] or "No source"
+        else:
+            evidence, source = muted_html(REVIEW_LABELS["not_assessed"]), ""
+        approval = REVIEW_LABELS[item["state"]]
         rows.append({
             "Project": project["project_name"], "ID": project["project_id"],
             "Reported status": chip_html(project["reported_status"]),
-            "Evidence status": evidence,
+            "Evidence status": evidence, "Source": source,
             "Buffer (days)": ("" if draft is None else "Unknown"
                               if draft["buffer_days"] is None else str(draft["buffer_days"])),
-            "Approval": REVIEW_LABELS[item["state"]]})
+            "Approval": escape(approval) if item["state"] == "pending" else muted_html(approval)})
     return rows
 
 
@@ -234,19 +289,23 @@ def portfolio_html(rows):
         return next((colour for status, colour in COLOURS.items()
                      if row["Evidence status"] == chip_html(status) + differs_html()), None)
     return table_html(rows, "Reported and evidence status of all projects",
-                      chips=("Reported status", "Evidence status"),
-                      mono=("ID", "Buffer (days)"), numeric=("Buffer (days)",),
+                      chips=("Reported status", "Evidence status"), markup=("Approval",),
+                      mono=("ID", "Source", "Buffer (days)"), numeric=("Buffer (days)",),
                       edge=[edge(row) for row in rows])
 
 
-def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=()):
-    """A table in our own HTML. Only the chip columns hold HTML; all other values are
-    escaped. edge holds, by row position, a colour for a 3px left edge on the row's first
-    cell, or None."""
+def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=(), nowrap=(), markup=()):
+    """A table in our own HTML. Only the chip and markup columns hold HTML (built and escaped
+    by this module); all other values are escaped. Chips stay on one line; markup may wrap,
+    so the table fits the main column at 1280 px. edge holds, by row position, a colour for a 3px
+    left edge on the row's first cell, or None. nowrap columns keep their head and values on
+    one line."""
 
     def style(name, head=False):
         parts = [f"padding:7px 10px;border-bottom:{LINE}",
                  "text-align:right" if name in numeric else "text-align:left"]
+        if name in nowrap:
+            parts.append("white-space:nowrap")
         if head:
             parts.append(f"font-weight:500;{SECONDARY};font-size:0.8125rem")
         elif name in mono or name in chips:
@@ -262,7 +321,8 @@ def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=()):
         attributes = style(name)
         if position == 0 and index < len(edge) and edge[index]:
             attributes = attributes[:-1] + f';box-shadow:inset 3px 0 0 {edge[index]}"'
-        return f"<td {attributes}>{value if name in chips else escape(value)}</td>"
+        html = name in chips or name in markup
+        return f"<td {attributes}>{value if html else escape(value)}</td>"
 
     body = "".join("<tr>" + "".join(cell(index, position, name, value)
                                     for position, (name, value) in enumerate(row.items()))
@@ -294,7 +354,9 @@ def decision_rows(records, names):
 
 def decision_log_html(rows):
     return table_html(rows, "Recorded decisions, newest first", chips=("Evidence status",),
-                      mono=("Decided (UTC)", "ID"))
+                      mono=("Decided (UTC)", "ID"),
+                      nowrap=("Decided (UTC)", "Project", "Evidence status", "Decision",
+                              "Reviewer"))
 
 
 def portfolio_metrics(states):
@@ -313,6 +375,59 @@ def portfolio_metrics(states):
         "no_evidence": count(lambda status, item: status == "NO_EVIDENCE"),
         "on_track": count(lambda status, item: status == "GREEN"),
     }
+
+
+# KPI tiles above the portfolio: our own HTML, so the gap tile can carry the status colour
+# (st.metric cannot). A <dl> keeps each label with its number for screen readers.
+GAP_TILE_BORDER = mix(COLOURS["RED"], 75, HAIRLINE)  # 3:1 on the page and the panel
+TILES_NOTE = "Rejected drafts are not counted."
+KPI_STYLE = (
+    "<style>.pmo-kpi-wrap{container-type:inline-size}"
+    ".pmo-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}"
+    "@container (max-width:1099px){.pmo-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}"
+    "</style>")
+
+
+def kpi_tiles(states):
+    """(label, count, footnote HTML, title) for each tile, in the order shown. Counts come
+    from portfolio_metrics: projects, never people."""
+    metrics = portfolio_metrics(states)
+    small = "font-size:12px"
+    gap_note = (f'<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">'
+                f'{chip_html("GREEN")}<span>to</span>{chip_html("RED")}'
+                f'<span>review these first</span></span>')
+    return [
+        ("Reported GREEN, evidence RED", metrics["reported_green_evidence_red"], gap_note,
+         "Projects reported as GREEN whose current evidence status is RED."),
+        ("At risk (RED or AMBER)", metrics["at_risk"],
+         f'<span style="{small}">Current evidence status RED or AMBER</span>',
+         "Projects whose current evidence status is RED or AMBER."),
+        ("No evidence", metrics["no_evidence"],
+         f'<span style="{small}">No checked date: read the grid operator e-mails</span>',
+         "No checked commissioning date in the evidence. Read the grid operator e-mails."),
+        ("On track", metrics["on_track"],
+         f'<span style="{small}">Current evidence status GREEN</span>',
+         "Projects whose current evidence status is GREEN."),
+    ]
+
+
+def kpi_tiles_html(states):
+    """The four tiles as HTML: 4 columns, 2 when the main column is narrower than 1100 px.
+    Only the first tile, the gap between reported and evidence status, has a status
+    colour."""
+    tiles = []
+    for index, (label, count, note, title) in enumerate(kpi_tiles(states)):
+        border = GAP_TILE_BORDER if index == 0 else HAIRLINE
+        tiles.append(
+            f'<div title="{escape(title, quote=True)}" style="background:{PANEL};'
+            f'border:1px solid {border};border-radius:6px;padding:16px;min-width:0">'
+            f'<dt style="font-size:13px;{SECONDARY}">{escape(label)}</dt>'
+            f'<dd style="margin:4px 0 0;font-size:30px;line-height:38px;font-weight:500;'
+            f'color:{TEXT};{MONO}">{count}</dd>'
+            f'<dd style="margin:6px 0 0;font-size:12px;line-height:20px;{SECONDARY}">'
+            f'{note}</dd></div>')
+    return (f'{KPI_STYLE}<div class="pmo-kpi-wrap"><dl class="pmo-kpi" style="margin:0;padding:0">{"".join(tiles)}</dl>'
+            f'<div style="margin-top:8px;font-size:12px;{SECONDARY}">{TILES_NOTE}</div></div>')
 
 
 # The Reported vs evidence chart is plain HTML: st.html removes SVG (its sanitiser allows
@@ -392,9 +507,13 @@ def reported_vs_evidence_html(states):
         described.append(f"{title}: {', '.join(words) or 'none'}")
     projects = "project" if total == 1 else "projects"
     label = escape(f"Reported vs evidence, {total} {projects}. " + ". ".join(described) + ".")
-    return (f'<div role="img" aria-label="{label}" style="font-size:13px;line-height:20px">'
+    head = (f'<div style="font-weight:600;font-size:0.875rem">Reported vs evidence</div>'
+            f'<div style="font-size:13px;{SECONDARY}">Number of projects per status, '
+            f'<span style="{MONO}">{total}</span> in total</div>')
+    return (f'<div>{head}<div role="img" aria-label="{label}" '
+            f'style="font-size:13px;line-height:20px;margin-top:8px">'
             f'<div style="display:flex;gap:8px 16px;flex-wrap:wrap;{SECONDARY}">{legend}</div>'
-            f'{"".join(bars)}</div>')
+            f'{"".join(bars)}</div></div>')
 
 # --- CEO report ---
 
@@ -453,6 +572,7 @@ def coverage(states):
     return {**counts, "total": len(states)}
 
 
+CEO_INTRO = "Drafted by AI. A person approved each status."
 COVERAGE_PARTS = (("pending", "Waiting for approval"), ("rejected", "Rejected"),
                   ("not_assessed", "Not assessed"))
 
@@ -557,8 +677,7 @@ def report_markdown(report, created_at):
     lines = ["---", "ai_generated: true", "approved_by_person: true",
              "data_label: synthetic", f"created_at: {created_at}", "---", "",
              "# Portfolio status report", "",
-             "SYNTHETIC data. The content was drafted automatically, and a person approved "
-             f"each status. Translations: {TRANSLATION_NOTE}", ""]
+             f"SYNTHETIC data. {CEO_INTRO} Translations: {TRANSLATION_NOTE}", ""]
     if report["offline"]:
         lines += ["**OFFLINE TEST MODE:** some statuses were made without an AI model. Do not "
                   "use this report for decisions.", ""]

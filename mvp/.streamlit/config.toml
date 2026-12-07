@@ -34,6 +34,11 @@ linkColor = "#749DF4"
 borderColor = "#6E7581"
 dataframeBorderColor = "#353A41"
 showWidgetBorder = true
+# st.warning draws in Streamlit's yellow, which reads like the AMBER status. A neutral raised
+# surface and the normal text colour keep yellow for AMBER; the warning icon carries the
+# meaning. The app does not use :yellow[] text, the only other user of these two colours.
+yellowBackgroundColor = "#2B2F35"
+yellowTextColor = "#E8EAED"
 baseRadius = "6px"
 # Self-hosted fonts (no request to Google). Needs [server] enableStaticServing = true and
 # the .woff2 files in mvp/static/fonts/.

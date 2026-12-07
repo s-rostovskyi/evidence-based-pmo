@@ -183,6 +183,17 @@ def test_other_invalid_reviews_are_refused(answer, message):
     assert message in review_problem(answer, "GREEN")
 
 
+@pytest.mark.parametrize("decision, status", [("reject", "GREEN"), ("approve", "RED"),
+                                              ("reject", "RED")])
+def test_a_missing_name_and_comment_are_named_in_one_message(decision, status):
+    answer = {"decision": decision, "comment": " ", "reviewer": ""}
+    assert review_problem(answer, status) == ("Add a comment and your name to record the "
+                                              "decision")
+    # Without a required comment, only the name is missing.
+    assert review_problem({"decision": "approve", "reviewer": ""}, "GREEN") == (
+        "Enter your name to record the decision")
+
+
 @pytest.mark.parametrize("project_id, status", [(AMBER, "AMBER"), (NO_EVIDENCE, "NO_EVIDENCE")])
 def test_other_statuses_can_be_approved_without_a_comment(workflow, project_id, status):
     run = decide(workflow, project_id, comment="")

@@ -6,10 +6,12 @@ from mvp.letters import is_upload
 from mvp.rules import TRUSTED_SOURCE_TYPES
 from mvp.ui import (get_cases, get_states, get_upload_states, get_workflow, original_text,
                     show_text, show_translation, uploaded_letter)
-from mvp.views import (REVIEW_LABELS, buffer_text, document_html, facts_html,
-                       friendly_error, missing_evidence, review_header_html, what_the_llm_saw)
+from mvp.views import (NO_TRANSLATION, REVIEW_LABELS, buffer_text, document_html,
+                       document_meta_html, facts_html, friendly_error, missing_evidence,
+                       review_header_html, what_the_llm_saw)
 
 workflow = get_workflow()
+LANGUAGE_NAMES = {"de": "German", "en": "English"}
 
 
 def submit(decision, run_id, run_at, comment_key, reviewer_key):
@@ -64,7 +66,7 @@ def option_text(run_id):
     return f"{text}, uploaded letter {run_id.split(':', 1)[1]}" if is_upload(run_id) else text
 
 
-# The Check a new letter page opens its new draft here.
+# The Check a new letter page and "Open evidence" on the Portfolio page open a draft here.
 selected = st.session_state.pop("review_select", None)
 if selected in assessed:
     st.session_state.review_project = selected
@@ -133,15 +135,22 @@ quote = restore(draft["quote"])
 
 if quote:
     st.markdown("**Quote**")
-    st.caption("Original quote")
-    show_text(quote, source.get("language", "en") if source else "en")
-    show_translation(restore(draft["quote_en"]))
+    language = source.get("language", "en") if source else "en"
+    translation = restore(draft["quote_en"])
+    translated = bool(translation) and translation != NO_TRANSLATION
+    # Without a translation, say so in the caption instead of a separate line of text.
+    st.caption("Original quote" if translated or language == "en"
+               else f"Original quote ({LANGUAGE_NAMES.get(language, language)}, "
+                    "no English translation)")
+    show_text(quote, language)
+    if translated:
+        show_translation(translation)
 
 
-def show_document(document, quote=None):
-    html, found = document_html(document["text"], quote)
+def show_document(document, quote=None, status=None):
+    html, found = document_html(document["text"], quote, status)
     with st.container(border=True):
-        show_text(f"{document['source_id']} | {document['date']} | {document['type']}")
+        st.html(document_meta_html(document))
         st.html(html)
     return found
 
@@ -153,7 +162,7 @@ st.caption("Names are shown as in the source file. "
            + letter_note)
 if source is None:
     st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
-elif not show_document(source, quote):
+elif not show_document(source, quote, draft["evidence_status"]):
     st.warning("The quote is not in this document, so nothing is highlighted. The document "
                "may have changed since the draft.", icon=":material/warning:")
 

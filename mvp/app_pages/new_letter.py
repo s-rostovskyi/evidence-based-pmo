@@ -63,11 +63,12 @@ organisation = st.text_input(
 synthetic = st.checkbox("This letter is synthetic and contains no real personal data.",
                         key="letter_synthetic")
 
-if st.button("Check the letter", type="primary", icon=":material/fact_check:",
-             key="check_letter", disabled=project_id is None):
+if st.button("Check letter", type="primary", icon=":material/fact_check:",
+             key="check_letter", disabled=project_id is None,
+             help="Opens the draft on the Project review page."):
     if not synthetic:
-        st.error("Only synthetic letters can be checked. Tick the box to confirm that the "
-                 "letter is synthetic.", icon=":material/error:")
+        st.error("Only synthetic letters can be checked. Confirm that the letter is "
+                 "synthetic, then select Check letter.", icon=":material/error:")
         st.stop()
     try:
         letter = make_letter(text, letter_date, language, organisation, workflow.now())

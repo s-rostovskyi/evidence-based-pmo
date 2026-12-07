@@ -108,6 +108,12 @@ def portfolio(app):
     return {row[1]: dict(zip(head, row)) for row in rows}
 
 
+def tiles(app):
+    """(label, number) of the KPI tiles on the Portfolio page, or [] if there are none."""
+    html = next((element.value for element in app.html if "pmo-kpi" in element.value), "")
+    return re.findall(r"<dt [^>]*>([^<]*)</dt><dd [^>]*>(\d+)</dd>", html)
+
+
 def decision_log(app):
     """The Decision log table as a list of {column: text}, newest first."""
     html = next(element.value for element in app.html if "Recorded decisions" in element.value)
@@ -147,13 +153,15 @@ def test_no_offline_banner_in_live_mode(config, monkeypatch):
 
 def test_assessment_continues_after_an_error(app):
     assert [row["Approval"] for row in portfolio(app).values()] == ["Not assessed"] * 4
-    assert not app.metric  # no tiles before the first draft
+    assert not tiles(app) and not app.metric  # no tiles before the first draft
+    assert "Evidence statuses appear here after you select Assess portfolio." in shown(app)
     assess(app)
     # The tiles count projects. SYN2-03 failed and has no draft.
-    assert [(m.label, m.value) for m in app.metric] == [
+    assert tiles(app) == [
         ("Reported GREEN, evidence RED", "1"), ("At risk (RED or AMBER)", "1"),
         ("No evidence", "1"), ("On track", "1")]
-    assert all(m.help and "rejected drafts are not counted" in m.help.lower() for m in app.metric)
+    assert shown(app).count("Rejected drafts are not counted.") == 1
+    assert "Evidence statuses appear here" not in shown(app)
     assert app.progress[0].value == 100
     assert "3 of 4 projects assessed. 1 could not be assessed" in shown(app)
     assert f"{FAILING}: Only synthetic data is accepted" in shown(app)
@@ -166,6 +174,30 @@ def test_assessment_continues_after_an_error(app):
     assert table[NO_EVIDENCE]["Evidence status"] == "NO EVIDENCE differs"
     assert table[GREEN]["Evidence status"] == "GREEN"  # same as reported: no note
     assert table[NO_EVIDENCE]["Buffer (days)"] == "Unknown"
+    # Gaps first (RED, then NO EVIDENCE), then the rest in their order.
+    assert list(table) == [RED, NO_EVIDENCE, GREEN, FAILING]
+    assert table[RED]["Source"] == f"{RED}-MAIL-2" and table[FAILING]["Source"] == ""
+
+
+def test_open_evidence_keeps_the_session(app):
+    """The Portfolio page opens a draft with st.switch_page, so the reviewer name and an
+    uploaded letter from this session survive the navigation."""
+    paste_letter(app, DELAY_LETTER)  # an uploaded letter, kept in this session only
+    upload_run = next(r.run_id for r in ui.get_workflow().runs())
+    app.session_state["reviewer_name"] = "Invented Reviewer"
+    assess(app)
+    assert app.selectbox(key="open_project").value.startswith(f"{RED}:")  # gaps first
+    app.selectbox(key="open_project").set_value(
+        next(r.run_id for r in ui.get_workflow().runs() if r.run_id.startswith(f"{NO_EVIDENCE}:")))
+    app.button(key="open_evidence").click().run()
+    assert not app.exception
+    assert app.selectbox(key="review_project").value.startswith(f"{NO_EVIDENCE}:")
+    assert app.session_state["reviewer_name"] == "Invented Reviewer"
+    assert upload_run in app.session_state["uploaded_letters"]
+    assert app.text_input[0].value == "Invented Reviewer"  # prefilled on the review form
+    open_page(app, "review")
+    app.selectbox(key="review_project").set_value(upload_run).run()
+    assert "mira.brandt@grid1.example.org" in shown(app)  # the letter's original names
 
 
 def test_review_time_starts_only_after_a_project_is_chosen(app):
@@ -185,8 +217,10 @@ def test_review_page_shows_the_evidence(app):
     assert NEEDS_APPROVAL in text
     assert "Die Inbetriebnahme wird auf den 15. Juli 2027 verschoben." in text
     assert text.count("<mark") == 1
-    # Offline mode has no translation, so there is no translation note either.
-    assert NO_TRANSLATION in text and TRANSLATION_NOTE not in text
+    # Offline mode has no translation: the caption says so, with no note or extra line.
+    assert "Original quote (German, no English translation)" in text
+    assert NO_TRANSLATION not in text and TRANSLATION_NOTE not in text
+    assert f"{RED}-MAIL-2</span>" in text and f"{RED}-MAIL-2 | " not in text  # document head
     assert "@grid" in text  # the original contact details
     assert "No AI model was used for this draft" in text
     assert "without an AI model" in text
@@ -232,7 +266,8 @@ def test_approve_and_reject_with_all_comment_rules(app):
 
     open_page(app, "ceo_report")
     assert [(m.label, m.value) for m in app.metric] == [
-        ("At risk", "0"), ("No evidence: we don't know yet", "0"), ("On track", "1")]
+        ("At risk", "0"), ("No evidence", "0"), ("On track", "1")]
+    assert "know yet" in app.metric[1].help
     text = shown(app)
     assert f">{GREEN}</span>" in text and f">{RED}</span>" not in text
     assert "3 of 4 projects are not shown because they have no approved current status" in text
@@ -240,7 +275,9 @@ def test_approve_and_reject_with_all_comment_rules(app):
     assert "Approved current status: 1 of 4 projects" in plain
     assert "Waiting for approval 1, Rejected 1, Not assessed 1" in plain
     assert "Counts below include approved statuses only." in plain
-    assert "Do not use this report for decisions" in text
+    # In offline mode the banner says it once; the report's own warning is for live mode.
+    assert [w.value for w in app.warning] == [OFFLINE_BANNER]
+    assert "Drafted by AI. A person approved each status." in text
     assert "Invented Reviewer" not in text
 
     open_page(app, "decision_log")
@@ -271,6 +308,10 @@ def test_reviewer_name_is_required(app):
     run_id = choose(app, GREEN)
     submit(app, "approve", "", reviewer=" ")
     assert "Enter your name to record the decision" in app.error[0].value
+    assert ui.get_workflow().store.get(run_id) is None
+    submit(app, "reject", "", reviewer=" ")  # both missing: one message names both
+    assert len(app.error) == 1
+    assert "Add a comment and your name to record the decision." in app.error[0].value
     assert ui.get_workflow().store.get(run_id) is None
 
 
@@ -360,7 +401,9 @@ def test_pasted_letter_opens_on_the_review_page_and_reaches_the_log(app):
 
 def test_letter_needs_the_synthetic_confirmation(app):
     paste_letter(app, DELAY_LETTER, synthetic=False)
+    assert app.button(key="check_letter").label == "Check letter"
     assert "Only synthetic letters can be checked" in app.error[0].value
+    assert "then select Check letter" in app.error[0].value
     assert ui.get_workflow().runs() == []
 
 
@@ -462,6 +505,11 @@ def test_the_app_has_one_readable_dark_theme():
         # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own
         # fill, which Streamlit draws in the secondary background colour.
         assert contrast(theme["borderColor"], surface) >= 3
+    # st.warning must not look like AMBER: a neutral raised surface and the text colour.
+    warning, warning_text = theme["yellowBackgroundColor"], theme["yellowTextColor"]
+    assert warning == "#2B2F35" and warning_text == theme["textColor"]
+    assert warning not in COLOURS.values() and warning_text not in COLOURS.values()
+    assert contrast(warning_text, warning) >= 4.5
 
 
 def test_no_blue_status_colour_is_left_in_the_app():

@@ -101,6 +101,7 @@ Style "Slate": one dark theme, cobalt accent. Chosen on 2026-12-07 (docs/DECISIO
 - Colour is never the only signal: every status has a text label.
 - No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). Use `config.toml` theming first, `st.html` only for our own components.
   Exception: mvp/ui.py hides Streamlit's running-man status icon by its data-testid and draws a plain spinner. If a Streamlit upgrade breaks the selector, the default icon returns; nothing else depends on it.
+  Exception: mvp/static/app.css draws a 2px `#749DF4` focus ring (`outline-offset: 2px`) on `button`, `input`, `textarea`, `a` and `[role="tab"]` with `:focus-visible`, because Streamlit's own ring (the accent at 50% opacity) is below 3:1. Standard element selectors only, no Streamlit class names or data-testid; `!important` because Streamlit's rules on its own classes are more specific.
 - No fonts loaded from Google's servers at runtime. Fonts are self-hosted in `mvp/static/fonts/` (GDPR, and offline mode must work).
 
 ### Tokens

@@ -19,7 +19,9 @@ from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPR
                        decision_rows, empty_text, facts_html, report_line_html,
                        review_header_html, section_html, coverage_html, next_step,
                        reported_vs_evidence_html, CHART_MIN_WIDTH, LABEL_MIN_WIDTH,
-                       SEGMENT_TEXT, segment_width)
+                       SEGMENT_TEXT, segment_width, highlight_colour, evidence_options, gaps_first,
+                       kpi_tiles, kpi_tiles_html, GAP_TILE_BORDER, TILES_NOTE,
+                       document_meta_html, decision_log_html, muted_html, CEO_INTRO)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -158,10 +160,13 @@ def test_chart_counts_projects_in_both_bars():
         ("RED", 1), ("GREEN", 1), ("NO EVIDENCE", 1)]
     # The rejected draft is not current, so one project has no evidence status.
     assert 'title="Evidence found by the assistant: no current draft 1 of 4"' in html
-    assert html.startswith('<div role="img" aria-label="Reported vs evidence, 4 projects. '
-                           'Reported by project managers: RED 1, AMBER 1, GREEN 2. Evidence '
-                           'found by the assistant: RED 1, GREEN 1, NO EVIDENCE 1, no current '
-                           'draft 1."')
+    assert html.startswith('<div><div style="font-weight:600;font-size:0.875rem">Reported vs '
+                           'evidence</div>')
+    assert f'<span style="{MONO}">4</span> in total' in html
+    assert ('<div role="img" aria-label="Reported vs evidence, 4 projects. '
+            'Reported by project managers: RED 1, AMBER 1, GREEN 2. Evidence '
+            'found by the assistant: RED 1, GREEN 1, NO EVIDENCE 1, no current '
+            'draft 1."') in html
     assert "<svg" not in html  # st.html removes SVG
 
 
@@ -233,6 +238,19 @@ def test_quote_is_highlighted_in_the_full_document():
     assert "Die Inbetriebnahme\n ist am 4. Oktober.</mark>" in html
 
 
+@pytest.mark.parametrize("status", COLOURS)
+def test_quote_highlight_uses_the_evidence_colour_and_stays_readable(status):
+    html, _ = document_html("Am 4. Oktober.", "Am 4. Oktober.", status)
+    background = highlight_colour(status)
+    assert background == mix(COLOURS[status], 30, PAGE)
+    assert f"background:{background};color:{TEXT}" in html
+    assert f"underline 2px {COLOURS[status]}" in html  # not the tint alone
+    assert "#FFF1A8" not in html
+    assert contrast(TEXT, background) >= 4.5
+    for surface in (PAGE, PANEL):
+        assert contrast(COLOURS[status], surface) >= 3  # the underline
+
+
 @pytest.mark.parametrize("quote", [None, "", "  ", "Not in the text", "4. Oktober"])
 def test_missing_quote_is_not_highlighted(quote):
     html, found = document_html("Am 14. Oktober 2027.", quote)
@@ -268,8 +286,13 @@ def test_each_review_state_is_shown():
     assert [item["state"] for item in result] == [
         "not_assessed", "pending", "approved", "rejected"]
     rows = portfolio_rows(result)
-    assert (rows[0]["Evidence status"], rows[0]["Buffer (days)"]) == ("", "")
-    assert rows[1]["Approval"] == NEEDS_APPROVAL
+    assert (rows[0]["Evidence status"], rows[0]["Buffer (days)"]) == (
+        muted_html("Not assessed"), "")
+    assert rows[0]["Source"] == ""  # nothing to review yet
+    assert rows[1]["Approval"] == NEEDS_APPROVAL  # needs a person: normal text
+    # Decided or not assessed: secondary text, so the open drafts stand out.
+    assert [rows[i]["Approval"] for i in (0, 2, 3)] == [
+        muted_html("Not assessed"), muted_html("Approved"), muted_html("Rejected")]
     # Reported GREEN, evidence RED: the chip is followed by the "differs" note.
     assert rows[1]["Evidence status"] == chip_html("RED") + differs_html()
     assert rows[2]["Evidence status"] == chip_html("GREEN")  # reported GREEN: no note
@@ -283,7 +306,36 @@ def test_portfolio_table_escapes_everything_except_the_chips():
     html = portfolio_html(portfolio_rows(project_states(cases, [run("A")], [])))
     assert "<script" not in html and "&lt;script&gt;" in html
     assert chip_html("RED") in html
-    assert html.count('scope="col"') == 6
+    assert html.count('scope="col"') == 7
+
+
+def test_source_is_plain_text_and_open_evidence_lists_drafts_gaps_first():
+    cases = {pid: case(pid) for pid in "ABC"}
+    result = project_states(cases, [run("A", "GREEN"), run("B", "RED")], [])
+    rows = portfolio_rows(result)
+    assert [row["Source"] for row in rows] == ["MAIL-1", "MAIL-1", ""]
+    html = portfolio_html(rows)
+    assert "<a " not in html and "href" not in html  # a link would reload the page
+    # Only projects with a draft, gaps first (B: reported GREEN, evidence RED).
+    assert evidence_options(result) == [("B:2026-12-01", "Project B (B)"),
+                                        ("A:2026-12-01", "Project A (A)")]
+    assert evidence_options(states("AB")) == []
+    # Approval may wrap, so the table fits the main column at 1280 px.
+    cell = re.search(r'<td style="([^"]*)">AI-drafted', html).group(1)
+    assert "nowrap" not in cell
+
+
+def test_gaps_come_first_in_the_fixed_status_order():
+    cases = {pid: case(pid, reported) for pid, reported in (
+        ("A", "GREEN"), ("B", "GREEN"), ("C", "AMBER"), ("D", "GREEN"), ("E", "GREEN"),
+        ("F", "GREEN"))}
+    result = project_states(cases, [run("A", "GREEN"), run("B", "NO_EVIDENCE"),
+                                    run("C", "RED"), run("D", "AMBER"), run("E", "RED")],
+                            [decision("F", "RED", -5, "reject")])
+    # Gaps: RED (C, E), AMBER (D), NO EVIDENCE (B); then A (no gap) and F (rejected).
+    assert [item["project"]["project_id"] for item in gaps_first(result)] == [
+        "C", "E", "D", "B", "A", "F"]
+    assert gaps_first(states("BA")) == states("BA")  # nothing assessed: order unchanged
 
 
 def test_ids_and_buffer_days_use_the_code_font_and_numbers_align_right():
@@ -306,6 +358,96 @@ def test_tiles_count_projects_and_leave_out_rejected_drafts():
         "reported_green_evidence_red": 1,  # A; B was reported AMBER; E is rejected
         "at_risk": 3, "no_evidence": 1, "on_track": 1}
     assert portfolio_metrics(states("AB"))["assessed"] == 0  # no tiles before a draft
+
+
+def tile_states():
+    """Six synthetic projects: A reported GREEN with evidence RED, B reported AMBER with
+    RED, C NO_EVIDENCE, D GREEN (approved), E RED but rejected, F AMBER (approved)."""
+    cases = {"A": case("A"), "B": case("B", "AMBER"), "C": case("C"), "D": case("D"),
+             "E": case("E"), "F": case("F")}
+    return project_states(cases, [run("A", "RED"), run("B", "RED"), run("C", "NO_EVIDENCE")],
+                          [decision("D", "GREEN", 95), decision("E", "RED", -5, "reject"),
+                           decision("F", "AMBER", 40)])
+
+
+def tile_parts(html):
+    """(label, number) for each tile, from the <dt> and the first <dd>."""
+    return re.findall(r"<dt [^>]*>([^<]*)</dt><dd [^>]*>(\d+)</dd>", html)
+
+
+def test_kpi_tiles_keep_the_counts_and_order_of_the_portfolio_metrics():
+    html = kpi_tiles_html(tile_states())
+    assert tile_parts(html) == [("Reported GREEN, evidence RED", "1"),
+                                ("At risk (RED or AMBER)", "3"), ("No evidence", "1"),
+                                ("On track", "1")]
+    assert html.count("<dl") == 1 and html.count("<dt") == 4  # label and number together
+    assert html.count(TILES_NOTE) == 1  # said once, under the tiles
+    assert "rejected drafts are not counted" not in html.lower().replace(TILES_NOTE.lower(), "")
+    # Each former help text survives as a footnote or a title.
+    assert html.count(' title="') == 4 and "Read the grid operator e-mails" in html
+    assert "grid-template-columns:repeat(4" in html and "max-width:1099px" in html
+    assert "repeat(2" in html
+    assert "st-emotion-cache" not in html and "data-testid" not in html  # our own classes
+
+
+def test_only_the_gap_tile_has_a_status_colour():
+    html = kpi_tiles_html(tile_states())
+    tiles = html.split("<div title=")[1:]
+    assert len(tiles) == 4
+    first, rest = tiles[0], "".join(tiles[1:])
+    assert f"border:1px solid {GAP_TILE_BORDER}" in first
+    assert GAP_TILE_BORDER == mix(COLOURS["RED"], 75, HAIRLINE)
+    assert chip_html("GREEN") + "<span>to</span>" + chip_html("RED") in first
+    assert "review these first" in first
+    assert rest.count(f"border:1px solid {HAIRLINE}") == 3
+    assert not [c for c in (*COLOURS.values(), GAP_TILE_BORDER) if c in rest]
+    assert f"font-size:30px" in html and MONO in html and f"background:{PANEL}" in html
+
+
+def test_kpi_tile_text_is_readable():
+    # Label and footnote in secondary text, number in the text colour, all on the panel.
+    for colour in (SECONDARY_TEXT, TEXT):
+        assert contrast(colour, PANEL) >= 4.5
+    for status in ("GREEN", "RED"):  # the chips in the gap footnote
+        assert contrast(TEXT, mix(COLOURS[status], TINT, PANEL)) >= 4.5
+    # The red border of the gap tile: 3:1 on the page around it and the panel inside it.
+    for surface in (PAGE, PANEL):
+        assert contrast(GAP_TILE_BORDER, surface) >= 3, surface
+
+
+def test_kpi_tiles_escape_and_count_projects_not_people():
+    cases = {"A": case("A")}
+    cases["A"]["project"]["project_name"] = "<script>x</script>"
+    result = project_states(cases, [run("A", "RED")], [{**decision("A", "RED", -5),
+                                                        "reviewer": "<b>Someone</b>"}])
+    html = kpi_tiles_html(result)
+    assert "<script" not in html and "Someone" not in html and "Project A" not in html
+    assert [count for _, count, _, _ in kpi_tiles(result)] == [1, 1, 0, 0]
+
+
+def test_document_meta_line_uses_the_code_font_for_id_and_date():
+    html = document_meta_html({"source_id": "MAIL-<1>", "date": "2026-11-26",
+                               "type": "grid operator correspondence"})
+    assert f'<span style="{MONO}">MAIL-&lt;1&gt;</span>' in html
+    assert f'<span style="{MONO}">2026-11-26</span>' in html
+    assert f'<span style="{SECONDARY}">grid operator correspondence</span>' in html
+    assert "|" not in html
+
+
+def test_decision_log_keeps_short_values_on_one_line():
+    rows = decision_rows([{**decision("A", "RED", -5), "comment": "Checked",
+                           "decided_at": "2026-12-01T10:00:00+00:00"}], {"A": "Project A"})
+    html = decision_log_html(rows)
+    heads = {name: style for style, name in
+             re.findall(r'<th scope="col" style="([^"]*)">([^<]*)</th>', html)}
+    for name in ("Decided (UTC)", "Project", "Evidence status", "Decision", "Reviewer"):
+        assert "white-space:nowrap" in heads[name], name
+    assert "white-space:nowrap" not in heads["Comment"]  # free text may wrap
+
+
+def test_ceo_report_intro_is_the_same_in_the_app_and_the_download():
+    assert CEO_INTRO == "Drafted by AI. A person approved each status."
+    assert CEO_INTRO in report_markdown(ceo_report(states("A")), "2026-12-07T00:00:00+00:00")
 
 
 @pytest.mark.parametrize("newer, expected", [
@@ -345,7 +487,7 @@ def example_report():
 def test_report_sections_and_their_order():
     sections = example_report()["sections"]
     assert [s["title"] for s in sections] == [
-        "At risk", "No evidence: we don't know yet", "On track"]
+        "At risk", "No evidence", "On track"]
     assert [(x["status"], x["buffer_days"]) for x in sections[0]["lines"]] == [
         ("RED", -30), ("RED", 20), ("AMBER", 40)]
     assert [len(s["lines"]) for s in sections] == [3, 1, 1]
@@ -435,7 +577,7 @@ def test_markdown_report_is_marked_and_has_no_reviewer():
     assert "Invented Reviewer" not in text
     assert "OFFLINE TEST MODE" not in text
     positions = [text.index(f"## {title}") for title in (
-        "At risk", "No evidence: we don't know yet", "On track")]
+        "At risk", "No evidence", "On track")]
     assert positions == sorted(positions)
 
 

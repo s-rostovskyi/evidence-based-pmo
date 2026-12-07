@@ -1,0 +1,16 @@
+/* Hide Streamlit's running-man status icon and draw a plain spinner instead. */
+[data-testid='stStatusWidgetRunningManIcon']{display:none}
+[data-testid='stStatusWidgetRunningIcon']::before{content:"";width:14px;height:14px;
+ box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;
+ border-radius:50%;animation:pmo-spin .8s linear infinite}
+@keyframes pmo-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){
+ [data-testid='stStatusWidgetRunningIcon']::before{animation:none}}
+
+/* A visible focus ring on standard elements (WCAG 2.4.7, 3:1 against the page and the
+   panel). Streamlit's own ring is the accent at 50% opacity, about 1.8:1. Standard element
+   selectors only: no Streamlit class names and no data-testid. !important is needed because
+   Streamlit's own rules on its generated classes are more specific and remove the outline. */
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible,
+[role="tab"]:focus-visible { outline: 2px solid #749DF4 !important;
+  outline-offset: 2px !important; }

@@ -2,14 +2,16 @@
 from datetime import datetime, timezone
 import streamlit as st
 
-from mvp.ui import get_states, show_text, show_translation
-from mvp.views import (ceo_report, coverage_html, footnote, next_step, report_line_html,
+from mvp.ui import get_states, get_workflow, show_text, show_translation
+from mvp.views import (CEO_INTRO, ceo_report, coverage_html, footnote, next_step, report_line_html,
                        report_markdown, section_html, source_html)
 
 report = ceo_report(get_states())
 
-st.write("The content was drafted automatically, and a person approved each status.")
-if report["offline"]:
+st.write(CEO_INTRO)
+# In offline mode the banner above already says it; in live mode a status approved earlier
+# in offline mode still needs this warning.
+if report["offline"] and get_workflow().config.llm_backend != "offline":
     st.warning("Some statuses were made in offline test mode, without an AI model. Do not use "
                "this report for decisions.", icon=":material/warning:")
 
@@ -17,8 +19,10 @@ if report["offline"]:
 st.html(coverage_html(report))
 st.caption("Counts below include approved statuses only.")
 
+HELP = {"No evidence": "We don't know yet: there is no checked commissioning date."}
 for column, section in zip(st.columns(len(report["sections"])), report["sections"]):
-    column.metric(section["title"], len(section["lines"]), border=True)
+    column.metric(section["title"], len(section["lines"]), border=True,
+                  help=HELP.get(section["title"]))
 
 created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
 st.download_button("Download report (Markdown)", report_markdown(report, created_at),

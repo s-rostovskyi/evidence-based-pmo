@@ -9,7 +9,8 @@ enableStaticServing = true
 [client]
 # Do not show error details or stack traces.
 showErrorDetails = "none"
-toolbarMode = "viewer"
+# One theme only, so the minimal menu has nothing to show and disappears.
+toolbarMode = "minimal"
 # Tables have no built-in CSV export. The app's own download protects against spreadsheet
 # formulas.
 disableDataExport = true
@@ -17,65 +18,52 @@ disableDataExport = true
 [browser]
 gatherUsageStats = false
 
-# Style option A, "Navy ledger" (docs/DECISIONS.md, Design). Light and dark are both
-# defined, so users can switch in the app menu; the first visit follows the system setting.
-# Streamlit draws the primary button label in white, so each primaryColor has at least
-# 4.5:1 against white and 3:1 against its background (tested in mvp/tests/test_app.py).
+# Style "Slate" with cobalt accent (docs/DECISIONS.md, Design, 2026-12-07). One dark theme:
+# there are no [theme.light] / [theme.dark] sections, so Streamlit hides the theme selector.
+# Streamlit draws the primary button label in white, so primaryColor has 4.76:1 against
+# white and at least 3:1 against the page and the panel (tested in mvp/tests/test_app.py).
 
 [theme]
-# Self-hosted fonts (no request to Google). Needs [server] enableStaticServing = true and
-# the .woff2 files in mvp/static/fonts/. IBM Plex Sans is a variable font, so one file
-# serves the weights 400, 500 and 600.
-font = "IBM Plex Sans"
-codeFont = "IBM Plex Mono"
-baseRadius = "6px"
+base = "dark"
+primaryColor = "#2D6AEE"
+backgroundColor = "#1C1E22"
+secondaryBackgroundColor = "#23262B"
+textColor = "#E8EAED"
+linkColor = "#749DF4"
+# Input and button borders need 3:1 (WCAG 1.4.11). This also draws container borders.
+borderColor = "#6E7581"
+dataframeBorderColor = "#353A41"
 showWidgetBorder = true
-# Calmer page titles. All six sizes are set, because Streamlit's default h2 (2.25rem) would
-# otherwise be larger than this h1.
+baseRadius = "6px"
+# Self-hosted fonts (no request to Google). Needs [server] enableStaticServing = true and
+# the .woff2 files in mvp/static/fonts/.
+font = "Inter"
+codeFont = "Roboto Mono"
+# Calmer page titles. All six sizes are set, because Streamlit's default h2 would otherwise
+# be larger than this h1.
 headingFontSizes = ["2rem", "1.5rem", "1.25rem", "1.125rem", "1rem", "0.875rem"]
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans.woff2"
+family = "Inter"
+url = "app/static/fonts/Inter-400.woff2"
 weight = "400"
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans.woff2"
+family = "Inter"
+url = "app/static/fonts/Inter-500.woff2"
 weight = "500"
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans.woff2"
+family = "Inter"
+url = "app/static/fonts/Inter-600.woff2"
 weight = "600"
 
 [[theme.fontFaces]]
-family = "IBM Plex Mono"
-url = "app/static/fonts/IBMPlexMono-400.woff2"
+family = "Roboto Mono"
+url = "app/static/fonts/RobotoMono-400.woff2"
 weight = "400"
 
 [[theme.fontFaces]]
-family = "IBM Plex Mono"
-url = "app/static/fonts/IBMPlexMono-500.woff2"
+family = "Roboto Mono"
+url = "app/static/fonts/RobotoMono-500.woff2"
 weight = "500"
-
-[theme.light]
-primaryColor = "#1F5A7A"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F5F8"
-# Dark enough that st.caption, which Streamlit draws at 60% opacity, still has 4.5:1.
-textColor = "#0D151D"
-linkColor = "#1F5A7A"
-# Input and button borders need 3:1 (WCAG 1.4.11). This also darkens container borders.
-borderColor = "#808D9A"
-dataframeBorderColor = "#D3DAE1"
-
-[theme.dark]
-primaryColor = "#2D7BAD"
-backgroundColor = "#10161D"
-secondaryBackgroundColor = "#18212A"
-textColor = "#E3E9EF"
-linkColor = "#6AA6CC"
-# Input and button borders need 3:1 (WCAG 1.4.11). This also darkens container borders.
-borderColor = "#66727E"
-dataframeBorderColor = "#2B3743"

@@ -48,9 +48,9 @@ def contrast(colour, other):
 # Our own HTML cannot read the active theme reliably, so it never sets a text colour of its
 # own: text inherits the theme, and tints and lines are mixed from the status colour or the
 # text colour with transparency. TINT and MUTED are the shares used below; the contrast
-# test in mvp/tests/test_views.py checks them against both theme backgrounds.
+# test in mvp/tests/test_views.py checks them against the theme background.
 TINT, LINE, MUTED = 16, 18, 70
-MONO = "font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
+MONO = "font-family:'Roboto Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
 
 
 def chip_html(status, rejected=False, large=False):
@@ -219,8 +219,8 @@ def portfolio_html(rows):
 
 def table_html(rows, caption, chips=(), mono=(), numeric=()):
     """A table in our own HTML. Only the chip columns hold HTML; all other values are
-    escaped. Lines are mixed from the text colour, so the table works in light and dark
-    mode."""
+    escaped. Lines are mixed from the text colour, so the table follows the theme's
+    text colour."""
     line = f"1px solid color-mix(in srgb,currentColor {LINE}%,transparent)"
 
     def style(name, head=False):

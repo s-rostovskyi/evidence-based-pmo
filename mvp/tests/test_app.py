@@ -411,8 +411,9 @@ def test_streamlit_settings_are_safe():
     assert settings["client"]["showErrorDetails"] == "none"
     assert settings["client"]["disableDataExport"] is True
     assert settings["server"]["enableStaticServing"] is True  # the self-hosted fonts
-    for mode in ("light", "dark"):
-        assert settings["theme"][mode]["primaryColor"] not in {*COLOURS.values(), REJECTED}
+    # With one theme, the minimal menu has nothing to show and disappears.
+    assert settings["client"]["toolbarMode"] == "minimal"
+    assert settings["theme"]["primaryColor"] not in {*COLOURS.values(), REJECTED}
 
 
 def test_fonts_are_self_hosted_and_licensed():
@@ -421,14 +422,15 @@ def test_fonts_are_self_hosted_and_licensed():
     assert "googleapis" not in config and "gstatic" not in config
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         faces = tomllib.load(file)["theme"]["fontFaces"]
-    assert {face["family"] for face in faces} == {"IBM Plex Sans", "IBM Plex Mono"}
+    assert {face["family"] for face in faces} == {"Inter", "Roboto Mono"}
     for face in faces:
         assert face["url"].startswith("app/static/fonts/"), face
         file = ROOT / "mvp/static/fonts" / face["url"].removeprefix("app/static/fonts/")
         assert file.read_bytes()[:4] == b"wOF2", file
-    for family in ("IBMPlexSans", "IBMPlexMono"):
+    for family in ("Inter", "RobotoMono"):
         licence = (ROOT / f"mvp/static/fonts/OFL-{family}.txt").read_text(encoding="utf-8")
         assert "SIL Open Font License, Version 1.1" in licence
+    assert not list((ROOT / "mvp/static/fonts").glob("IBMPlex*"))  # the old fonts are gone
 
 
 def blend(colour, opacity, background):
@@ -439,28 +441,28 @@ def blend(colour, opacity, background):
                          for c, b in zip(channels(colour), channels(background)))
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_users_can_switch_between_light_and_dark(mode):
-    """Both sections must exist, or Streamlit hides the light/dark choice in the menu. The
-    accent must not look like a status colour, and every theme pair must be readable."""
+def test_the_app_has_one_readable_dark_theme():
+    """One theme only: without light/dark sections and with a base, Streamlit hides the
+    theme selector. The accent must not look like a status colour, and every theme pair
+    must be readable."""
     from mvp.views import contrast
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         theme = tomllib.load(file)["theme"]
-    assert "base" not in theme  # a base locks the theme when no light/dark sections exist
-    colours = theme[mode]
-    background, accent = colours["backgroundColor"], colours["primaryColor"]
+    assert theme["base"] == "dark"
+    assert "light" not in theme and "dark" not in theme
+    page, panel = theme["backgroundColor"], theme["secondaryBackgroundColor"]
+    accent = theme["primaryColor"]
     assert accent not in {*COLOURS.values(), REJECTED}
-    assert contrast(accent, background) >= 3  # WCAG non-text contrast
     assert contrast(accent, "#FFFFFF") >= 4.5  # white text on primary buttons
-    for surface in (background, colours["secondaryBackgroundColor"]):
-        assert contrast(colours["textColor"], surface) >= 4.5
-        assert contrast(colours["linkColor"], surface) >= 4.5
+    for surface in (page, panel):
+        assert contrast(accent, surface) >= 3  # WCAG non-text contrast
+        assert contrast(theme["textColor"], surface) >= 4.5
+        assert contrast(theme["linkColor"], surface) >= 4.5
         # Streamlit draws st.caption in the text colour at 60% opacity.
-        assert contrast(blend(colours["textColor"], 0.6, surface), surface) >= 4.5
-    # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own fill,
-    # which Streamlit draws in the secondary background colour.
-    for surface in (background, colours["secondaryBackgroundColor"]):
-        assert contrast(colours["borderColor"], surface) >= 3
+        assert contrast(blend(theme["textColor"], 0.6, surface), surface) >= 4.5
+        # Input borders (WCAG 1.4.11): 3:1 against the page and against the field's own
+        # fill, which Streamlit draws in the secondary background colour.
+        assert contrast(theme["borderColor"], surface) >= 3
 
 
 def test_offline_model_name_is_in_the_log_download(app):

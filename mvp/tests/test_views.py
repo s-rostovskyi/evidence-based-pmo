@@ -69,12 +69,11 @@ def test_grey_is_only_for_no_evidence_and_blue_only_for_rejected_drafts():
         assert REJECTED in rejected and COLOURS[status] not in rejected
 
 
-def theme_modes():
-    """{mode: (background, text colour)} from the app's config.toml."""
+def theme_colours():
+    """(page background, text colour) from the app's config.toml, which has one theme."""
     with (ROOT / "mvp/.streamlit/config.toml").open("rb") as file:
         theme = tomllib.load(file)["theme"]
-    return {mode: (theme[mode]["backgroundColor"], theme[mode]["textColor"])
-            for mode in ("light", "dark")}
+    return theme["backgroundColor"], theme["textColor"]
 
 
 def mix(colour, share, background):
@@ -86,23 +85,21 @@ def mix(colour, share, background):
     return "#" + "".join(f"{c:02X}" for c in mixed)
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
 @pytest.mark.parametrize("rejected", [False, True])
 @pytest.mark.parametrize("status", COLOURS)
-def test_every_chip_has_readable_text_in_both_modes(status, rejected, mode):
+def test_every_chip_has_readable_text(status, rejected):
     html = chip_html(status, rejected)
     assert status.replace("_", " ") in html and ("(rejected)" in html) is rejected
     colour = REJECTED if rejected else COLOURS[status]
     assert f"color-mix(in srgb,{colour} {TINT}%,transparent)" in html  # the tint
     assert f"background:{colour}" in html and 'aria-hidden="true"' in html  # the dot
     assert "color:inherit" in html  # the label uses the theme's text colour
-    background, text = theme_modes()[mode]
+    background, text = theme_colours()
     assert contrast(text, mix(colour, TINT, background)) >= 4.5
 
 
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_muted_text_and_table_lines_work_in_both_modes(mode):
-    background, text = theme_modes()[mode]
+def test_muted_text_and_table_lines_are_readable():
+    background, text = theme_colours()
     assert contrast(mix(text, MUTED, background), background) >= 4.5  # "differs", headers
     html = portfolio_html(portfolio_rows(states("A", [run("A")])))
     assert "#DDDDDD" not in html

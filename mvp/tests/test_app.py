@@ -412,6 +412,37 @@ def test_pasted_letter_opens_on_the_review_page_and_reaches_the_log(app):
     assert run_id in to_csv(workflow.store.all())  # the run ID stays in the download
 
 
+def test_portfolio_shows_the_latest_letter_check_next_to_the_assessment(app):
+    assess(app)
+    open_page(app, "ceo_report")
+    report_before = [m.value for m in app.metric]
+    paste_letter(app, DELAY_LETTER)  # a delay letter on the GREEN project
+    upload_run = next(r.run_id for r in ui.get_workflow().runs() if ":UPLOAD-" in r.run_id)
+
+    open_page(app, "portfolio")
+    row = portfolio(app)[GREEN]
+    assert row["Letter check"] == f"RED{NEEDS_APPROVAL}"  # chip text, then the label
+    assert row["Evidence status"] == "GREEN" and row["Approval"] == NEEDS_APPROVAL
+    assert portfolio(app)[RED]["Letter check"] == ""
+    name = next(c["project"]["project_name"] for c in ui.get_cases().values()
+                if c["project"]["project_id"] == GREEN)
+    assert (f"1 letter check differs from the current assessment: {name}."
+            in " ".join(c.value for c in app.caption))
+    # The edge and the order still follow the regular assessment: GREEN is no gap.
+    assert list(portfolio(app))[0] == RED
+
+    label = app.selectbox(key="open_project").format_func(upload_run)
+    assert label == f"{name} ({GREEN}), uploaded letter {upload_run.split(':', 1)[1]}"
+    app.selectbox(key="open_project").set_value(upload_run)
+    app.button(key="open_evidence").click().run()
+    assert not app.exception
+    assert app.selectbox(key="review_project").value == upload_run
+    assert app.selectbox(key="review_project").format_func(upload_run) == label
+
+    open_page(app, "ceo_report")
+    assert [m.value for m in app.metric] == report_before  # letter checks do not count
+
+
 def test_letter_needs_the_synthetic_confirmation(app):
     paste_letter(app, DELAY_LETTER, synthetic=False)
     assert app.button(key="check_letter").label == "Check letter"

@@ -21,7 +21,9 @@ from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPR
                        reported_vs_evidence_html, CHART_MIN_WIDTH, LABEL_MIN_WIDTH,
                        SEGMENT_TEXT, segment_width, highlight_colour, evidence_options, gaps_first,
                        kpi_tiles, kpi_tiles_html, GAP_TILE_BORDER, TILES_NOTE,
-                       document_meta_html, decision_log_html, muted_html, CEO_INTRO)
+                       document_meta_html, decision_log_html, muted_html, CEO_INTRO,
+                       draft_option_text, latest_letter_checks, letter_check_html,
+                       letter_checks_caption, upload_states)
 
 MODEL = "openai:gpt-4o-mini"
 
@@ -323,6 +325,73 @@ def test_source_is_plain_text_and_open_evidence_lists_drafts_gaps_first():
     # Approval may wrap, so the table fits the main column at 1280 px.
     cell = re.search(r'<td style="([^"]*)">AI-drafted', html).group(1)
     assert "nowrap" not in cell
+
+
+def upload(project_id, status, state="pending", stamp="20261201T100000", name=None):
+    """A letter check in the form of upload_states."""
+    project = case(project_id)["project"]
+    if name:
+        project = {**project, "project_name": name}
+    return {"project": project, "run_id": f"{project_id}:UPLOAD-{stamp}", "state": state,
+            "draft": draft(status, -5), "model": MODEL}
+
+
+def test_latest_letter_check_per_project_is_the_newest():
+    cases = {pid: case(pid) for pid in "AB"}
+    def letter_run(project_id, stamp, status):
+        return SimpleNamespace(
+            run_id=f"{project_id}:UPLOAD-{stamp}", next_step="human_review",
+            values={"project": {"project_id": project_id}, "status": draft(status, -5),
+                    "run": {"model": MODEL}})
+    letters = upload_states(cases, [letter_run("A", "20261201T090000", "AMBER"),
+                                    letter_run("A", "20261202T090000", "RED"),
+                                    letter_run("B", "20261201T120000", "GREEN")], [])
+    latest = latest_letter_checks(letters)
+    assert latest["A"]["run_id"] == "A:UPLOAD-20261202T090000"
+    assert latest["B"]["draft"]["evidence_status"] == "GREEN"
+    assert latest_letter_checks([]) == {}
+
+
+def test_letter_check_cell():
+    cell = letter_check_html(upload("A", "NO_EVIDENCE"))
+    assert "NO EVIDENCE" in cell and "NO_EVIDENCE" not in cell
+    assert cell.startswith(chip_html("NO_EVIDENCE", wrap=True))
+    assert "white-space:normal" in cell  # the chip may break, so the column stays narrow
+    assert f"{NEEDS_APPROVAL}</div>" in cell and "0.8125rem" in cell and SECONDARY in cell
+    rejected = letter_check_html(upload("A", "RED", "rejected"))
+    assert rejected.startswith(chip_html("RED", rejected=True, wrap=True))
+    assert "dashed" in rejected and "RED (rejected)" in rejected
+    assert rejected == chip_html("RED", rejected=True, wrap=True)  # no label under the chip
+    assert letter_check_html(None) == ""
+
+
+def test_letter_check_cell_and_labels_escape_the_project_name():
+    item = upload("A", "RED", name="<b>Aster</b> & Co")
+    assert "<b>" not in letter_check_html(item)
+    rows = portfolio_rows(states("A"))
+    rows[0]["Letter check"] = letter_check_html(item)
+    html = portfolio_html(rows)
+    assert "<b>" not in html and "Letter check</th>" in html
+    assert draft_option_text(item) == "<b>Aster</b> & Co (A), uploaded letter UPLOAD-20261201T100000"
+    caption = letter_checks_caption(
+        project_states({"A": item | {"documents": []}}, [run("A", "GREEN")], []),
+        {"A": item})
+    assert caption.endswith("1 letter check differs from the current assessment: <b>Aster</b> & Co.")
+
+
+def test_letter_checks_caption_counts_projects_that_differ():
+    current = states("ABCD", [run("A", "GREEN"), run("B", "RED"), run("C", "GREEN")])
+    note = "Letter checks are separate drafts and do not change the CEO report."
+    same = {"B": upload("B", "RED")}
+    assert letter_checks_caption(current, same) == note
+    latest = {"A": upload("A", "RED"), "B": upload("B", "AMBER"),
+              "C": upload("C", "RED", "rejected"),   # rejected: not current
+              "D": upload("D", "RED")}               # no regular draft to differ from
+    assert letter_checks_caption(current, latest) == (
+        f"{note} 2 letter checks differ from the current assessment: Project A, Project B.")
+    # The option labels on both pages come from one function, without a status.
+    assert draft_option_text(current[0]) == "Project A (A)"
+    assert draft_option_text(latest["A"]) == "Project A (A), uploaded letter UPLOAD-20261201T100000"
 
 
 def test_gaps_come_first_in_the_fixed_status_order():

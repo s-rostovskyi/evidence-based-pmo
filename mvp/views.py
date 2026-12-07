@@ -66,11 +66,12 @@ LINE = f"1px solid {HAIRLINE}"
 MONO = "font-family:'Roboto Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums"
 
 
-def chip_html(status, rejected=False, large=False):
+def chip_html(status, rejected=False, large=False, wrap=False):
     """A status chip. The text label carries the meaning; the dot and the tint repeat it in
     colour. A rejected draft is a dashed outline chip with a hollow ring in the status
     colour and a secondary label, so it reads as set aside without a colour of its own.
-    The large chip heads the Project review page."""
+    The large chip heads the Project review page. A wrap chip may break its label between
+    words (for example before "(rejected)"), for a narrow table column."""
     colour = COLOURS[status]
     size, padding, dot = (("1rem;line-height:24px", "4px 12px 4px 10px", 10) if large
                           else ("0.875rem;line-height:20px", "2px 9px 2px 8px", 8))
@@ -83,7 +84,7 @@ def chip_html(status, rejected=False, large=False):
         box, label, mark = f"background:{mix(colour, TINT, PANEL)}", TEXT, f"background:{colour}"
     return (f'<span style="display:inline-flex;align-items:center;gap:7px;{box};'
             f'color:{label};padding:{padding};border-radius:4px;font-weight:500;'
-            f'font-size:{size};white-space:nowrap">'
+            f'font-size:{size};white-space:{"normal" if wrap else "nowrap"}">'
             f'<span aria-hidden="true" style="width:{dot}px;height:{dot}px;border-radius:50%;'
             f'{mark};flex:none"></span>'
             f"{escape(status_label(status, rejected))}</span>")
@@ -265,13 +266,78 @@ def muted_html(text):
     return f'<span style="{SECONDARY}">{escape(text)}</span>'
 
 
-def evidence_options(states):
-    """(run ID, label) of every project with a draft, gaps first, for the "Open evidence"
-    control under the portfolio table. Opening a draft stays in the Streamlit session, so
-    the reviewer name and uploaded letters are kept (an HTML link would reload the page)."""
-    return [(item["run_id"], f'{item["project"]["project_name"]} '
-                             f'({item["project"]["project_id"]})')
-            for item in gaps_first(states) if item["draft"]]
+def draft_option_text(item):
+    """The label of a draft in the "Open evidence" and Project review selectors: project
+    name and ID, and for a letter check the uploaded letter's ID. No status here: the
+    browser does not update the text of the selected option, so a rejected draft would
+    still look pending."""
+    project = item["project"]
+    text = f"{project['project_name']} ({project['project_id']})"
+    run_id = item["run_id"]
+    return f"{text}, uploaded letter {run_id.split(':', 1)[1]}" if is_upload(run_id) else text
+
+
+def evidence_options(states, letters=()):
+    """(run ID, label) of every project with a draft, gaps first, then the letter checks
+    newest first, for the "Open evidence" control under the portfolio table. Opening a
+    draft stays in the Streamlit session, so the reviewer name and uploaded letters are
+    kept (an HTML link would reload the page)."""
+    drafts = [item for item in gaps_first(states) if item["draft"]] + list(letters)
+    return [(item["run_id"], draft_option_text(item)) for item in drafts]
+
+
+def latest_letter_checks(letters):
+    """{project ID: letter check} with the newest check per project. letters is newest
+    first (upload_states), so the first check of a project wins."""
+    latest = {}
+    for item in letters:
+        latest.setdefault(item["project"]["project_id"], item)
+    return latest
+
+
+def letter_check_html(item):
+    """The "Letter check" cell of the portfolio table: the letter's status as a chip, and
+    under it the approval label in secondary text. A rejected check is the dashed chip
+    alone, because the chip already says "(rejected)". The chip may break before
+    "(rejected)" when the table is narrow (1366 px). The cell does not compare with the
+    reported status: the gap edge and the row order describe the regular assessment only.
+    Empty without a check. Everything is escaped."""
+    if not item:
+        return ""
+    rejected = item["state"] == "rejected"
+    chip = chip_html(item["draft"]["evidence_status"], rejected, wrap=True)
+    if rejected:
+        return chip
+    return (chip + f'<div style="font-size:0.8125rem;{SECONDARY};margin-top:2px">'
+                   f'{escape(REVIEW_LABELS[item["state"]])}</div>')
+
+
+def letter_checks_differ(states, latest):
+    """Project names whose current (not rejected) letter check differs from the current
+    evidence status of the regular assessment. Projects without a current regular draft
+    are left out, because there is nothing to differ from."""
+    names = []
+    for item in states:
+        letter = latest.get(item["project"]["project_id"])
+        if (letter and letter["state"] != "rejected" and item["draft"]
+                and item["state"] != "rejected"
+                and letter["draft"]["evidence_status"] != item["draft"]["evidence_status"]):
+            names.append(item["project"]["project_name"])
+    return names
+
+
+LETTER_CHECKS_NOTE = "Letter checks are separate drafts and do not change the CEO report."
+
+
+def letter_checks_caption(states, latest):
+    """The caption above the portfolio table when there are letter checks."""
+    names = letter_checks_differ(states, latest)
+    if not names:
+        return LETTER_CHECKS_NOTE
+    verb = "differs" if len(names) == 1 else "differ"
+    noun = "letter check" if len(names) == 1 else "letter checks"
+    return (f"{LETTER_CHECKS_NOTE} {len(names)} {noun} {verb} from the current assessment: "
+            f"{', '.join(names)}.")
 
 
 def portfolio_rows(states):
@@ -299,6 +365,9 @@ def portfolio_rows(states):
     return rows
 
 
+LETTER_COLUMN = "Letter check"
+
+
 def portfolio_html(rows):
     """The portfolio as an HTML table. IDs and buffer days use the code font with tabular
     figures; numbers are right-aligned. A row whose current draft differs from the
@@ -308,7 +377,8 @@ def portfolio_html(rows):
         return next((colour for status, colour in COLOURS.items()
                      if row["Evidence status"] == chip_html(status) + differs_html()), None)
     return table_html(rows, "Reported and evidence status of all projects",
-                      chips=("Reported status", "Evidence status"), markup=("Approval",),
+                      chips=("Reported status", "Evidence status"),
+                      markup=("Approval", LETTER_COLUMN),
                       mono=("ID", "Source", "Buffer (days)"), numeric=("Buffer (days)",),
                       edge=[edge(row) for row in rows])
 

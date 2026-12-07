@@ -405,6 +405,39 @@ def test_edge_case_letters(record):
             True, record["expected_date"])
 
 
+# --- Qualifier in the next sentence (mvp/tests/data/neighbour_sentence_synthetic.json) ---
+# The quoted sentence is clean; the next sentence of the same e-mail may make the date
+# provisional or cancel it. "expected" is the result once the rules read the next sentence.
+# The date check reads only the sentences the quote touches (quote_context), so the cases
+# in NEXT_SENTENCE_GAP still get GREEN. strict=True: when a fix makes them pass, the suite
+# fails until the marker is removed on purpose.
+
+NEIGHBOUR = json.loads((Path(__file__).parent / "data/neighbour_sentence_synthetic.json")
+                       .read_text(encoding="utf-8"))
+NEXT_SENTENCE_GAP = {"B_provisional", "C_cancelled"}
+
+
+def test_neighbour_sentence_file_is_labelled_synthetic():
+    assert NEIGHBOUR["data_label"] == "synthetic"
+    assert all(record["data_label"] == "synthetic" for record in NEIGHBOUR["records"])
+    assert NEXT_SENTENCE_GAP <= {record["id"] for record in NEIGHBOUR["records"]}
+
+
+@pytest.mark.parametrize("record", [
+    pytest.param(record, id=record["id"], marks=pytest.mark.xfail(
+        strict=True, reason="next sentence not checked yet, see STATUS"))
+    if record["id"] in NEXT_SENTENCE_GAP else pytest.param(record, id=record["id"])
+    for record in NEIGHBOUR["records"]])
+def test_qualifier_in_the_next_sentence(record):
+    emails = [{**email, "type": "grid operator correspondence"} for email in record["emails"]]
+    evidence = {"offset_days": None, "quote_en": None,
+                "rationale": "Drafted for the neighbour-sentence test.", **record["evidence"]}
+    result = check_evidence(NEIGHBOUR["project"], emails, evidence)
+    assert (result["evidence_status"], result["buffer_days"]) == (
+        record["expected"]["evidence_status"], record["expected"]["buffer_days"])
+    assert result["check_passed"] is (record["expected"]["evidence_status"] != "NO_EVIDENCE")
+
+
 @pytest.mark.parametrize("text", [
     "Die Inbetriebnahme wird auf den 4. Oktober 2027 verschoben.",
     "Die Inbetriebnahme verschiebt sich auf den 4. Oktober 2027.",

@@ -23,9 +23,12 @@ treated as cancellation.
 The rules match words and do not understand meaning. They can still accept the wrong date
 if a sentence cancels or questions a date in words that are not in the lists, if the date
 that no longer applies is in another sentence that the rules link to the new date, or if
-a number of days is for something else, such as paperwork. They can miss a newer e-mail
-that uses none of the listed words. They also rely on the type and date of each document
-being correct. The project manager must check these points, even when the status is GREEN.
+a number of days is for something else, such as paperwork. They read only the sentence
+that contains the quote, so a qualifier in the next sentence ("Dieser Termin ist
+vorläufig.") is not seen (test cases: mvp/tests/data/neighbour_sentence_synthetic.json).
+They can miss a newer e-mail that uses none of the listed words. They also rely on the
+type and date of each document being correct. The project manager must check these points,
+even when the status is GREEN.
 """
 import re
 from datetime import date, timedelta

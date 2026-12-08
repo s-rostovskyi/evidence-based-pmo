@@ -1,6 +1,6 @@
 {
   "data_label": "synthetic",
-  "description": "Synthetic grid operator e-mails for the date check in mvp/rules.py: the quoted sentence is clean, and the next sentence of the same e-mail may make the date provisional or cancel it. 'expected' is the result once the rules read the next sentence; cases the rules do not get right yet are marked xfail in mvp/tests/test_rules.py. Written with knowledge of the rules: a regression set, not an independent evaluation. Not part of corpus v2, the LangSmith datasets or mvp/evaluate.py.",
+  "description": "Synthetic grid operator e-mails for the date check in mvp/rules.py: the quoted sentence is clean, and the next sentence of the same e-mail may make the date provisional or cancel it, or may be about something else. Written with knowledge of the rules: a regression set, not an independent evaluation. Not part of corpus v2, the LangSmith datasets or mvp/evaluate.py.",
   "project": {
     "deadline": "2027-10-25",
     "planned_commissioning_date": "2027-06-01"
@@ -49,7 +49,8 @@
       },
       "expected": {
         "evidence_status": "NO_EVIDENCE",
-        "buffer_days": null
+        "buffer_days": null,
+        "check_message": "The next sentence says this date is not confirmed, so check with the grid operator"
       }
     },
     {
@@ -72,7 +73,8 @@
       },
       "expected": {
         "evidence_status": "NO_EVIDENCE",
-        "buffer_days": null
+        "buffer_days": null,
+        "check_message": "The next sentence says this date no longer applies, so check which date applies"
       }
     },
     {
@@ -164,7 +166,56 @@
       },
       "expected": {
         "evidence_status": "NO_EVIDENCE",
-        "buffer_days": null
+        "buffer_days": null,
+        "check_message": "The sentence says this date is not confirmed, so check with the grid operator"
+      }
+    },
+    {
+      "id": "H_provisional_late",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The next sentence makes the date provisional, and the date is after the deadline.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-08-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. November 2027 vorgesehen. Dieser Termin ist vorläufig. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-11-15",
+        "source_id": "NEIGHBOUR-08-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. November 2027 vorgesehen."
+      },
+      "expected": {
+        "evidence_status": "NO_EVIDENCE",
+        "buffer_days": null,
+        "check_message": "The grid operator gives a provisional date that is already after the deadline, so check with the grid operator now"
+      }
+    },
+    {
+      "id": "I_provisional_late_same_sentence",
+      "data_label": "synthetic",
+      "language": "de",
+      "note": "The quoted sentence makes the date provisional, and the date is after the deadline.",
+      "emails": [
+        {
+          "source_id": "NEIGHBOUR-09-MAIL-1",
+          "date": "2026-12-01",
+          "text": "Sehr geehrte Damen und Herren, Die Inbetriebnahme ist für den 15. November 2027 vorgesehen, dieser Termin ist vorläufig. Mit freundlichen Grüßen"
+        }
+      ],
+      "evidence": {
+        "evidence_type": "explicit_date",
+        "commissioning_date": "2027-11-15",
+        "source_id": "NEIGHBOUR-09-MAIL-1",
+        "quote": "Die Inbetriebnahme ist für den 15. November 2027 vorgesehen, dieser Termin ist vorläufig."
+      },
+      "expected": {
+        "evidence_status": "NO_EVIDENCE",
+        "buffer_days": null,
+        "check_message": "The grid operator gives a provisional date that is already after the deadline, so check with the grid operator now"
       }
     }
   ]

@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from mvp.config import Settings
-from mvp.rules import check_evidence, colour, commissioning_sentences, date_in_text
+from mvp.rules import (NEXT_CANCELLED, NEXT_NOT_CONFIRMED, NOT_CONFIRMED_YET, PROVISIONAL_LATE,
+                       check_evidence, colour, commissioning_sentences, date_in_text,
+                       next_sentence, next_sentence_problem)
 
 PROJECT = {"deadline": "2027-12-01", "planned_commissioning_date": "2027-06-01"}
 GRID, REPORT, EXTERNAL = "P-MAIL-1", "P-REPORT-1", "P-EXT-1"
@@ -407,35 +409,82 @@ def test_edge_case_letters(record):
 
 # --- Qualifier in the next sentence (mvp/tests/data/neighbour_sentence_synthetic.json) ---
 # The quoted sentence is clean; the next sentence of the same e-mail may make the date
-# provisional or cancel it. "expected" is the result once the rules read the next sentence.
-# The date check reads only the sentences the quote touches (quote_context), so the cases
-# in NEXT_SENTENCE_GAP still get GREEN. strict=True: when a fix makes them pass, the suite
-# fails until the marker is removed on purpose.
+# provisional or cancel it, or may be about something else (another event, the old date).
 
 NEIGHBOUR = json.loads((Path(__file__).parent / "data/neighbour_sentence_synthetic.json")
                        .read_text(encoding="utf-8"))
-NEXT_SENTENCE_GAP = {"B_provisional", "C_cancelled"}
 
 
 def test_neighbour_sentence_file_is_labelled_synthetic():
     assert NEIGHBOUR["data_label"] == "synthetic"
     assert all(record["data_label"] == "synthetic" for record in NEIGHBOUR["records"])
-    assert NEXT_SENTENCE_GAP <= {record["id"] for record in NEIGHBOUR["records"]}
+    assert len(NEIGHBOUR["records"]) == 9
 
 
-@pytest.mark.parametrize("record", [
-    pytest.param(record, id=record["id"], marks=pytest.mark.xfail(
-        strict=True, reason="next sentence not checked yet, see STATUS"))
-    if record["id"] in NEXT_SENTENCE_GAP else pytest.param(record, id=record["id"])
-    for record in NEIGHBOUR["records"]])
+@pytest.mark.parametrize("record", NEIGHBOUR["records"],
+                         ids=[r["id"] for r in NEIGHBOUR["records"]])
 def test_qualifier_in_the_next_sentence(record):
     emails = [{**email, "type": "grid operator correspondence"} for email in record["emails"]]
     evidence = {"offset_days": None, "quote_en": None,
                 "rationale": "Drafted for the neighbour-sentence test.", **record["evidence"]}
     result = check_evidence(NEIGHBOUR["project"], emails, evidence)
+    expected = record["expected"]
     assert (result["evidence_status"], result["buffer_days"]) == (
-        record["expected"]["evidence_status"], record["expected"]["buffer_days"])
-    assert result["check_passed"] is (record["expected"]["evidence_status"] != "NO_EVIDENCE")
+        expected["evidence_status"], expected["buffer_days"])
+    assert result["check_passed"] is (expected["evidence_status"] != "NO_EVIDENCE")
+    if "check_message" in expected:
+        assert result["check_message"] == expected["check_message"]
+
+
+OFFSET_QUOTE = "Die Inbetriebnahme verschiebt sich um 45 Tage."
+
+
+@pytest.mark.parametrize("following, deadline, message", [
+    ("Dieser Termin ist vorläufig.", "2027-12-01", NEXT_NOT_CONFIRMED),
+    ("Dieser Termin gilt nicht mehr.", "2027-12-01", NEXT_CANCELLED),
+    ("Dieser Termin ist vorläufig.", "2027-07-01", PROVISIONAL_LATE),  # 16.07.2027 is late
+    ("Der ursprüngliche Termin entfällt.", "2027-12-01", None),         # the old date
+    ("Die Abnahme ist vorläufig für Juli geplant.", "2027-12-01", None),  # another event
+    ("Wir bestätigen diese Verschiebung.", "2027-12-01", None),
+])
+def test_offset_reads_the_next_sentence(following, deadline, message):
+    project = {**PROJECT, "deadline": deadline}
+    evidence = {"evidence_type": "offset_from_baseline", "offset_days": 45, "source_id": GRID,
+                "quote": OFFSET_QUOTE, "quote_en": None, "rationale": "Drafted for the test."}
+    result = check_evidence(project, documents(f"{OFFSET_QUOTE} {following}"), evidence)
+    assert result["check_message"] == (message or "Quote and date verified in the cited source")
+
+
+def test_provisional_offset_after_the_deadline_in_the_same_sentence():
+    quote = "Die Inbetriebnahme verschiebt sich vorläufig um 45 Tage."
+    evidence = {"evidence_type": "offset_from_baseline", "offset_days": 45, "source_id": GRID,
+                "quote": quote, "quote_en": None, "rationale": "Drafted for the test."}
+    project = {**PROJECT, "deadline": "2027-07-01"}
+    assert check_evidence(project, documents(quote), evidence)["check_message"] == PROVISIONAL_LATE
+    assert check_evidence(PROJECT, documents(quote), evidence)["check_message"] == (
+        NOT_CONFIRMED_YET)
+
+
+@pytest.mark.parametrize("following, counts", [
+    ("Die Alternative ist vorläufig.", True),     # "Alternative" is not "alte"
+    ("Der alte Termin ist vorläufig.", False),
+    ("The previous date is no longer valid.", False),
+    ("The site visit is provisional.", False),
+    ("This date is provisional.", True),
+    ("", False),
+])
+def test_which_next_sentence_counts(following, counts):
+    assert (next_sentence_problem(following) is not None) is counts
+
+
+def test_only_the_one_next_sentence_is_read():
+    text = ("Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen. Die Unterlagen folgen. "
+            "Dieser Termin ist vorläufig.")
+    quote = "Die Inbetriebnahme ist für den 15. Juli 2027 vorgesehen."
+    assert next_sentence(quote, text) == "Die Unterlagen folgen."
+    evidence = explicit(quote=quote, commissioning_date="2027-07-15")
+    # A qualifier two sentences away is still missed.
+    assert check_evidence(PROJECT, documents(text), evidence)["check_passed"] is True
 
 
 @pytest.mark.parametrize("text", [

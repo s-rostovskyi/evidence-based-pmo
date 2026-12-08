@@ -8,8 +8,8 @@ import pytest
 
 from mvp.config import ROOT
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
-from mvp.rules import (DATE_CANCELLED, NOT_CONFIRMED_YET, TWO_DATES,
-                       check_evidence)
+from mvp.rules import (DATE_CANCELLED, NEXT_CANCELLED, NEXT_NOT_CONFIRMED, NOT_CONFIRMED_YET,
+                       PROVISIONAL_LATE, TWO_DATES, check_evidence)
 from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPROVAL,
                        NO_TRANSLATION, PAGE, PANEL, SECONDARY, SECONDARY_TEXT, TEXT, TINT,
                        mix, assess, ceo_report, chip_html, contrast, differs_html,
@@ -679,7 +679,8 @@ def test_failed_check_is_explained():
 
 
 @pytest.mark.parametrize("reason", [
-    TWO_DATES, DATE_CANCELLED, NOT_CONFIRMED_YET,
+    TWO_DATES, DATE_CANCELLED, NOT_CONFIRMED_YET, NEXT_CANCELLED, NEXT_NOT_CONFIRMED,
+    PROVISIONAL_LATE,
     check_evidence({"deadline": "2027-12-01", "planned_commissioning_date": "2027-06-01"}, [
         {"source_id": f"M-{n}", "type": "grid operator correspondence", "date": "2026-11-26",
          "text": "Die Inbetriebnahme ist am 4. Oktober 2027."} for n in (1, 2)],

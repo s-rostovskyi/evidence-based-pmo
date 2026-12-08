@@ -443,6 +443,36 @@ def test_portfolio_shows_the_latest_letter_check_next_to_the_assessment(app):
     assert [m.value for m in app.metric] == report_before  # letter checks do not count
 
 
+def provisional_letter():
+    return (ROOT / "mvp/samples/letter_aster_provisional_synthetic_de.txt").read_text(
+        encoding="utf-8")  # added in step 4
+
+
+def test_review_shows_the_basis_of_a_provisional_late_date(app):
+    paste_letter(app, provisional_letter())  # Project Aster, deadline 2027-05-19
+    text = shown(app)
+    assert "Provisional date after the deadline" in text
+    assert "57 days" in text
+    assert "Dieser Termin ist vorläufig und steht unter dem Vorbehalt der Netzfreigabe." in text
+    assert "No source was accepted for this draft" not in text
+
+
+def test_draft_from_an_old_checkpoint_without_the_provisional_key_still_opens(
+        app, monkeypatch):
+    """Drafts saved before the provisional field existed have no such key."""
+    original = graph.check_evidence
+
+    def without_provisional(*args, **kwargs):
+        result = dict(original(*args, **kwargs))
+        result.pop("provisional", None)
+        return result
+
+    monkeypatch.setattr(graph, "check_evidence", without_provisional)
+    paste_letter(app, provisional_letter())
+    assert not app.exception
+    assert "No source was accepted for this draft" in shown(app)
+
+
 def test_letter_needs_the_synthetic_confirmation(app):
     paste_letter(app, DELAY_LETTER, synthetic=False)
     assert app.button(key="check_letter").label == "Check letter"

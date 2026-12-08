@@ -246,3 +246,33 @@ def test_offline_rules_ignore_the_injection_and_use_the_date(config):
         run = workflow.check_letter(ASTER, letter(INJECTION))
     assert run.values["status"]["evidence_status"] == "RED"
     assert run.values["status"]["source_id"] == "UPLOAD-20261202T103015250Z"
+
+
+def test_sample_letter_with_a_provisional_date_after_the_deadline(config):
+    from mvp.rules import PROVISIONAL_LATE
+    text = (SAMPLES / "letter_aster_provisional_synthetic_de.txt").read_text(
+        encoding="utf-8")  # added in step 4
+    with ReviewWorkflow(config) as workflow:
+        run = workflow.check_letter(ASTER, letter(text))
+    status = run.values["status"]
+    assert status["evidence_status"] == "NO_EVIDENCE"
+    assert status["check_message"] == PROVISIONAL_LATE
+    assert status["provisional"]["days_after_deadline"] == 57
+    assert status["provisional"]["qualifier"] == (
+        "Dieser Termin ist vorläufig und steht unter dem Vorbehalt der Netzfreigabe.")
+    assert status["provisional"]["quote"] == PROVISIONAL_DATE_SENTENCE
+
+
+PROVISIONAL_DATE_SENTENCE = ("Nach der aktuellen Planung des Umspannwerks ist die Inbetriebnahme "
+                             "Ihrer Anlage für den 15. Juli 2027 vorgesehen.")
+
+
+def test_offline_quote_of_the_provisional_sample_has_no_subject_line(config):
+    # The short first sentence ends with a full stop, so the subject and the greeting join it
+    # and not the date sentence.
+    text = (SAMPLES / "letter_aster_provisional_synthetic_de.txt").read_text(encoding="utf-8")
+    with ReviewWorkflow(config) as workflow:
+        run = workflow.check_letter(ASTER, letter(text))
+    quote = run.values["evidence"]["quote"]
+    assert "Betreff" not in quote
+    assert quote == PROVISIONAL_DATE_SENTENCE

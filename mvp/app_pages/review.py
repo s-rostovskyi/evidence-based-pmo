@@ -8,7 +8,8 @@ from mvp.ui import (get_cases, get_states, get_upload_states, get_workflow, orig
                     show_text, show_translation, uploaded_letter)
 from mvp.views import (NO_TRANSLATION, REVIEW_LABELS, document_html, document_meta_html,
                        draft_option_text, facts_html, friendly_error, gap_block_html,
-                       missing_evidence, review_title_html, what_the_llm_saw)
+                       missing_evidence, provisional_facts, review_title_html,
+                       what_the_llm_saw)
 
 workflow = get_workflow()
 LANGUAGE_NAMES = {"de": "German", "en": "English"}
@@ -116,12 +117,6 @@ with evidence_column:
                         "Planned date (report)": project["planned_commissioning_date"],
                         "Deadline (synthetic)": project["deadline"]}))
 
-    st.markdown("**Why this status**")
-    if draft["evidence_status"] == "NO_EVIDENCE":
-        show_text(missing_evidence(draft["rationale"], item["model"]))
-    else:
-        show_text(restore(draft["rationale"]))
-
     # The draft was made from redacted text. The reviewer sees the original names.
     documents = get_cases()[project["project_id"]]["documents"]
     letter_note = ""
@@ -136,6 +131,34 @@ with evidence_column:
         elif letter is None:
             letter_note = " The uploaded letter is not stored and is no longer available."
         documents = documents + ([letter] if letter else [])
+
+    # A provisional date after the deadline: the draft stays NO_EVIDENCE, but the reviewer
+    # sees the letter, both sentences and the days after the deadline. Drafts saved before
+    # this field existed have no such key.
+    provisional = draft.get("provisional")
+    cited_letter = provisional and next(
+        (d for d in documents if d["source_id"] == provisional["source_id"]), None)
+
+    st.markdown("**Why this status**")
+    if provisional:
+        texts = provisional_facts(provisional)
+        language = cited_letter.get("language", "de") if cited_letter else "de"
+        with st.container(border=True):
+            st.markdown(f"**{texts['title']}**")
+            show_text(texts["explanation"])
+            st.html(facts_html(texts["facts"]))
+            show_text(texts["consequence"])
+            st.caption("Date sentence (original)")
+            show_text(restore(provisional["quote"]), language)
+            show_translation(restore(provisional["quote_en"]))
+            st.caption("Why it is not confirmed (original wording)")
+            show_text(restore(provisional["qualifier"]), language)
+            show_text(texts["next_step"])
+    elif draft["evidence_status"] == "NO_EVIDENCE":
+        show_text(missing_evidence(draft["rationale"], item["model"]))
+    else:
+        show_text(restore(draft["rationale"]))
+
     source = next((d for d in documents if d["source_id"] == draft["source_id"]), None)
     quote = restore(draft["quote"])
 
@@ -164,17 +187,29 @@ with evidence_column:
                + (what_the_llm_saw(run.values["pii_summary"], run.values["run"]["backend"])
                   if run else "What the AI model saw is no longer available for this run.")
                + letter_note)
-    if source is None:
+    if provisional and cited_letter:
+        st.caption("Not accepted as evidence: the grid operator says this date is not "
+                   "confirmed.")
+        if not show_document(cited_letter, [restore(provisional["quote"]),
+                                            restore(provisional["qualifier"])], "NO_EVIDENCE"):
+            st.warning("A sentence is not in this document, so it is not highlighted. The "
+                       "document may have changed since the draft.",
+                       icon=":material/warning:")
+    elif provisional:
+        st.info("The letter with the provisional date is no longer available. Check the "
+                "grid operator e-mails below.")
+    elif source is None:
         st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
     elif not show_document(source, quote, draft["evidence_status"]):
         st.warning("The quote is not in this document, so nothing is highlighted. The "
                    "document may have changed since the draft.", icon=":material/warning:")
 
     others = sorted((d for d in documents
-                     if d is not source and d["type"] in TRUSTED_SOURCE_TYPES),
+                     if d is not source and d is not cited_letter
+                     and d["type"] in TRUSTED_SOURCE_TYPES),
                     key=lambda d: d["date"], reverse=True)
     with st.expander(f"Other grid operator e-mails, newest first ({len(others)})",
-                     expanded=source is None):
+                     expanded=source is None and not cited_letter):
         st.caption("Check if a newer e-mail changes the date.")
         for document in others:
             show_document(document)
@@ -183,6 +218,8 @@ with decision_column:
     st.html(gap_block_html(project, draft["evidence_status"], state == "rejected",
                            draft["buffer_days"]))
     st.markdown("**Your decision**")
+    if provisional:
+        st.caption(provisional_facts(provisional)["decision_note"])
     record = workflow.store.get(run_id)
     form_shown = False
     if record:

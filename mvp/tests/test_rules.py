@@ -9,9 +9,10 @@ from pathlib import Path
 import pytest
 
 from mvp.config import Settings
-from mvp.rules import (NEXT_CANCELLED, NEXT_NOT_CONFIRMED, NOT_CONFIRMED_YET, PROVISIONAL_LATE,
-                       check_evidence, colour, commissioning_sentences, date_in_text,
-                       next_sentence, next_sentence_problem)
+from mvp.rules import (DATE_CANCELLED, NEXT_CANCELLED, NEXT_NOT_CONFIRMED, NOT_CONFIRMED_YET,
+                       PROVISIONAL_LATE, TWO_DATES, check_evidence, colour,
+                       commissioning_sentences, date_in_text, next_sentence,
+                       next_sentence_problem, quote_context)
 
 PROJECT = {"deadline": "2027-12-01", "planned_commissioning_date": "2027-06-01"}
 GRID, REPORT, EXTERNAL = "P-MAIL-1", "P-REPORT-1", "P-EXT-1"
@@ -552,3 +553,150 @@ def test_corpus_v2_reference_evidence_keeps_its_status(case):
     result = check_evidence(case, case["documents"], reference_evidence(case))
     assert result["evidence_status"] == case["reference"]["evidence_status"]
     assert result["expected_date"] == case["reference"]["expected_date"]
+
+
+# --- Provisional date after the deadline: the reviewer-only basis (result["provisional"]) ---
+# Project Aster's dates (synthetic): deadline 2027-05-19, planned 2026-12-20. The basis is
+# for the reviewer only and never evidence: every evidence field stays as it is today.
+
+ASTER = {"deadline": "2027-05-19", "planned_commissioning_date": "2026-12-20"}
+LETTER_ID = "UPLOAD-20261208T100000000Z"
+DATE_SENTENCE = ("Nach der aktuellen Planung des Umspannwerks ist die Inbetriebnahme Ihrer "
+                 "Anlage für den 15. Juli 2027 vorgesehen.")
+QUALIFIER = "Dieser Termin ist vorläufig und steht unter dem Vorbehalt der Netzfreigabe."
+EVIDENCE_FIELDS = ("source_id", "quote", "quote_en", "expected_date", "buffer_days")
+
+
+def aster_letter(body, day="2026-12-08", kind="grid operator correspondence"):
+    return {"source_id": LETTER_ID, "type": kind, "date": day,
+            "text": f"Sehr geehrte Damen und Herren, {body} Mit freundlichen Grüßen"}
+
+
+def aster_evidence(quote, **changes):
+    return {"evidence_type": "explicit_date", "commissioning_date": "2027-07-15",
+            "offset_days": None, "source_id": LETTER_ID, "quote": quote,
+            "quote_en": "Commissioning is planned for 15 July 2027.",
+            "rationale": "Drafted for the provisional test.", **changes}
+
+
+def test_provisional_date_after_the_deadline_in_the_next_sentence():
+    letter = aster_letter(f"{DATE_SENTENCE} {QUALIFIER} Eine verbindliche Bestätigung "
+                          "erhalten Sie gesondert.")
+    result = check_evidence(ASTER, [letter], aster_evidence(DATE_SENTENCE))
+    assert result["evidence_status"] == "NO_EVIDENCE"
+    assert result["check_message"] == PROVISIONAL_LATE
+    assert all(result[field] is None for field in EVIDENCE_FIELDS)  # as today
+    assert result["provisional"] == {
+        "source_id": LETTER_ID, "source_date": "2026-12-08", "quote": DATE_SENTENCE,
+        "quote_en": "Commissioning is planned for 15 July 2027.", "qualifier": QUALIFIER,
+        "provisional_date": "2027-07-15", "deadline": "2027-05-19", "days_after_deadline": 57}
+
+
+def test_provisional_date_after_the_deadline_in_the_same_sentence():
+    quote = "die Inbetriebnahme Ihrer Anlage ist vorläufig für den 15. Juli 2027 geplant."
+    letter = aster_letter(quote)
+    result = check_evidence(ASTER, [letter], aster_evidence(quote, quote_en=None))
+    assert result["check_message"] == PROVISIONAL_LATE
+    assert all(result[field] is None for field in EVIDENCE_FIELDS)
+    assert result["provisional"] == {
+        "source_id": LETTER_ID, "source_date": "2026-12-08", "quote": quote, "quote_en": None,
+        "qualifier": quote_context(quote, letter["text"]),  # the full sentence around the quote
+        "provisional_date": "2027-07-15", "deadline": "2027-05-19", "days_after_deadline": 57}
+
+
+@pytest.mark.parametrize("quote, rest", [
+    ("Die Inbetriebnahme verschiebt sich um 200 Tage.", "Dieser Termin ist vorläufig."),
+    ("Die Inbetriebnahme verschiebt sich vorläufig um 200 Tage.", "Die Unterlagen folgen."),
+], ids=["next_sentence", "same_sentence"])
+def test_provisional_offset_after_the_deadline(quote, rest):
+    letter = aster_letter(f"{quote} {rest}")
+    evidence = aster_evidence(quote, evidence_type="offset_from_baseline",
+                              commissioning_date=None, offset_days=200, quote_en=None)
+    result = check_evidence(ASTER, [letter], evidence)
+    assert result["check_message"] == PROVISIONAL_LATE
+    assert all(result[field] is None for field in EVIDENCE_FIELDS)
+    provisional = result["provisional"]
+    # 2026-12-20 + 200 days = 2027-07-08, which is 50 days after 2027-05-19.
+    assert (provisional["provisional_date"], provisional["days_after_deadline"]) == (
+        "2027-07-08", 50)
+    expected = rest if rest.startswith("Dieser") else quote_context(quote, letter["text"])
+    assert provisional["qualifier"] == expected
+
+
+CLEAN = "Die Inbetriebnahme Ihrer Anlage ist für den 15. Juli 2027 vorgesehen."
+
+
+def no_provisional_cases():
+    """(id, project, documents, evidence, expected check_message or status)."""
+    late, on_time = ASTER, {**ASTER, "deadline": "2027-12-31"}
+    cases = [
+        ("red", {**ASTER, "deadline": "2027-08-01"}, [aster_letter(CLEAN)],
+         aster_evidence(CLEAN), "RED"),
+        ("amber", {**ASTER, "deadline": "2027-09-15"}, [aster_letter(CLEAN)],
+         aster_evidence(CLEAN), "AMBER"),
+        ("green", on_time, [aster_letter(CLEAN)], aster_evidence(CLEAN), "GREEN"),
+        ("next_not_confirmed_before_deadline", on_time,
+         [aster_letter(f"{DATE_SENTENCE} {QUALIFIER}")], aster_evidence(DATE_SENTENCE),
+         NEXT_NOT_CONFIRMED),
+        ("next_not_confirmed_on_deadline", {**ASTER, "deadline": "2027-07-15"},
+         [aster_letter(f"{DATE_SENTENCE} {QUALIFIER}")], aster_evidence(DATE_SENTENCE),
+         NEXT_NOT_CONFIRMED),
+        ("not_confirmed_before_deadline", on_time,
+         [aster_letter("Die Inbetriebnahme ist vorläufig für den 15. Juli 2027 geplant.")],
+         aster_evidence("Die Inbetriebnahme ist vorläufig für den 15. Juli 2027 geplant."),
+         NOT_CONFIRMED_YET),
+        ("date_cancelled", late,
+         [aster_letter("Der Inbetriebnahmetermin am 15. Juli 2027 entfällt.")],
+         aster_evidence("Der Inbetriebnahmetermin am 15. Juli 2027 entfällt."), DATE_CANCELLED),
+        ("next_cancelled", late, [aster_letter(f"{CLEAN} Dieser Termin gilt nicht mehr.")],
+         aster_evidence(CLEAN), NEXT_CANCELLED),
+        ("two_dates", late,
+         [aster_letter("Die Inbetriebnahme ist am 15. Juli 2027 oder am 1. August 2027.")],
+         aster_evidence("Die Inbetriebnahme ist am 15. Juli 2027 oder am 1. August 2027."),
+         TWO_DATES),
+        ("quote_not_found", late, [aster_letter(CLEAN)],
+         aster_evidence("Die Inbetriebnahme ist vorläufig für den 15. Juli 2027."),
+         "Quote not found in the cited source"),
+        ("untrusted_source", late,
+         [aster_letter(f"{CLEAN} {QUALIFIER}", kind="weekly project report")],
+         aster_evidence(CLEAN), "Cited source is a weekly project report"),
+        ("newer_email", late, [aster_letter(f"{CLEAN} {QUALIFIER}"), {
+            "source_id": "SYN2-01-MAIL-9", "type": "grid operator correspondence",
+            "date": "2026-12-09", "text": "Die Inbetriebnahme bleibt am 1. Juni 2027."}],
+         aster_evidence(CLEAN), "may be newer"),
+        ("evidence_type_none", late, [aster_letter(f"{CLEAN} {QUALIFIER}")],
+         {"evidence_type": "none"}, "No commissioning date in the evidence"),
+    ]
+    return [pytest.param(*case[1:], id=case[0]) for case in cases]
+
+
+@pytest.mark.parametrize("project, documents, evidence, expected", no_provisional_cases())
+def test_no_provisional_basis_in_any_other_case(project, documents, evidence, expected):
+    result = check_evidence(project, documents, evidence)
+    assert expected in (result["evidence_status"], result["check_message"]) or (
+        expected in result["check_message"])
+    assert "provisional" in result and result["provisional"] is None
+
+
+def test_every_result_has_the_provisional_key():
+    results = [check_evidence(*case.values[:3]) for case in no_provisional_cases()]
+    results.append(check_evidence(ASTER, [aster_letter(f"{DATE_SENTENCE} {QUALIFIER}")],
+                                  aster_evidence(DATE_SENTENCE)))
+    results.append(check_evidence(ASTER, [], {}))
+    assert all("provisional" in result for result in results)
+
+
+SNAPSHOT = json.loads((Path(__file__).parent / "data/corpus_v2_rules_snapshot_synthetic.json")
+                      .read_text(encoding="utf-8"))
+
+
+def test_corpus_snapshot_is_labelled_synthetic():
+    assert SNAPSHOT["data_label"] == "synthetic" and len(SNAPSHOT["results"]) == 30
+
+
+@pytest.mark.parametrize("case", CORPUS, ids=[c["project_id"] for c in CORPUS])
+def test_corpus_v2_results_are_unchanged_and_have_no_provisional_basis(case):
+    result = check_evidence(case, case["documents"], reference_evidence(case))
+    assert {k: v for k, v in result.items() if k != "provisional"} == (
+        SNAPSHOT["results"][case["project_id"]])
+    assert result.get("provisional", "missing") is None

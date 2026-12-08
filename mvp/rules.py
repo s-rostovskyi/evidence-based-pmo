@@ -302,6 +302,24 @@ def check_offset(days, planned, quote, context="", following="", deadline=None):
     return expected, None
 
 
+def provisional_basis(doc, evidence, context, following, expected, deadline):
+    """What the reviewer needs for a PROVISIONAL_LATE result: the letter, the date sentence,
+    the sentence that says the date is not confirmed, and how late the date is. For the
+    reviewer only: it is never evidence, sets no colour and is not in the decision log.
+    Dates are ISO strings, so the checkpoint can save them."""
+    same_sentence = any(NOT_CONFIRMED.search(s) for s in commissioning_sentences(context))
+    return {
+        "source_id": doc["source_id"],
+        "source_date": doc.get("date"),
+        "quote": evidence.get("quote"),
+        "quote_en": evidence.get("quote_en"),
+        "qualifier": context if same_sentence else following,
+        "provisional_date": expected.isoformat(),
+        "deadline": deadline.isoformat(),
+        "days_after_deadline": (expected - deadline).days,
+    }
+
+
 def check_evidence(project, documents, evidence, red_below=30, amber_below=90):
     """Return the status record for one project.
 
@@ -312,7 +330,7 @@ def check_evidence(project, documents, evidence, red_below=30, amber_below=90):
     evidence: dict with evidence_type, commissioning_date, offset_days, source_id, quote,
         quote_en and rationale
     """
-    expected, problem = None, None
+    expected, problem, provisional = None, None, None
     evidence = evidence or {}
     kind = evidence.get("evidence_type")
     if kind not in ("explicit_date", "offset_from_baseline", "none"):
@@ -345,6 +363,14 @@ def check_evidence(project, documents, evidence, red_below=30, amber_below=90):
             else:
                 expected, problem = check_offset(evidence.get("offset_days"), planned, quote,
                                                  context, following, deadline)
+            if problem == PROVISIONAL_LATE:
+                # The date the grid operator gave, though not confirmed. Only for the
+                # reviewer's basis below; expected stays None, so no colour is set.
+                late = (parse_date(evidence.get("commissioning_date"))
+                        if kind == "explicit_date"
+                        else add_days(planned, evidence.get("offset_days")))
+                provisional = provisional_basis(doc, evidence, context, following, late,
+                                                deadline)
     buffer = (date.fromisoformat(project["deadline"]) - expected).days if expected else None
     return {
         "evidence_status": colour(buffer, red_below, amber_below),
@@ -357,4 +383,6 @@ def check_evidence(project, documents, evidence, red_below=30, amber_below=90):
         "rationale": evidence.get("rationale") if not problem else problem,
         "check_passed": problem is None,
         "check_message": problem or "Quote and date verified in the cited source",
+        # Reviewer-only basis of a provisional date after the deadline; never evidence.
+        "provisional": provisional,
     }

@@ -132,6 +132,28 @@ def facts_html(facts):
     return f'<div style="display:flex;gap:16px 32px;flex-wrap:wrap">{cells}</div>'
 
 
+def provisional_facts(provisional):
+    """The copy of the Project review block for a provisional date after the deadline
+    (rules.check_evidence, field "provisional"). The draft stays NO_EVIDENCE, so no text
+    names a status colour. Plain text; the page escapes it."""
+    days = buffer_text(provisional["days_after_deadline"])
+    date = provisional["provisional_date"]
+    return {
+        "title": "Provisional date after the deadline",
+        "explanation": "The grid operator has not confirmed this date yet, so it does not "
+                       "set a colour.",
+        "facts": {"Deadline (synthetic)": provisional["deadline"],
+                  "Provisional date (grid operator)": date,
+                  "After the deadline": days},
+        "consequence": f"If the grid operator confirms this date, commissioning is {days} "
+                       "after the deadline.",
+        "next_step": "Next step: ask the grid operator to confirm the date before the next "
+                     "report.",
+        "decision_note": f"Approve confirms that no date is confirmed yet. It does not accept "
+                         f"{date} as the new date.",
+    }
+
+
 def differs_html():
     """A note after the evidence chip when it differs from the reported status. It is the
     point of the portfolio view, so it uses the normal text colour."""
@@ -149,23 +171,40 @@ def highlight_colour(status):
     return mix(COLOURS.get(status, COLOURS["NO_EVIDENCE"]), HIGHLIGHT_SHARE, PAGE)
 
 
+def phrase_span(text, phrase):
+    """(start, end) of a phrase in the text, ignoring differences in spaces and line
+    breaks, or None."""
+    if not phrase or not phrase.split():
+        return None
+    pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+    match = re.search(rf"(?<!\w){pattern}(?!\w)", text)
+    return match.span() if match else None
+
+
 def document_html(text, quote=None, status=None):
     """Return (safe HTML, whether the quote was found). The text is shown as it is, and the
     quote is highlighted in the evidence colour, with a 2px underline so the highlight does
-    not rest on the tint alone. Differences in spaces and line breaks are ignored."""
-    match = None
-    if quote and quote.split():
-        pattern = r"\s+".join(re.escape(word) for word in quote.split())
-        match = re.search(rf"(?<!\w){pattern}(?!\w)", text)
-    if match:
-        body = (escape(text[:match.start()])
-                + f'<mark style="background:{highlight_colour(status)};color:{TEXT};'
-                f'text-decoration:underline 2px {COLOURS.get(status, COLOURS["NO_EVIDENCE"])};'
-                f'text-underline-offset:3px;border-radius:2px">'
-                + escape(match.group()) + "</mark>" + escape(text[match.end():]))
-    else:
-        body = escape(text)
-    return f'<div style="white-space:pre-wrap">{body}</div>', match is not None
+    not rest on the tint alone. Differences in spaces and line breaks are ignored.
+    quote may also be a list of phrases: each one is highlighted, overlapping phrases are
+    merged, and "found" is True only if every phrase is in the text."""
+    phrases = [quote] if quote is None or isinstance(quote, str) else list(quote)
+    spans = [phrase_span(text, phrase) for phrase in phrases]
+    found = bool(spans) and all(spans)
+    merged = []
+    for start, end in sorted(span for span in spans if span):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    mark = (f'<mark style="background:{highlight_colour(status)};color:{TEXT};'
+            f'text-decoration:underline 2px {COLOURS.get(status, COLOURS["NO_EVIDENCE"])};'
+            f'text-underline-offset:3px;border-radius:2px">')
+    body, at = "", 0
+    for start, end in merged:
+        body += escape(text[at:start]) + mark + escape(text[start:end]) + "</mark>"
+        at = end
+    body += escape(text[at:])
+    return f'<div style="white-space:pre-wrap">{body}</div>', found
 
 
 def document_meta_html(document):

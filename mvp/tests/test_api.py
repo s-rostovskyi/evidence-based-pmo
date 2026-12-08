@@ -178,3 +178,15 @@ def test_unexpected_errors_have_no_details(config, monkeypatch):
         response = client.post("/assess", json={"project_id": RED})
     assert response.status_code == 500
     assert "secret" not in response.text and "RuntimeError" not in response.text
+
+
+# The /assess response keeps exactly these keys (recorded on main at eebbe05). The
+# reviewer-only provisional basis must never appear here.
+ASSESS_KEYS = {"ai_generated", "buffer_days", "data_label", "deadline", "evidence_status",
+               "expected_date", "model", "note", "project_id", "project_name", "quote",
+               "quote_en", "rationale", "review_status", "run_id", "source_id"}
+
+
+@pytest.mark.parametrize("project_id", [GREEN, RED, NO_EVIDENCE])
+def test_assess_response_keys_are_unchanged(client, project_id):
+    assert set(client.post("/assess", json={"project_id": project_id}).json()) == ASSESS_KEYS

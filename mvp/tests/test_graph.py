@@ -699,3 +699,28 @@ def test_unsaved_decision_from_an_earlier_day_is_recorded(workflow, clock, monke
     workflow.finish_recording()
     assert workflow.store.get(run.run_id)["decision"] == "approve"
     assert workflow.get(run.run_id).next_step is None
+
+
+# --- Provisional date after the deadline: the basis stays in the draft only ---
+
+def test_provisional_basis_is_in_the_draft_but_not_in_the_decision_log(config, clock):
+    from mvp.letters import make_letter
+    text = (ROOT / "mvp/samples/letter_aster_provisional_synthetic_de.txt").read_text(
+        encoding="utf-8")  # added in step 4
+    letter = make_letter(text, date(2026, 12, 1), "de", "Example Grid North", clock())
+    with ReviewWorkflow(config, now=clock) as workflow:
+        run = workflow.check_letter(GREEN, letter)  # Project Aster, deadline 2027-05-19
+        status = run.values["status"]
+        assert status["evidence_status"] == "NO_EVIDENCE"
+        assert status["provisional"]["provisional_date"] == "2027-07-15"
+        assert status["provisional"]["days_after_deadline"] == 57
+        workflow.open_review(run.run_id)
+        workflow.submit_review(run.run_id, "approve", "", REVIEWER, run.values["run"]["run_at"])
+        record = workflow.store.get(run.run_id)
+    assert set(record) == set(COLUMNS)  # the same columns as before, no provisional field
+    assert record["source_id"] is None and record["quote"] is None
+    # The reason text in rationale says "provisional"; the basis itself must not be logged.
+    saved = json.dumps(record, ensure_ascii=False)
+    for basis_only in ("qualifier", "provisional_date", "days_after_deadline",
+                       "Dieser Termin ist vorläufig und steht unter dem Vorbehalt der Netzfreigabe."):
+        assert basis_only not in saved

@@ -790,3 +790,56 @@ def test_decision_log_rows_are_short_and_newest_first():
     assert [(r["Decided (UTC)"], r["Project"], r["Decision"]) for r in rows] == [
         ("2026-12-03 18:07", "B", "Approved"), ("2026-12-03 18:05", "Project A", "Rejected")]
     assert "RED (rejected)" in rows[1]["Evidence status"] and rows[1]["Comment"] == ""
+
+
+# --- Provisional date after the deadline (Project review) ---
+
+LETTER_TEXT = ("Sehr geehrte Damen und Herren,\n\nnach der aktuellen Planung ist die Inbetriebnahme "
+               "für den 15. Juli 2027 vorgesehen. Dieser Termin ist vorläufig.\n<script>x</script>")
+DATE_QUOTE = "nach der aktuellen Planung ist die Inbetriebnahme für den 15. Juli 2027 vorgesehen."
+QUALIFIER_SENTENCE = "Dieser Termin ist vorläufig."
+
+
+def test_document_html_highlights_several_phrases():
+    html, found = document_html(LETTER_TEXT, [DATE_QUOTE, QUALIFIER_SENTENCE], "NO_EVIDENCE")
+    assert found is True and html.count("<mark") == 2
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    _, found = document_html(LETTER_TEXT, [DATE_QUOTE, "Not in the letter."], "NO_EVIDENCE")
+    assert found is False  # True only if every phrase is found
+
+
+def test_document_html_with_one_string_is_unchanged():
+    one = document_html(LETTER_TEXT, DATE_QUOTE, "RED")
+    assert one[1] is True and one[0].count("<mark") == 1
+    assert document_html(LETTER_TEXT, [DATE_QUOTE], "RED") == one
+    assert document_html(LETTER_TEXT, None) == document_html(LETTER_TEXT)
+
+
+PROVISIONAL = {"source_id": "UPLOAD-20261208T100000000Z", "source_date": "2026-12-08",
+               "quote": DATE_QUOTE, "quote_en": None, "qualifier": QUALIFIER_SENTENCE,
+               "provisional_date": "2027-07-15", "deadline": "2027-05-19",
+               "days_after_deadline": 57}
+
+
+def test_provisional_facts_give_the_copy_of_the_block():
+    from mvp.views import provisional_facts  # added in step 2/3
+    texts = provisional_facts(PROVISIONAL)
+    assert texts["title"] == "Provisional date after the deadline"
+    assert texts["explanation"] == ("The grid operator has not confirmed this date yet, so it "
+                                    "does not set a colour.")
+    assert texts["facts"] == {"Deadline (synthetic)": "2027-05-19",
+                              "Provisional date (grid operator)": "2027-07-15",
+                              "After the deadline": "57 days"}
+    assert texts["consequence"] == ("If the grid operator confirms this date, commissioning "
+                                    "is 57 days after the deadline.")
+    assert texts["next_step"] == ("Next step: ask the grid operator to confirm the date before "
+                                  "the next report.")
+    assert texts["decision_note"] == ("Approve confirms that no date is confirmed yet. It does "
+                                      "not accept 2027-07-15 as the new date.")
+    one_day = provisional_facts({**PROVISIONAL, "provisional_date": "2027-05-20",
+                                 "days_after_deadline": 1})
+    assert one_day["facts"]["After the deadline"] == "1 day"
+    assert "is 1 day after the deadline." in one_day["consequence"]
+    every_text = " ".join([*(v for v in texts.values() if isinstance(v, str)),
+                           *texts["facts"], *texts["facts"].values()])
+    assert not re.search(r"\b(RED|AMBER|GREEN)\b", every_text)

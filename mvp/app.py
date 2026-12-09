@@ -54,7 +54,7 @@ try:
                                           settings().project_split)
         st.sidebar.caption(f"Showing the {split} projects only.")
     # The title comes first; the offline banner is under it, not the loudest thing on top.
-    st.title(page.title)
+    st.title(page.title, anchor=False)  # no "Link to heading" tab stop
     if settings().llm_backend == "offline":
         st.warning(OFFLINE_BANNER, icon=":material/warning:")
     page.run()

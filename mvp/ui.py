@@ -115,4 +115,4 @@ def show_translation(text):
         st.caption(TRANSLATION_NOTE)
         show_text(text)
     else:
-        show_text(NO_TRANSLATION)
+        st.caption(NO_TRANSLATION)  # a note about the content, not content

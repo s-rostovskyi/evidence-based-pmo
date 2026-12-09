@@ -10,9 +10,9 @@ from mvp.config import ROOT
 from mvp.graph import NO_MODEL, ReviewError, WorkflowError
 from mvp.rules import (DATE_CANCELLED, NEXT_CANCELLED, NEXT_NOT_CONFIRMED, NOT_CONFIRMED_YET,
                        PROVISIONAL_LATE, TWO_DATES, check_evidence)
-from mvp.views import (COLOURS, CONTROL_BORDER, HAIRLINE, LINE, MONO, NEEDS_APPROVAL,
-                       NO_TRANSLATION, PAGE, PANEL, SECONDARY, SECONDARY_TEXT, TEXT, TINT,
-                       mix, assess, ceo_report, chip_html, contrast, differs_html,
+from mvp.views import (COLOURS, CONTROL_BORDER, FOCUS, HAIRLINE, HIGHLIGHT_SHARE, LINE, MONO,
+                       NEEDS_APPROVAL, NO_TRANSLATION, PAGE, PANEL, SECONDARY, SECONDARY_TEXT,
+                       TEXT, TINT, mix, assess, ceo_report, chip_html, contrast, differs_html,
                        document_html, footnote, friendly_error, markdown_text,
                        missing_evidence, one_sentence, portfolio_html, portfolio_metrics,
                        portfolio_rows, project_states, report_markdown, what_the_llm_saw,
@@ -117,7 +117,7 @@ def test_secondary_text_and_table_lines_use_the_tokens():
     assert "currentColor" not in html and "color-mix" not in html
     rest = html.replace(chip_html("GREEN"), "").replace(chip_html("RED"), "")
     assert set(re.findall(r"#[0-9A-Fa-f]{6}", rest)) <= {HAIRLINE, SECONDARY_TEXT,
-                                                         COLOURS["RED"]}
+                                                         COLOURS["RED"], FOCUS}
 
 
 def test_a_current_gap_has_a_left_edge_in_the_evidence_colour():
@@ -244,7 +244,8 @@ def test_quote_is_highlighted_in_the_full_document():
 def test_quote_highlight_uses_the_evidence_colour_and_stays_readable(status):
     html, _ = document_html("Am 4. Oktober.", "Am 4. Oktober.", status)
     background = highlight_colour(status)
-    assert background == mix(COLOURS[status], 30, PAGE)
+    assert background == mix(COLOURS[status], HIGHLIGHT_SHARE, PAGE)
+    assert contrast(COLOURS[status], background) >= 3  # the underline on the highlight
     assert f"background:{background};color:{TEXT}" in html
     assert f"underline 2px {COLOURS[status]}" in html  # not the tint alone
     assert "#FFF1A8" not in html
@@ -299,7 +300,11 @@ def test_each_review_state_is_shown():
     assert rows[1]["Evidence status"] == chip_html("RED") + differs_html()
     assert rows[2]["Evidence status"] == chip_html("GREEN")  # reported GREEN: no note
     assert NEEDS_APPROVAL not in rows[2]["Approval"] + rows[3]["Approval"]
-    assert rows[3]["Evidence status"] == chip_html("RED", rejected=True) + differs_html()
+    # A rejected chip may wrap before "(rejected)", so the table fits at 1366 px, and
+    # "differs" may then go under it instead of into the next column.
+    assert rows[3]["Evidence status"] == ('<span style="white-space:normal">'
+                                          + chip_html("RED", rejected=True, wrap=True)
+                                          + differs_html() + "</span>")
 
 
 def test_portfolio_table_escapes_everything_except_the_chips():
@@ -843,3 +848,34 @@ def test_provisional_facts_give_the_copy_of_the_block():
     every_text = " ".join([*(v for v in texts.values() if isinstance(v, str)),
                            *texts["facts"], *texts["facts"].values()])
     assert not re.search(r"\b(RED|AMBER|GREEN)\b", every_text)
+
+
+def test_decision_log_marks_a_letter_check_and_escapes_the_name():
+    from mvp.views import project_cell_html
+    assert project_cell_html("Project <A>", "A:2026-12-03") == "Project &lt;A&gt;"
+    cell = project_cell_html("Project <A>", "A:UPLOAD-20261203T100000000Z")
+    assert cell.startswith("Project &lt;A&gt;<div") and cell.endswith(">Letter check</div>")
+    rows = decision_rows([{"project_id": "A", "run_id": "A:UPLOAD-20261203T100000000Z",
+                           "evidence_status": "RED", "decision": "reject", "reviewer": "R",
+                           "comment": "Wrong project", "decided_at": "2026-12-03T10:00:00+00:00"}],
+                         {"A": "Project A"})
+    assert "Letter check" in decision_log_html(rows)
+
+
+def test_a_wide_table_scrolls_in_a_box_that_takes_the_keyboard_focus():
+    html = portfolio_html(portfolio_rows(states("A", [run("A")])))
+    assert 'class="pmo-scroll" tabindex="0" role="region"' in html
+    assert 'aria-label="Reported and evidence status of all projects"' in html
+    assert f".pmo-scroll:focus-visible{{outline:2px solid {FOCUS}" in html
+    for surface in (PAGE, PANEL):
+        assert contrast(FOCUS, surface) >= 3
+
+
+def test_a_negative_buffer_says_after_the_deadline():
+    from mvp.views import late_html
+    assert late_html(None) == late_html(0) == late_html(5) == ""
+    assert "(after the deadline)" in late_html(-20) and SECONDARY in late_html(-20)
+    project = {"reported_status": "GREEN"}
+    assert "(after the deadline)" in gap_block_html(project, "RED", False, -20)
+    assert "after the deadline" not in gap_block_html(project, "GREEN", False, 30)
+    assert ">Unknown<" in gap_block_html(project, "NO_EVIDENCE", False, None)

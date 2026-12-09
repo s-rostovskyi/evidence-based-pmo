@@ -63,11 +63,9 @@ if letters:
     latest = latest_letter_checks(letters)
     for row in rows:
         row[LETTER_COLUMN] = letter_check_html(latest.get(row["ID"]))
-    st.caption(markdown_text(letter_checks_caption(states, latest)))  # names are data
-st.html(portfolio_html(rows))
-
 # Every colour leads to its source quote. This stays in the session (st.switch_page), so the
 # reviewer name and uploaded letters are kept; a link in the table would reload the page.
+# Above the table, so the reviewer does not scroll past 30 rows to open a draft.
 options = dict(evidence_options(states, letters))
 if options:
     with st.container(horizontal=True, vertical_alignment="bottom"):
@@ -76,3 +74,7 @@ if options:
         if st.button("Open evidence", key="open_evidence", icon=":material/plagiarism:"):
             st.session_state.review_select = chosen
             st.switch_page("app_pages/review.py")
+
+if letters:
+    st.caption(markdown_text(letter_checks_caption(states, latest)))  # names are data
+st.html(portfolio_html(rows))

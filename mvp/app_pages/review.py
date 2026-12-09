@@ -8,7 +8,7 @@ from mvp.ui import (get_cases, get_states, get_upload_states, get_workflow, orig
                     show_text, show_translation, uploaded_letter)
 from mvp.views import (NO_TRANSLATION, REVIEW_LABELS, document_html, document_meta_html,
                        draft_option_text, facts_html, friendly_error, gap_block_html,
-                       missing_evidence, provisional_facts, review_title_html,
+                       minute_text, missing_evidence, provisional_facts, review_title_html,
                        what_the_llm_saw)
 
 workflow = get_workflow()
@@ -67,7 +67,8 @@ assessed = {item["run_id"]: item for item in get_states() if item["draft"]}
 # Drafts made with an uploaded letter come after the projects, newest first.
 assessed.update({item["run_id"]: item for item in get_upload_states()})
 if not assessed:
-    st.info("There are no drafts yet. Open the Portfolio page and select Assess portfolio.")
+    st.info("There are no drafts yet. Open the Portfolio page and select Assess portfolio.",
+            icon=":material/info:")
     st.stop()
 
 
@@ -113,8 +114,9 @@ if upload:
 evidence_column, decision_column = st.columns([3, 2], gap="large")
 
 with evidence_column:
-    st.html(facts_html({"Expected date (evidence)": draft["expected_date"] or "Unknown",
-                        "Planned date (report)": project["planned_commissioning_date"],
+    # Report first, then evidence: the same order as the gap block on the right.
+    st.html(facts_html({"Planned date (report)": project["planned_commissioning_date"],
+                        "Expected date (evidence)": draft["expected_date"] or "Unknown",
                         "Deadline (synthetic)": project["deadline"]}))
 
     # The draft was made from redacted text. The reviewer sees the original names.
@@ -197,9 +199,10 @@ with evidence_column:
                        icon=":material/warning:")
     elif provisional:
         st.info("The letter with the provisional date is no longer available. Check the "
-                "grid operator e-mails below.")
+                "grid operator e-mails below.", icon=":material/info:")
     elif source is None:
-        st.info("No source was accepted for this draft. Check the grid operator e-mails below.")
+        st.info("No source was accepted for this draft. Check the grid operator e-mails below.",
+                icon=":material/info:")
     elif not show_document(source, quote, draft["evidence_status"]):
         st.warning("The quote is not in this document, so nothing is highlighted. The "
                    "document may have changed since the draft.", icon=":material/warning:")
@@ -223,7 +226,8 @@ with decision_column:
     record = workflow.store.get(run_id)
     form_shown = False
     if record:
-        show_text(f"{REVIEW_LABELS[state]} on {record['decided_at']} by {record['reviewer']}")
+        show_text(f"{REVIEW_LABELS[state]} on {minute_text(record['decided_at'])} UTC by "
+                  f"{record['reviewer']}")
         if record["comment"]:
             show_text(f"Comment: {record['comment']}")
     elif not (run and run.is_open):

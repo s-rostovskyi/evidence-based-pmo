@@ -6,7 +6,7 @@
 
 | Question | Answer |
 |---|---|
-| What are you asked to approve now? | An **8-week pilot** (56 days) on 6 of 32 projects, with its preparation. Spend up to the go/no-go decision: **about EUR 30,700**. |
+| What are you asked to approve now? | First a **baseline check (Gate 0)** of about **EUR 1,650** (estimate: 2 external days × EUR 824, part of the 14 pilot preparation days, so the total does not change), then an **8-week pilot** (56 days) on 6 of 32 projects, with the rest of its preparation. Spend up to the go/no-go decision: **about EUR 30,700**. |
 | What happens after the pilot? | One of three outcomes, decided by rules agreed **before** the pilot: roll out, change, or stop. |
 | What must the pilot show to roll out? | At least **30 minutes saved per project each week** against a measured baseline, recall on truly red projects ≥ 0.9, precision ≥ 0.6, and 100% of statuses with verified evidence and PM approval. |
 | How long from contract to full use? | About **5 months** (17–19 weeks of work if approvals arrive on time). |
@@ -32,12 +32,14 @@ Months are counted from contract signature, as in the [ROI assessment](roi_risk_
 | Phase | Months | Example calendar | Main work | Result | Decision at the end |
 |---|---|---|---|---|---|
 | 1. Prototype hardening | M1 (2 weeks) | Jan 2027 | Move from the MVP to the client's environment. Replace the POC model, which is [deprecated](https://developers.openai.com/api/docs/models/gpt-4o-mini), and re-run the evaluation set. | Prototype that passes the synthetic tests in the client setup | Ready for pilot preparation? |
-| 2. Pilot preparation | M1–M2 (2–4 weeks) | Jan–Feb 2027 | Measure today's reporting time (baseline). Legal check of the EEG deadline rules. DPIA and data processing agreement. Works agreement where there is a works council. Train pilot users. | Approval to use real documents | Use real data: yes or no |
+| 2. Pilot preparation | M1–M2 (2–4 weeks) | Jan–Feb 2027 | First step: measure today's reporting time (baseline, see Gate 0 below). Then: legal check of the EEG deadline rules. DPIA and data processing agreement. Works agreement where there is a works council. Train pilot users. | Baseline time per project; approval to use real documents | **Gate 0** after the baseline: continue or stop before the main spend. Then: use real data, yes or no |
 | 3. Pilot | M3–M4 (8 weeks) | Mar–Apr 2027 | 6 projects use the tool every week **alongside** the current reporting process. | Measured time saved, recall, precision, user feedback | — |
 | 4. Go/no-go | end of M4 (1 week) | end of Apr 2027 | Compare results with the targets in section 4. Update the business case. | Written decision with reasons | **Roll out, change or stop** |
 | 5. Full deployment | M5 (4 weeks) | May 2027 | Add the other 26 projects in groups. Train all users. Set up support and monitoring. | Tool in use across the portfolio | — |
 | 6. Operation | M6–M36 | from Jun 2027 | Weekly use, monthly quality review, quarterly time measurement. | Running service | Yearly: continue, extend or stop |
 | 7. Scale (optional) | from M7 | from H2 2027 | Use cases 2 and 3 for this client. Productised service for other developers (section 8). | Second use case or second client | Only with its own business case |
+
+**Gate 0 (baseline check, first step of phase 2).** Measure for 2–3 weeks how long each pilot PM spends per project each week on the work the tool replaces (finding the latest grid operator letter, checking it against the deadline, writing it into the status, and PMO consolidation). If that leaves no realistic room for about 30 minutes per project each week before review, stop before the main spend, unless the CEO buys the insurance argument. Gate 0 costs about EUR 1,650 (estimate: 2 external days × EUR 824) plus a few hours of PM time (estimate); these days are part of the 14 pilot preparation days, so the total of about EUR 30,700 does not change. A simple time log can need works council involvement where one exists (**assumption**).
 
 ```mermaid
 gantt
@@ -78,7 +80,7 @@ The pilot answers one business question: **does the tool save at least 30 minute
 | Scope | 6 of 32 projects (planned range 5–8) | Small enough to stop cheaply, large enough to measure time |
 | Project selection | Mix of solar projects with an EEG award and battery projects, at different stages, including some with active grid-operator correspondence. Not only "easy" projects. | The EEG deadline rule applies only to some projects ([decision log](DECISIONS.md)); a pilot on easy projects would overstate the benefit |
 | Users | Volunteer PMs who own the selected projects, plus the PMO lead | Lowers adoption risk (O3 in the risk matrix) |
-| Way of working | Parallel run: the old report continues, the tool's draft is reviewed and approved by the PM | Nothing depends on the tool until it has proved itself |
+| Way of working | Parallel run: the old report continues, the tool's draft is reviewed and approved by the PM | Nothing depends on the tool until it has proved itself. It also shows how many weeks earlier the tool flags a red project than the old report. |
 | Baseline | Each pilot PM logs reporting time per project for 2–4 weeks before the pilot | Without a baseline, "time saved" is an opinion |
 | Time measurement | The same simple log during the pilot, including review time and time spent on false alarms | Review and false-alarm time are costs in the business case |
 | Ground truth for recall | The PMO lead labels, at the end of each week, which pilot projects are truly at risk, using all information available, including information the tool did not see | Recall needs an independent answer key |
@@ -105,6 +107,7 @@ These targets are taken unchanged from the [ROI assessment](roi_risk_assessment.
 
 | Pilot result | Decision |
 |---|---|
+| **Gate 0** (after the 2–3 week baseline): the work the tool replaces leaves no realistic room for about 30 minutes per project each week before review | **Stop before the main spend**, unless the CEO buys the insurance argument. Cost of finding out: about EUR 1,650 plus a few hours of PM time (estimate) |
 | All targets met, ≥ 30 minutes saved | **Roll out** in month 5 |
 | 20 to 30 minutes saved, quality targets met | **Change before roll-out:** lower the support contract, add other reports to the scope, or roll out only if the CEO accepts the insurance-value argument. Recalculate the business case first. |
 | Too few truly red projects to judge recall | **Extend** the pilot or add a replay of past cases before deciding |
@@ -123,9 +126,10 @@ The rules are agreed before the pilot starts, so the result cannot be reinterpre
 | Pilot | The gate targets in section 4 | See section 4 | PMO lead |
 | Pilot | Median PM review time per status | Tracked; a very short time is a warning sign of approval without reading (risk E1) | PMO lead |
 | Pilot | Share of results with `NO_EVIDENCE`, with the reason | Tracked; falling over time as documents are filed correctly | PMO lead |
+| Pilot | Earlier warning: for each truly red event, the date of the grid operator letter, the week the tool flagged it and the week the old report turned red | Reported, not a gate (too few events in 6 projects); the parallel run makes it measurable | PMO lead |
 | Full deployment | Active projects with an approved status each week | ≥ 90% (estimate) | PMO lead |
 | Full deployment | Recall in a monthly sample audit by the PMO | ≥ 0.9 | PMO lead |
-| Full deployment | Rejection rate and logged reasons | Reviewed monthly; rules changed in code, not in the prompt | PMO lead |
+| Full deployment | Rejection rate and logged reasons | Reviewed monthly; rules changed in code, not in the prompt. During the pilot, the PMO lead reviews every rejected RED draft in the same week. | PMO lead |
 | Full deployment | Time saved, re-measured each quarter | ≥ 30 min per project each week | CEO |
 | Full deployment | Running cost against budget | ≤ EUR 1,078 per month | CEO |
 | Scale | Second use case or second client with its own approved business case | Yes / no at month 12 | CEO / vendor |
@@ -257,7 +261,7 @@ The full risk matrix is in the [ROI assessment](roi_risk_assessment.md#risk-matr
 | Works council or DPIA takes longer than 2–4 weeks (R3, R2) | Pilot starts later | No real data before M-3. Start the works council conversation at contract signature. |
 | Too few truly red projects in the pilot | Recall cannot be judged | Replay of past cases, or extend the pilot (section 4) |
 | Time saved below 30 minutes (O1) | Business case fails | Pre-agreed decision rule; stop or change |
-| PMs approve without reading (E1) | Quality looks better than it is | Monthly sample audit; comment required to approve a red status and to reject any status |
+| PMs approve without reading (E1) | Quality looks better than it is | Monthly sample audit; comment required to approve a red status and to reject any status. During the pilot, the PMO lead reviews every rejected RED draft in the same week. |
 | AI model deprecated (T3) | Rework before pilot | Model change only after passing the evaluation set; planned in phase 1 |
 | No second client for stage B | No scale | Stage A stands on its own; stage B is optional |
 

@@ -1,23 +1,24 @@
 # MVP demo video (synthetic data)
 
-[mvp_demo_synthetic.mp4](mvp_demo_synthetic.mp4) shows the review app from the first assessment to the decision log in **4:16**. The video has no sound: English captions are burned in, and the same text is in the caption file [mvp_demo_synthetic.srt](mvp_demo_synthetic.srt). In the talk, the presenter narrates live.
+[mvp_demo_synthetic.mp4](mvp_demo_synthetic.mp4) shows the review app from the portfolio to the decision log in **3:16**. The video has no sound: English captions are burned in, and the same text is in the caption file [mvp_demo_synthetic.srt](mvp_demo_synthetic.srt). In the talk, the presenter narrates live.
 
 - **Data:** synthetic only (corpus v2). Every project, letter, name, e-mail address and phone number in the video is synthetic.
-- **Recording:** 2026-12-07, with the live AI model on all 30 synthetic projects, at 1600x900. The video has no browser interface.
-- **Design:** The demo video shows the previous design (recorded 2026-12-07); the workflow is the same.
+- **Recording:** 2026-12-09, with the live AI model on all 30 synthetic projects, at 1600x900. The video has no browser interface.
+- **Design:** the current design of the review app (Slate dark theme).
 - **Preparation:** six statuses were approved by "Demo reviewer" before the recording, so the CEO report is not empty. Bramble and Heather were still waiting for a decision when the recording started.
-- **Method:** the browser steps were scripted with Playwright and paced to the narration. The video shows what the MVP does on synthetic data. It does not show business value, which only a pilot can show.
+- **Method:** the browser steps were scripted with Playwright and paced to the captions. The video shows what the MVP does on synthetic data. It does not show business value, which only a pilot can show.
 
 ## Scenes
 
 | Start | Scene |
 |---|---|
-| 0:06 | 1 Portfolio: reported status and evidence status side by side |
-| 0:47 | 2 Bramble: German quote, translation, RED approved with a comment |
-| 1:46 | 3 Heather: draft rejected with a reason |
-| 2:10 | 4 Aster: a new letter turns GREEN into RED |
-| 2:42 | 5 Jasmine: one sentence cancels a date and names another, so the result is NO EVIDENCE |
-| 3:11 | 6 CEO report: coverage first (7 of 30 projects approved), then the NO EVIDENCE section |
-| 3:45 | 7 Decision log |
+| 0:07 | 1 Portfolio: reported status and evidence status side by side |
+| 0:41 | 2 Bramble: German quote, translation, RED approved with an action |
+| 1:30 | 3 Heather: draft rejected with a reason |
+| 1:50 | 4 Aster: a new letter turns GREEN into RED within seconds |
+| 2:25 | 5 CEO report: coverage first (7 of 30 projects approved), then Bramble with its quote |
+| 2:57 | 6 Decision log |
 
-The earlier voiced version (2026-12-04, AI voice by ElevenLabs) remains in the git history.
+The Jasmine letter (two dates, so the result is NO EVIDENCE) and the manipulated-message case are not in this video; both are covered by tests, the Jasmine letter is one of the sample letters in [mvp/samples/](../samples/), and the manipulated message is part of the synthetic corpus.
+
+The earlier voiced version (2026-12-04, AI voice by ElevenLabs) and the 4:16 version of 2026-12-07 remain in the git history.

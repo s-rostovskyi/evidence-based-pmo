@@ -176,12 +176,13 @@ The base case keeps support at one day per month for the full 36 months. Lower s
 
 | Gate | Spend up to the gate (EUR) | Decision |
 |---|---|---|
-| Pilot (months 1–4) | About 30,700 | Roll out, change or stop, using the pilot targets below |
+| Gate 0: baseline check (first 2–3 weeks of pilot preparation) | About 1,650 (**estimate**: 2 external days × 824, part of the 14 pilot preparation days) plus a few hours of PM time (**estimate**) | Stop before the main spend if the work the tool replaces leaves no realistic room for about 30 minutes per project each week, unless the CEO accepts the insurance argument |
+| Pilot (months 1–4) | About 30,700 (including Gate 0) | Roll out, change or stop, using the pilot targets below |
 | Roll-out (month 5) | About 11,600 more | Only if the pilot meets the targets |
 
 Pilot gate cost: 24 external days (19,776) + legal review (3,000) + contingency on those (3,416) + about 60 internal hours (2,700, **estimate**) + training for pilot users (810, **estimate**) + four months of tools (1,016).
 
-**Honest weakness:** the pilot gate holds about three quarters of the upfront cost, so stopping after the pilot still costs about EUR 30,700. Slimming pilot support (14 external days) is the main way to lower the cost of finding out.
+**Honest weakness:** the pilot gate holds about three quarters of the upfront cost, so stopping after the pilot still costs about EUR 30,700. Gate 0 tests the weakest assumption first: stopping there costs about EUR 1,650 plus a few hours of PM time (**estimate**). Slimming pilot support (14 external days) is the main way to lower the cost of finding out.
 
 **Pilot targets that greenlight roll-out** (from [`timeline_estimate.md`](../cost_estimation/timeline_estimate.md), with the time target updated):
 

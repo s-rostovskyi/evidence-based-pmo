@@ -20,9 +20,7 @@ The new date is 20 days after the deadline. The AI finds this date and quotes th
 
 [![Project review page for Project Bramble: reported GREEN next to evidence RED with a buffer of -20 days, the German quote with its machine translation, the highlighted sentence in the grid operator e-mail, and the approve or reject form (synthetic data)](mvp/demo/review_bramble_synthetic.png)](mvp/demo/mvp_demo_synthetic.mp4)
 
-The demo video shows the previous design (recorded 2026-12-07); the workflow is the same.
-
-[Watch the demo (4:16, synthetic data)](mvp/demo/mvp_demo_synthetic.mp4). The video has no sound and English captions burned in; the captions are also in [mvp/demo/mvp_demo_synthetic.srt](mvp/demo/mvp_demo_synthetic.srt).
+[Watch the demo (3:16, synthetic data)](mvp/demo/mvp_demo_synthetic.mp4). The video has no sound and English captions burned in; the captions are also in [mvp/demo/mvp_demo_synthetic.srt](mvp/demo/mvp_demo_synthetic.srt).
 
 ## The problem
 
@@ -144,8 +142,8 @@ Market data: Marktstammdatenregister, Bundesnetzagentur, [DL-DE-BY-2.0](https://
 | EU AI Act assessment | [docs/eu_ai_act_compliance.md](docs/eu_ai_act_compliance.md) | Done (working assessment; legal review needed before a pilot) |
 | GDPR documentation | [docs/gdpr_documentation.md](docs/gdpr_documentation.md) | Done (working assessment; DPO review needed before a pilot) |
 | Strategic plan | [docs/strategic_plan.md](docs/strategic_plan.md) | Done |
-| Presentation | [presentation.pdf](presentation.pdf) | Done (11 slides + 3 backup slides; the demo video is played on slide 5) |
+| Presentation | [presentation.pdf](presentation.pdf) | Done (IHK exam deck v7: 10 talk slides + 3 backup slides in the design of the review app; demo video v3 is played on slide 4) |
 | Working MVP and documentation | [mvp/](mvp/), [mvp/mvp_documentation.md](mvp/mvp_documentation.md) | Done (tested on synthetic data) |
-| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (4:16, no sound, English captions burned in), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). The presenter narrates live. |
+| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (3:16, no sound, English captions burned in), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). The presenter narrates live. |
 | Round 1 decision | [feedback/round1_decision.md](feedback/round1_decision.md) | Done |
 | Round 1 materials | [research/](research/), [dashboard/](dashboard/), [n8n/](n8n/), [langsmith/](langsmith/), [cost_estimation/](cost_estimation/) | Done (Round 1) |

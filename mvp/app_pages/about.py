@@ -5,7 +5,7 @@ st.info("**The AI drafts and cites; a person decides.**", icon=":material/person
 st.markdown("**Data label: synthetic.** All projects, people and documents are invented. Do "
             "not use this prototype with real data.")
 
-st.header("Which data is real")
+st.header("Which data is real", anchor=False)
 st.markdown("""
 - **Real (public):** the extract from the Marktstammdatenregister (MaStR), the German
   register of energy installations. It is used only on the Tableau dashboard.
@@ -16,7 +16,7 @@ st.markdown("""
   mailbox, after the data protection checks.
 """)
 
-st.header("What the system does")
+st.header("What the system does", anchor=False)
 st.markdown("""
 - The AI model looks for a commissioning date in grid operator e-mails and quotes its source.
 - Fixed rules in code check the quote, calculate the buffer to the deadline and set the
@@ -27,7 +27,7 @@ st.markdown("""
 - Each decision is saved in a log with its source, model and run ID.
 """)
 
-st.header("What it does not do")
+st.header("What it does not do", anchor=False)
 st.markdown("""
 - It does not score, rank or monitor people. It assesses projects.
 - It does not give legal advice. The deadlines are invented and are not a legal calculation.
@@ -41,7 +41,7 @@ st.markdown("""
   which a person must still check and approve.
 """)
 
-st.header("EU AI Act and human oversight")
+st.header("EU AI Act and human oversight", anchor=False)
 st.markdown("""
 - The working classification is minimal risk with AI literacy (Art. 4). This is not legal
   advice, and a lawyer must check it before a pilot with real data.

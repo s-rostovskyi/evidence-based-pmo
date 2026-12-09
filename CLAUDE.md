@@ -97,8 +97,10 @@ Style "Slate": one dark theme, cobalt accent. Chosen on 2026-12-07 (docs/DECISIO
 - No gradients, glows, glassmorphism or neon. No emoji in labels, headings or buttons; Material icons from Streamlit are allowed where they help.
 - No hero sections, slogans or "Welcome to ..." banners inside the app.
 - No lorem ipsum, "John Doe", "Acme Corp" or "Test 123". Demo data is the synthetic corpus v2 and is labelled synthetic on every page.
-- One accent colour, cobalt, used only for primary buttons, links, focus and the logo. RED, AMBER, GREEN and grey (NO_EVIDENCE) are reserved for statuses and never used for decoration. A rejected draft has no colour of its own: it is a dashed outline chip with a hollow ring in the status colour and the label "(rejected)".
+- One accent colour, cobalt, used only for primary buttons, links, focus, selected filter tags and the logo. RED, AMBER, GREEN and grey (NO_EVIDENCE) are reserved for statuses and never used for decoration. A rejected draft has no colour of its own: it is a dashed outline chip with a hollow ring in the status colour and the label "(rejected)".
 - Colour is never the only signal: every status has a text label.
+- Message boxes: `st.success`, `st.info` and `st.warning` use the neutral raised surface (`#2B2F35`) and the text colour (`config.toml`); the icon carries the meaning, and every message box has one (tested in `mvp/tests/test_app.py`). `st.error` keeps Streamlit's red, because an error must stand out. Inline code uses the text colour on the raised surface.
+- Filters are `st.multiselect`, not `st.pills`: a selected pill draws its label in the accent at 3.2:1 on the page.
 - No CSS that targets Streamlit's generated class names (`st-emotion-cache-*`, `data-testid` hacks). Use `config.toml` theming first, `st.html` only for our own components.
   Exception: mvp/ui.py hides Streamlit's running-man status icon by its data-testid and draws a plain spinner. If a Streamlit upgrade breaks the selector, the default icon returns; nothing else depends on it.
   Exception: mvp/static/app.css draws a 2px `#749DF4` focus ring (`outline-offset: 2px`) on `button`, `input`, `textarea`, `a` and `[role="tab"]` with `:focus-visible`, because Streamlit's own ring (the accent at 50% opacity) is below 3:1. Standard element selectors only, no Streamlit class names or data-testid; `!important` because Streamlit's rules on its own classes are more specific.
@@ -124,6 +126,7 @@ Style "Slate": one dark theme, cobalt accent. Chosen on 2026-12-07 (docs/DECISIO
 - Radius: `baseRadius = "6px"`; chips 4px. Prefer 1px borders over shadows.
 - Logo: "Split disc" (`mvp/static/logo_*.png`, masters in `mvp/static/logo/*.svg`): a disc cut in two, the evidence half shifted against the reported half. Always on the cobalt tile (icon, favicon and the wordmark above the sidebar navigation); the bare mark is only for documents on white.
 - Our own HTML (`st.html`): there is one theme, so it may use the tokens above directly. Untrusted text is still always escaped.
+- Wide tables in our own HTML scroll inside a focusable region (class `pmo-scroll`, `tabindex="0"`, `role="region"`, named by the table caption) with the 2px `#749DF4` focus ring.
 
 ### Copy
 - Sentence case everywhere. Buttons are verbs ("Assess portfolio", "Approve", "Download report").

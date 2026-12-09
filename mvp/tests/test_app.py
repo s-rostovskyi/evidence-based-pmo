@@ -584,6 +584,11 @@ def test_the_app_has_one_readable_dark_theme():
     assert warning == "#2B2F35" and warning_text == theme["textColor"]
     assert warning not in COLOURS.values() and warning_text not in COLOURS.values()
     assert contrast(warning_text, warning) >= 4.5
+    # st.success, st.info and inline code must not look like GREEN or like the accent: the
+    # same neutral surface and text colour.
+    for name in ("green", "blue", "code"):
+        background, text = theme[f"{name}BackgroundColor"], theme[f"{name}TextColor"]
+        assert (background, text) == (warning, theme["textColor"]), name
 
 
 def test_no_blue_status_colour_is_left_in_the_app():
@@ -603,3 +608,26 @@ def test_offline_model_name_is_in_the_log_download(app):
     assert not app.dataframe  # the page shows a short table; the CSV keeps every field
     rows = list(csv.DictReader(io.StringIO(to_csv(ui.get_workflow().store.all()))))
     assert [row["model"] for row in rows] == [NO_MODEL["offline"]]
+
+
+def test_every_message_box_has_an_icon():
+    """st.success, st.info and st.warning share one neutral surface (config.toml), so the
+    icon is what tells them apart. Every call in the app must pass one."""
+    import ast
+    files = [ROOT / "mvp/app.py", ROOT / "mvp/ui.py", *(ROOT / "mvp/app_pages").glob("*.py")]
+    for file in files:
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("success", "info", "warning", "error")
+                    and getattr(node.func.value, "id", None) == "st"):
+                assert any(k.arg == "icon" for k in node.keywords), f"{file.name}:{node.lineno}"
+
+
+def test_a_recorded_decision_shows_a_short_utc_time(app):
+    assess(app)
+    choose(app, GREEN)
+    submit(app, "approve", "")
+    choose(app, GREEN)  # the page shows the record instead of the form
+    text = shown(app)
+    assert re.search(r"Approved on \d{4}-\d\d-\d\d \d\d:\d\d UTC by Invented Reviewer", text)
+    assert "+00:00" not in text

@@ -50,6 +50,7 @@ def contrast(colour, other):
 PAGE, PANEL = "#1C1E22", "#23262B"
 HAIRLINE, CONTROL_BORDER = "#353A41", "#6E7581"
 TEXT, SECONDARY_TEXT = "#E8EAED", "#A3A9B2"
+FOCUS = "#749DF4"  # link and focus colour (linkColor in config.toml)
 TINT = 16  # percent of the status colour in a chip's background, over the panel
 
 
@@ -108,8 +109,10 @@ def gap_block_html(project, status, rejected, buffer_days):
     edge = (f";box-shadow:inset 3px 0 0 {COLOURS[status]}"
             if not rejected and status != project["reported_status"] else "")
     small = f"font-size:0.8125rem;{SECONDARY}"
+    text = buffer_text(buffer_days)
     buffer = (f'<span style="{MONO};font-size:1.25rem;line-height:32px">'
-              f'{escape(buffer_text(buffer_days))}</span>')
+              f'{escape(text[:1].upper() + text[1:])}</span>'  # "Unknown", as in the facts
+              f'{late_html(buffer_days)}')
 
     def cell(name, body):
         return (f'<div><div style="{small};margin-bottom:6px">{escape(name)}</div>'
@@ -162,7 +165,10 @@ def differs_html():
 
 # --- Documents ---
 
-HIGHLIGHT_SHARE = 30  # percent of the status colour behind a highlighted quote
+# Percent of the status colour behind a highlighted quote. At 22 the 2px underline in the
+# status colour keeps 3:1 against the highlight itself for every status (NO_EVIDENCE grey was
+# 2.8:1 at 30), and the text keeps more than 9:1.
+HIGHLIGHT_SHARE = 22
 
 
 def highlight_colour(status):
@@ -387,9 +393,16 @@ def portfolio_rows(states):
     for item in states:
         project, draft = item["project"], item["draft"]
         if draft:
-            evidence = chip_html(draft["evidence_status"], item["state"] == "rejected")
+            # A rejected chip may break before "(rejected)", so the table still fits the main
+            # column at 1366 px next to the Letter check column.
+            rejected = item["state"] == "rejected"
+            evidence = chip_html(draft["evidence_status"], rejected, wrap=rejected)
             if draft["evidence_status"] != project["reported_status"]:
                 evidence += differs_html()
+            if rejected:
+                # The cell is nowrap; without this the wrapping chip takes the whole cell
+                # and pushes "differs" into the Source column.
+                evidence = f'<span style="white-space:normal">{evidence}</span>'
             source = draft["source_id"] or "No source"
         else:
             evidence, source = muted_html(REVIEW_LABELS["not_assessed"]), ""
@@ -420,6 +433,10 @@ def portfolio_html(rows):
                       markup=("Approval", LETTER_COLUMN),
                       mono=("ID", "Source", "Buffer (days)"), numeric=("Buffer (days)",),
                       edge=[edge(row) for row in rows])
+
+
+SCROLL_STYLE = (f"<style>.pmo-scroll:focus-visible{{outline:2px solid {FOCUS};"
+                "outline-offset:2px}</style>")
 
 
 def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=(), nowrap=(), markup=()):
@@ -455,7 +472,11 @@ def table_html(rows, caption, chips=(), mono=(), numeric=(), edge=(), nowrap=(),
     body = "".join("<tr>" + "".join(cell(index, position, name, value)
                                     for position, (name, value) in enumerate(row.items()))
                    + "</tr>" for index, row in enumerate(rows))
-    return (f'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;'
+    # A table that is wider than the column scrolls inside its own box. The box can take the
+    # keyboard focus (tabindex, WCAG 2.1.1) and is named by the caption for screen readers.
+    return (f'{SCROLL_STYLE}<div class="pmo-scroll" tabindex="0" role="region" '
+            f'aria-label="{escape(caption, quote=True)}" style="overflow-x:auto">'
+            f'<table style="width:100%;border-collapse:collapse;'
             f'font-size:0.875rem"><caption style="text-align:left;font-weight:600;'
             f'padding:0 0 10px">{escape(caption)}</caption>'
             f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
@@ -469,11 +490,26 @@ def minute_text(timestamp):
     return datetime.fromisoformat(timestamp).strftime("%Y-%m-%d %H:%M")
 
 
+LETTER_CHECK_LABEL = "Letter check"
+
+
+def project_cell_html(name, run_id):
+    """The Project cell of the Decision log: the escaped name, and for a decision on an
+    uploaded letter a second line in secondary text, so it is not mistaken for the regular
+    decision on the same project."""
+    if not is_upload(run_id or ""):
+        return escape(name)
+    return (f'{escape(name)}<div style="font-size:0.8125rem;{SECONDARY}">'
+            f"{LETTER_CHECK_LABEL}</div>")
+
+
 def decision_rows(records, names):
     """The rows the Decision log page shows, newest decision first. The CSV download keeps
-    all fields; names maps project IDs to project names."""
+    all fields; names maps project IDs to project names. Project holds HTML (escaped)."""
     return [{"Decided (UTC)": minute_text(r["decided_at"]),
-             "Project": names.get(r["project_id"], r["project_id"]), "ID": r["project_id"],
+             "Project": project_cell_html(names.get(r["project_id"], r["project_id"]),
+                                          r.get("run_id")),
+             "ID": r["project_id"],
              "Evidence status": chip_html(r["evidence_status"], r["decision"] == "reject"),
              "Decision": DECISION_LABELS[r["decision"]], "Reviewer": r["reviewer"],
              "Comment": r["comment"] or ""}
@@ -482,7 +518,7 @@ def decision_rows(records, names):
 
 def decision_log_html(rows):
     return table_html(rows, "Recorded decisions, newest first", chips=("Evidence status",),
-                      mono=("Decided (UTC)", "ID"),
+                      markup=("Project",), mono=("Decided (UTC)", "ID"),
                       nowrap=("Decided (UTC)", "Project", "Evidence status", "Decision",
                               "Reviewer"))
 
@@ -775,13 +811,26 @@ def report_line_html(line):
             f'<span style="font-weight:500">{escape(line["project_name"])}</span>'
             f'<span style="{MONO};{small}">{escape(line["project_id"])}</span>'
             f'<span style="{small}">Buffer</span>'
-            f'<span style="{MONO}">{escape(buffer_text(line["buffer_days"]))}</span></div>')
+            f'<span style="{MONO}">{escape(buffer_text(line["buffer_days"]))}</span>'
+            f'{late_html(line["buffer_days"])}</div>')
 
 
 def source_html(source_id):
     """The source line of a CEO report entry, with the source ID in the code font."""
     return (f'<div><span style="font-size:0.8125rem;{SECONDARY}">Source</span> '
             f'<span style="{MONO}">{escape(source_id)}</span></div>')
+
+
+AFTER_DEADLINE = "after the deadline"
+
+
+def late_html(days):
+    """A secondary note after a negative buffer, so "-20 days" is not read as a small
+    margin. In brackets, as in the Markdown report. Empty for a buffer of 0 days or more,
+    or an unknown one."""
+    if days is None or days >= 0:
+        return ""
+    return f' <span style="font-size:0.8125rem;{SECONDARY}">({AFTER_DEADLINE})</span>'
 
 
 def buffer_text(days):
@@ -820,7 +869,8 @@ def report_markdown(report, created_at):
         for line in section["lines"]:
             lines += [
                 f"- **{markdown_text(line['project'])}: {status_label(line['status'])}**, "
-                f"buffer: {buffer_text(line['buffer_days'])}",
+                f"buffer: {buffer_text(line['buffer_days'])}"
+                + (f" ({AFTER_DEADLINE})" if (line["buffer_days"] or 0) < 0 else ""),
                 f"  - Rationale: {markdown_text(line['rationale'])}",
                 f"  - Source: {markdown_text(line['source_id'])}",
                 f"  - Quote (English translation): {markdown_text(line['quote_en'])}",

@@ -4,7 +4,7 @@ An AI assistant that helps the project management office (PMO) of a solar and ba
 
 **The AI finds a date and quotes its source. Fixed rules in code set the status colour. A project manager reviews each status before it reaches the CEO.** If there is no valid evidence, no colour is assigned.
 
-> **Status:** working MVP (Round 2), built and tested on **synthetic** data. A project manager approves or rejects every status in the review app, and every decision is logged. The client is fictional, and all project documents are **synthetic**. Market data comes from a **real** public registry. Round 1 delivered the proof of concept (n8n and LangSmith).
+> **Status:** working MVP (Round 2), built and tested on **synthetic** data. A project manager approves or rejects every status in the review app, and every decision is logged. The client is fictional, and all project documents are **synthetic**. Market data comes from a **real** public registry. Round 1 delivered the proof of concept (n8n and LangSmith). Final project for the IHK AI Manager exam, passed on 2026-12-11 (capstone version: tag v1.0-capstone). Development continues.
 
 Course reviewers: the full deliverable list is in [Round 2 submission](#round-2-submission).
 
@@ -20,7 +20,7 @@ The new date is 20 days after the deadline. The AI finds this date and quotes th
 
 [![Project review page for Project Bramble: reported GREEN next to evidence RED with a buffer of -20 days, the German quote with its machine translation, the highlighted sentence in the grid operator e-mail, and the approve or reject form (synthetic data)](mvp/demo/review_bramble_synthetic.png)](mvp/demo/mvp_demo_synthetic.mp4)
 
-[Watch the demo (3:16, synthetic data)](mvp/demo/mvp_demo_synthetic.mp4). The video has no sound and English captions burned in; the captions are also in [mvp/demo/mvp_demo_synthetic.srt](mvp/demo/mvp_demo_synthetic.srt).
+[Watch the demo (3:16, synthetic data)](mvp/demo/mvp_demo_synthetic.mp4). The video has an AI voice (ElevenLabs) and English captions burned in; the captions are also in [mvp/demo/mvp_demo_synthetic.srt](mvp/demo/mvp_demo_synthetic.srt).
 
 ## The problem
 
@@ -142,8 +142,8 @@ Market data: Marktstammdatenregister, Bundesnetzagentur, [DL-DE-BY-2.0](https://
 | EU AI Act assessment | [docs/eu_ai_act_compliance.md](docs/eu_ai_act_compliance.md) | Done (working assessment; legal review needed before a pilot) |
 | GDPR documentation | [docs/gdpr_documentation.md](docs/gdpr_documentation.md) | Done (working assessment; DPO review needed before a pilot) |
 | Strategic plan | [docs/strategic_plan.md](docs/strategic_plan.md) | Done |
-| Presentation | [presentation.pdf](presentation.pdf) | Done (IHK exam deck v7: 10 talk slides + 3 backup slides in the design of the review app; demo video v3 is played on slide 4) |
+| Presentation | [presentation.pdf](presentation.pdf) | Done (IHK exam deck as presented on 2026-12-11: 10 talk slides + 4 backup slides, including the workflow and tools slide B0; demo video v3 with AI voice on slide 4) |
 | Working MVP and documentation | [mvp/](mvp/), [mvp/mvp_documentation.md](mvp/mvp_documentation.md) | Done (tested on synthetic data) |
-| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (3:16, no sound, English captions burned in), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). The presenter narrates live. |
+| MVP demo recording | [mvp/demo/mvp_demo_synthetic.mp4](mvp/demo/mvp_demo_synthetic.mp4) (3:16, AI voice narration, English captions burned in), [mvp/demo/README.md](mvp/demo/README.md) | Done (synthetic data). |
 | Round 1 decision | [feedback/round1_decision.md](feedback/round1_decision.md) | Done |
 | Round 1 materials | [research/](research/), [dashboard/](dashboard/), [n8n/](n8n/), [langsmith/](langsmith/), [cost_estimation/](cost_estimation/) | Done (Round 1) |

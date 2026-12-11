@@ -91,7 +91,7 @@ Then, from the repository root:
 
 The app has one dark theme ("Slate", cobalt accent, Inter and Roboto Mono, set in `mvp/.streamlit/config.toml`); there is no light mode and no theme switcher. `STREAMLIT_*` environment variables and command-line flags override `mvp/.streamlit/config.toml`. Keep `server.address = "localhost"`: the app has no sign-in.
 
-Demo recording: [demo/mvp_demo_synthetic.mp4](demo/mvp_demo_synthetic.mp4) (3:16, synthetic data, no sound, English captions burned in and in [demo/mvp_demo_synthetic.srt](demo/mvp_demo_synthetic.srt)); the presenter narrates live, and the scenes are listed in [demo/README.md](demo/README.md).
+Demo recording: [demo/mvp_demo_synthetic.mp4](demo/mvp_demo_synthetic.mp4) (3:16, synthetic data, AI voice narration, English captions burned in and in [demo/mvp_demo_synthetic.srt](demo/mvp_demo_synthetic.srt)); the scenes are listed in [demo/README.md](demo/README.md).
 
 ## Run without an API key (offline mode)
 

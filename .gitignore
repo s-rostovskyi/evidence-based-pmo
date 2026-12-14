@@ -6,6 +6,8 @@
 # Local working material (never published)
 _context/
 _handoff/
+_local/
+CLAUDE.local.md
 
 # Python
 __pycache__/

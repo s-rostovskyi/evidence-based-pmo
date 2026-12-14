@@ -4,7 +4,7 @@ An AI assistant that helps the project management office (PMO) of a solar and ba
 
 **The AI finds a date and quotes its source. Fixed rules in code set the status colour. A project manager reviews each status before it reaches the CEO.** If there is no valid evidence, no colour is assigned.
 
-> **Status:** working MVP (Round 2), built and tested on **synthetic** data. A project manager approves or rejects every status in the review app, and every decision is logged. The client is fictional, and all project documents are **synthetic**. Market data comes from a **real** public registry. Round 1 delivered the proof of concept (n8n and LangSmith). Final project for the IHK AI Manager exam, passed on 2026-12-11 (capstone version: tag v1.0-capstone). Development continues.
+> **Status:** capstone completed (tag v1.0-capstone); development continues towards a pilot-ready state on public data. Working MVP (Round 2), built and tested on **synthetic** data. A project manager approves or rejects every status in the review app, and every decision is logged. The client is fictional, and all project documents are **synthetic**. Market data comes from a **real** public registry. Round 1 delivered the proof of concept (n8n and LangSmith). Final project for the IHK AI Manager exam, passed on 2026-12-11.
 
 Course reviewers: the full deliverable list is in [Round 2 submission](#round-2-submission).
 
